@@ -36,3 +36,18 @@ jobs:
           name: podokonnik-setup-x64
           path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
           if-no-files-found: error
+
+      # переходник для пользователей 5.x: встроенное обновление 5.x скачает его вместо нового exe
+      - name: Build 5.x -> 6.x migrator
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
+          $env:PODOKONNIK_SETUP = $setup.FullName
+          cargo build --release --target x86_64-pc-windows-msvc -p podokonnik-migrate
+
+      - name: Upload migrator
+        uses: actions/upload-artifact@v4
+        with:
+          name: podokonnik-migrate-x64
+          path: target/x86_64-pc-windows-msvc/release/podokonnik-migrate.exe
+          if-no-files-found: error

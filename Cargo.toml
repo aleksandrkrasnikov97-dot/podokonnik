@@ -19,6 +19,7 @@ codegen-units = 1
 members = [
   "libs/core",
   "libs/podokonnik-fx",
+  "libs/podokonnik-migrate",
   "libs/positioning",
   "libs/slu-ipc",
   "libs/slu-macros",

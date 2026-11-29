@@ -8,6 +8,7 @@ mod legacy_windows;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use podokonnik_fx::{Fx, FxSettings};
 use seelen_core::state::PodokonnikFxSettings;
@@ -16,6 +17,8 @@ use crate::error::{Result, ResultLogExt};
 use crate::utils::constants::SEELEN_COMMON;
 use crate::utils::lock_free::TracedMutex;
 
+/// настроек ещё не было — первый запуск (новая установка или переход с 5.x)
+static FIRST_RUN: AtomicBool = AtomicBool::new(false);
 static FX: LazyLock<TracedMutex<Option<Fx>>> = LazyLock::new(|| TracedMutex::new(None));
 static FX_SETTINGS: LazyLock<TracedMutex<PodokonnikFxSettings>> =
     LazyLock::new(|| TracedMutex::new(load_settings()));
@@ -26,6 +29,10 @@ pub fn start() {
     let fx = podokonnik_fx::start(to_fx(&settings));
     *FX.lock() = Some(fx);
     log::info!("Подоконник: эффекты запущены");
+    // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
+    if FIRST_RUN.swap(false, Ordering::SeqCst) {
+        crate::app::SeelenUI::set_auto_start(true).log_error();
+    }
 }
 
 pub fn stop() {
@@ -62,6 +69,7 @@ fn load_settings() -> PodokonnikFxSettings {
             Err(e) => log::warn!("Подоконник: не прочитать {}: {e}", path.display()),
         }
     }
+    FIRST_RUN.store(true, Ordering::SeqCst);
     // первый запуск: берём настройки Подоконника 5.x, если он стоял
     #[cfg(windows)]
     if let Some(s) = legacy_windows::import_fx_settings() {

@@ -4186,6 +4186,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "podokonnik-migrate"
+version = "6.0.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "polyval"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

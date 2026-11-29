@@ -666,6 +666,12 @@ pub fn run(shared: Arc<Shared>) {
             let dt = now.duration_since(last).as_secs_f32().min(0.1);
             last = now;
 
+            if shared.shake.swap(false, Ordering::SeqCst) {
+                eng.shake_everything();
+            }
+            if shared.dozer_now.swap(false, Ordering::SeqCst) {
+                eng.dozer.requested = true;
+            }
             if shared.dirty.swap(false, Ordering::SeqCst) {
                 if let Ok(g) = shared.settings.lock() {
                     set = g.clone();

@@ -488,6 +488,15 @@ podokonnik:
     interact_d: 'In winter: press a snowdrift to grab a snowball, release to throw. Right button throws it at the screen. A ball on a ball makes a snowman'
     snowmen: Snowmen appear by themselves
     snowmen_d: When a snowdrift gets thick
+    dozer: Snowplow on the taskbar
+    dozer_d: A bulldozer in winter, a leaf sweeper in autumn, a lawn mower in spring and summer
+    dozer_btn: Call
+    dozer_every: How often it comes
+    dozer_every_d: You can pick an exact interval
+    de_0: When it piles up
+    de_30: 30 sec
+    de_60: 1 min
+    de_300: 5 min
   hide_fullscreen: Hide in games and fullscreen video
   hide_maximized: Hide over a maximized window
   home:
@@ -526,6 +535,7 @@ podokonnik:
     tile_taskbar_d: A snowdrift on the taskbar
     tile_wallpapers_d: Pick a video or picture
     tile_weather: Weather effects
+    shake: Shake off windows
   intensity: Intensity
   lead:
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.

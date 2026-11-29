@@ -7,6 +7,7 @@
 pub mod caps;
 pub mod draw;
 pub mod engine;
+pub mod dozer;
 pub mod play;
 pub mod trail;
 #[cfg(windows)]
@@ -56,6 +57,10 @@ pub struct FxSettings {
     pub interact: bool,
     /// снеговики сами появляются на толстых сугробах
     pub snowmen: bool,
+    /// снегоуборщик на панели задач
+    pub dozer: bool,
+    /// как часто приезжает, секунд; 0 — когда снега накопится
+    pub dozer_every: i32,
 }
 
 impl Default for FxSettings {
@@ -78,6 +83,8 @@ impl Default for FxSettings {
             cursor_px: 32,
             interact: false,
             snowmen: true,
+            dozer: false,
+            dozer_every: 0,
         }
     }
 }
@@ -88,6 +95,9 @@ pub struct Shared {
     pub dirty: AtomicBool,
     pub quit: AtomicBool,
     pub thread_id: AtomicU32,
+    /// разовые просьбы: стряхнуть снег со всех окон, вызвать снегоуборщик
+    pub shake: AtomicBool,
+    pub dozer_now: AtomicBool,
 }
 
 /// запущенные эффекты
@@ -111,6 +121,16 @@ impl Fx {
             *g = s;
         }
         self.shared.dirty.store(true, Ordering::SeqCst);
+    }
+
+    /// «Стряхнуть с окон»
+    pub fn shake(&self) {
+        self.shared.shake.store(true, Ordering::SeqCst);
+    }
+
+    /// снегоуборщик — приехать сейчас
+    pub fn dozer_now(&self) {
+        self.shared.dozer_now.store(true, Ordering::SeqCst);
     }
 
     pub fn stop(mut self) {
@@ -140,6 +160,8 @@ pub fn start(settings: FxSettings) -> Fx {
         dirty: AtomicBool::new(false),
         quit: AtomicBool::new(false),
         thread_id: AtomicU32::new(0),
+        shake: AtomicBool::new(false),
+        dozer_now: AtomicBool::new(false),
     });
     let sh = shared.clone();
     let thread = std::thread::Builder::new()

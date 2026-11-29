@@ -42,6 +42,10 @@ pub struct PodokonnikFxSettings {
     pub interact: bool,
     /// снеговики сами появляются на толстых сугробах
     pub snowmen: bool,
+    /// снегоуборщик на панели задач
+    pub dozer: bool,
+    /// как часто приезжает, секунд; 0 — когда снега накопится
+    pub dozer_every: i32,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -64,6 +68,8 @@ impl Default for PodokonnikFxSettings {
             cursor_px: 32,
             interact: false,
             snowmen: true,
+            dozer: false,
+            dozer_every: 0,
         }
     }
 }

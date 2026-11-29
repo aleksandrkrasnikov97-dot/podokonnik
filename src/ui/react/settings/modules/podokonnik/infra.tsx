@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { invoke, SeelenCommand } from "@seelen-ui/lib";
+import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { fxSettings, loadFxSettings, patchFxSettings } from "./application.ts";
@@ -59,6 +61,19 @@ export function PodokonnikEffects() {
         </PkRow>
         <PkRow title={t("podokonnik.fx.snowmen")} desc={t("podokonnik.fx.snowmen_d")}>
           <PkSwitch value={s.snowmen} onChange={(snowmen) => patchFxSettings({ snowmen })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.dozer")} desc={t("podokonnik.fx.dozer_d")}>
+          <Button onClick={() => invoke(SeelenCommand.PodokonnikFxAction, { action: "dozer" })}>
+            {t("podokonnik.fx.dozer_btn")}
+          </Button>
+          <PkSwitch value={s.dozer} onChange={(dozer) => patchFxSettings({ dozer })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.dozer_every")} desc={t("podokonnik.fx.dozer_every_d")} off={!s.dozer}>
+          <PkSeg
+            value={s.dozerEvery}
+            options={[0, 30, 60, 300].map((v) => ({ value: v, label: t(`podokonnik.fx.de_${v}`) }))}
+            onChange={(dozerEvery) => patchFxSettings({ dozerEvery })}
+          />
         </PkRow>
       </PkGroup>
 

@@ -122,6 +122,17 @@ impl crate::tauri_handlers::Handlers {
         crate::platform::shell::open(&wallpapers::folder().to_string_lossy())
     }
 
+    /// «Стряхнуть с окон» (shake), «Вызвать снегоуборщик» (dozer)
+    pub fn podokonnik_fx_action(action: String) {
+        if let Some(fx) = FX.lock().as_ref() {
+            match action.as_str() {
+                "shake" => fx.shake(),
+                "dozer" => fx.dozer_now(),
+                _ => {}
+            }
+        }
+    }
+
     pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
         FX_SETTINGS.lock().clone()
     }

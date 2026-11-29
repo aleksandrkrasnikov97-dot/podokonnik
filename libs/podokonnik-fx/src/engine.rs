@@ -142,6 +142,7 @@ pub struct Engine {
     win_dt: f32,
     pub trail: crate::trail::Trail,
     pub play: crate::play::Play,
+    pub dozer: crate::dozer::Dozer,
 }
 
 impl Engine {
@@ -166,6 +167,7 @@ impl Engine {
             win_dt: 0.0,
             trail: crate::trail::Trail::default(),
             play: crate::play::Play::default(),
+            dozer: crate::dozer::Dozer::default(),
         }
     }
 
@@ -358,6 +360,18 @@ impl Engine {
         self.wins = wins;
     }
 
+    /// «Стряхнуть с окон»: весь снег, листья и трава слетают со всех окон
+    pub fn shake_everything(&mut self) {
+        let hs: Vec<isize> = self.caps.keys().copied().collect();
+        for h in hs {
+            if let Some(mut c) = self.caps.remove(&h) {
+                let push = self.rng.range(-60.0, 60.0) * self.s;
+                self.shake_all(&mut c, push);
+                self.caps.insert(h, c);
+            }
+        }
+    }
+
     /// всё с окна слетает (окно сдвинули, закрыли)
     fn shake_all(&mut self, c: &mut Cap, push_x: f32) {
         if self.season != SEA_WINTER {
@@ -511,6 +525,7 @@ impl Engine {
         self.update_caps(dt);
         self.update_critters(dt, w);
         self.update_play(dt, w);
+        self.update_dozer(dt, w);
         let wind = self.base_wind();
         let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
         self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
@@ -518,7 +533,7 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.play.busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.play.busy() || self.dozer.active || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -1183,6 +1198,7 @@ impl Engine {
     // ------------------------------------------------------------ рисование
     pub fn draw(&self, cv: &mut Canvas, w: &World) {
         self.draw_caps(cv, w);
+        self.draw_dozer(cv, w);
         self.draw_particles(cv, w);
         self.draw_critters(cv, w);
         self.draw_play(cv, w);

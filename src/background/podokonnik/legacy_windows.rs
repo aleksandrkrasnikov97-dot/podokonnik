@@ -36,5 +36,7 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         cursor_px: 32,
         interact: get("Interact", 0) != 0,
         snowmen: get("Snowmen", 1) != 0,
+        dozer: get("Dozer", 0) != 0,
+        dozer_every: get("DozerEvery", 0).min(3600) as i32,
     })
 }

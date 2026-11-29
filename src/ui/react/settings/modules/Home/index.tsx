@@ -1,3 +1,4 @@
+import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,6 +71,9 @@ export function Home() {
         <div className={cs.caption}>
           <div className={cs.seasonName}>{t(`podokonnik.season.${season}`)}</div>
           <p>{t(`podokonnik.home.hero_${season}`)}</p>
+          <button className={cs.shake} onClick={() => invoke(SeelenCommand.PodokonnikFxAction, { action: "shake" })}>
+            <Icon iconName="TbWind" /> {t("podokonnik.home.shake")}
+          </button>
         </div>
       </div>
 

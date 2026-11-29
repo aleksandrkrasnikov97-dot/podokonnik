@@ -201,7 +201,10 @@ fn cleanup_5x() {
         let _ = std::fs::remove_file(progs.join("Подоконник.lnk"));
     }
     let cur = self_path();
-    if let Some(dir) = cur.parent() {
+    // файлы чистим, только если переходник стоит на месте exe 5.x (его так кладёт обновление 5.x),
+    // а не запущен, скажем, из «Загрузок»
+    let in_5x_dir = cur.file_name().is_some_and(|n| n == "Подоконник.exe");
+    if let Some(dir) = cur.parent().filter(|_| in_5x_dir) {
         let mut old = cur.clone().into_os_string();
         old.push(".old");
         for _ in 0..10 {

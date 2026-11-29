@@ -5,6 +5,7 @@
 
 mod community;
 pub mod cursors;
+mod cursors_web;
 mod hotkeys;
 pub mod icons;
 mod icons_win;

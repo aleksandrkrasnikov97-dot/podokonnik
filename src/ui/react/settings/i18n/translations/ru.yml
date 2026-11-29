@@ -806,6 +806,23 @@ podokonnik:
     cat_mac: Как на Mac
     cat_animated: Анимированные
     cat_glass: Стекло
+    cat_web: "Сообщество"
+    web_d: "Наборы с сайта rw-designer.com — у каждого свой автор и лицензия (в подсказке на плитке и на странице набора). Список — из проекта Cursors (github.com/rohzzn/cursors)"
+    web_find: "Найти набор"
+    web_s_dl: "Популярные"
+    web_s_top: "Лучшие оценки"
+    web_s_name: "По названию"
+    web_f_all: "Все"
+    web_f_full: "Полные наборы"
+    web_f_anim: "Анимированные"
+    web_f_top: "Лучшие"
+    web_f_open: "Свободная лицензия"
+    web_err: "Не удалось открыть список наборов"
+    web_loading: "Загружаю список…"
+    web_count: "Наборов: {{n}}"
+    web_none: "Ничего не нашлось. Попробуйте другое слово."
+    web_more: "Показать ещё"
+    downloads: "Скачиваний"
   mus:
     play: Играть
     prev: Предыдущая

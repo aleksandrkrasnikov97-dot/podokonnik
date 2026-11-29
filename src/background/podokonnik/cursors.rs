@@ -85,6 +85,22 @@ pub async fn sync() -> Result<()> {
     let _guard = BUSY.lock().await;
     let want = wanted();
     let applied = legacy_get("CursorApplied").unwrap_or_default();
+    // набор сообщества с rw-designer.com
+    if let Some(slug) = want.strip_prefix("web-")
+        && super::cursors_web::slug_ok(slug)
+    {
+        if super::cursors_web::manifest(&pack_dir(&want)).is_none() {
+            let name = SETTINGS.lock().pack_name.clone();
+            *LOADING.lock() = want.clone();
+            let r = super::cursors_web::download(slug, if name.is_empty() { slug } else { &name }, &pack_dir(&want)).await;
+            LOADING.lock().clear();
+            r?;
+        }
+        if want != applied || !still_ours() {
+            apply(&want)?;
+        }
+        return Ok(());
+    }
     if want.is_empty() || pack(&want).is_none() {
         if !applied.is_empty() {
             restore()?;
@@ -237,23 +253,29 @@ fn backup(k: &RegKey) -> Result<()> {
 }
 
 fn apply(id: &str) -> Result<()> {
-    let p = pack(id).ok_or("unknown cursor pack")?;
+    let dir = pack_dir(id);
+    // (название, роль → файл): набор из подборки или набор сообщества (roles.txt)
+    let (name, files): (String, Vec<(String, String)>) = match pack(id) {
+        Some(p) => (p.name.clone(), p.files.iter().map(|(r, f, _)| (r.clone(), f.clone())).collect()),
+        None => {
+            let (name, roles) = super::cursors_web::manifest(&dir).ok_or("unknown cursor pack")?;
+            (name, roles.into_iter().collect())
+        }
+    };
     let k = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey_with_flags(CURSORS_KEY, KEY_READ | KEY_SET_VALUE)
         .or_else(|_| cursors_key())?;
     backup(&k)?;
-    let dir = pack_dir(id);
     for r in ROLES {
         // нет такого курсора в наборе — пусто, Windows возьмёт стандартный
-        let v = p
-            .files
+        let v = files
             .iter()
-            .find(|(role, _, _)| role == r)
-            .map(|(_, f, _)| dir.join(f).to_string_lossy().to_string())
+            .find(|(role, _)| role == r)
+            .map(|(_, f)| dir.join(f).to_string_lossy().to_string())
             .unwrap_or_default();
         k.set_value(r, &v)?;
     }
-    k.set_value("", &format!("Подоконник — {}", p.name))?;
+    k.set_value("", &format!("Подоконник — {name}"))?;
     reload();
     legacy_set("CursorApplied", id)?;
     log::info!("курсоры: набор {id}");
@@ -344,6 +366,7 @@ fn load() -> PodokonnikCursorSettings {
     let s = PodokonnikCursorSettings {
         season: key.as_ref().and_then(|k| k.get_value::<u32, _>("CursorSeason").ok()).unwrap_or(0) != 0,
         pack: key.as_ref().and_then(|k| k.get_value::<String, _>("CursorPack").ok()).unwrap_or_default(),
+        pack_name: String::new(),
     };
     save(&s).log_error();
     s

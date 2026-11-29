@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CURSOR_PACKS } from "./data.ts";
+import { WebCursors } from "./web.tsx";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 
 import cs from "./index.module.css";
 
 const SEASON_IDS = ["bibata-modern-ice", "bibata-pink", "bibata-rainbow-modern", "bibata-modern-amber"];
-const CATS = [...new Set(CURSOR_PACKS.map((p) => p.cat))];
+const CATS = [...new Set(CURSOR_PACKS.map((p) => p.cat)), "web"];
 const CAT_KEYS: Record<string, string> = {
   "Простые": "simple",
   "Неон": "neon",
@@ -22,6 +23,7 @@ const CAT_KEYS: Record<string, string> = {
   "Как на Mac": "mac",
   "Анимированные": "animated",
   "Стекло": "glass",
+  web: "web",
 };
 
 function seasonNow() {
@@ -48,12 +50,14 @@ export function CursorsPage() {
   const fx = fxSettings.value;
   const mode = fx?.seasonMode ?? 4;
   const season = mode >= 0 && mode < 4 ? mode : seasonNow();
-  const wanted = st ? (st.settings.season ? SEASON_IDS[season] : st.settings.pack) : "";
-  const [cat, setCat] = useState<string>(() => CURSOR_PACKS.find((p) => p.id === wanted)?.cat ?? CATS[0]!);
+  const wanted = (st ? (st.settings.season ? SEASON_IDS[season] : st.settings.pack) : "") ?? "";
+  const [cat, setCat] = useState<string>(() =>
+    wanted.startsWith("web-") ? "web" : CURSOR_PACKS.find((p) => p.id === wanted)?.cat ?? CATS[0]!
+  );
 
-  async function pick(season: boolean, pack: string) {
+  async function pick(season: boolean, pack: string, packName = st?.settings.packName ?? "") {
     if (!st) return;
-    const settings = { season, pack };
+    const settings = { season, pack, packName };
     setSt({ ...st, settings });
     setBusy(season ? SEASON_IDS[seasonNow()]! : pack);
     try {
@@ -65,7 +69,8 @@ export function CursorsPage() {
     refresh();
   }
 
-  const name = (id: string) => CURSOR_PACKS.find((p) => p.id === id)?.name ?? id;
+  const name = (id: string) =>
+    CURSOR_PACKS.find((p) => p.id === id)?.name ?? ((id.startsWith("web-") && st?.settings.packName) || id);
 
   return (
     <>
@@ -116,7 +121,8 @@ export function CursorsPage() {
           </button>
         ))}
       </div>
-      <div className={cs.grid}>
+      {cat === "web" && <WebCursors wanted={wanted} busy={busy} onPick={(id, nm) => pick(false, id, nm)} />}
+      <div className={cs.grid} hidden={cat === "web"}>
         {CURSOR_PACKS.filter((p) => p.cat === cat).map((p) => (
           <button
             key={p.id}

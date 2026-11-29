@@ -282,8 +282,10 @@ impl Default for PodokonnikWallSettings {
 pub struct PodokonnikCursorSettings {
     /// курсор сам меняется по сезону
     pub season: bool,
-    /// выбранный набор ("" — стандартный курсор Windows)
+    /// выбранный набор ("" — стандартный курсор Windows; "web-<slug>" — набор сообщества с rw-designer.com)
     pub pack: String,
+    /// название набора сообщества (для подписи в Windows)
+    pub pack_name: String,
 }
 
 /// что сейчас с курсорами — для страницы «Курсоры»

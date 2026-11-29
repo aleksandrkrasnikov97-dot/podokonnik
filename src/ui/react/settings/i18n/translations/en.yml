@@ -806,6 +806,23 @@ podokonnik:
     cat_mac: Mac-like
     cat_animated: Animated
     cat_glass: Glass
+    cat_web: "Community"
+    web_d: "Sets from rw-designer.com. Each has its own author and license (see the tile tooltip and the set’s page). The list comes from the Cursors project (github.com/rohzzn/cursors)"
+    web_find: "Find a set"
+    web_s_dl: "Popular"
+    web_s_top: "Top rated"
+    web_s_name: "By name"
+    web_f_all: "All"
+    web_f_full: "Full sets"
+    web_f_anim: "Animated"
+    web_f_top: "Best"
+    web_f_open: "Free license"
+    web_err: "Couldn’t open the list of sets"
+    web_loading: "Loading the list…"
+    web_count: "{{n}} sets"
+    web_none: "Nothing found. Try another word."
+    web_more: "Show more"
+    downloads: "Downloads"
   mus:
     play: Play
     prev: Previous

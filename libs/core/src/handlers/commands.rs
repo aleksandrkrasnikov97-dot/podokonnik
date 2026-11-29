@@ -754,4 +754,8 @@ slu_commands_declaration! {
     PodokonnikWallpapersFolder =
         @fallible()
         podokonnik_wallpapers_folder(),
+    PodokonnikGetWall = podokonnik_get_wall() -> PodokonnikWallSettings,
+    PodokonnikSetWall =
+        @fallible()
+        podokonnik_set_wall(settings: PodokonnikWallSettings),
 }

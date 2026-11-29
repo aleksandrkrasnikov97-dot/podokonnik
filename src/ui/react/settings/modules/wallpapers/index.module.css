@@ -287,3 +287,42 @@
   flex-direction: column;
   gap: 8px;
 }
+
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--pk-line);
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    span {
+      color: var(--pk-muted);
+      font-size: 13px;
+    }
+  }
+
+  :global(.ant-select) {
+    width: 100%;
+  }
+}
+
+.seasonsTxt {
+  grid-column: 1 / -1;
+
+  b {
+    display: block;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    color: var(--pk-muted);
+    font-size: 13px;
+  }
+}

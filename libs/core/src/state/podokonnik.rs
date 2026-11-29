@@ -72,3 +72,26 @@ pub struct PodokonnikWallpaperSource {
     /// картинка-превью
     pub thumb: Option<String>,
 }
+
+/// Подоконник: обои по временам года (как «Менять вместе с сезоном» в 5.x).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikWallSettings {
+    /// менять обои, когда наступает новое время года
+    pub follow_season: bool,
+    /// свои обои на зиму, весну, лето, осень (id обоев); пусто — встроенные этого сезона
+    pub by_season: Vec<Option<String>>,
+    /// для какого сезона обои уже поставлены (-1 — ещё ни для какого)
+    pub applied_season: i32,
+}
+
+impl Default for PodokonnikWallSettings {
+    fn default() -> Self {
+        Self {
+            follow_season: false,
+            by_season: vec![None, None, None, None],
+            applied_season: -1,
+        }
+    }
+}

@@ -675,3 +675,8 @@ podokonnik:
     p75: Three quarters
     p95: Whole screen
     lead: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
+    follow: Change with the season
+    follow_d: Winter wallpapers in winter, spring ones in spring, and so on
+    own: Your own wallpaper for each season
+    own_d: Not chosen — the built-in video for that season is used
+    builtin_pick: Built-in

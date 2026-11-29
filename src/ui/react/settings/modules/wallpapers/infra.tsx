@@ -3,7 +3,7 @@ import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { type Wallpaper, WallpaperKind } from "@seelen-ui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { Button, Input, message, Modal } from "antd";
+import { Button, Input, message, Modal, Select } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
@@ -18,6 +18,8 @@ import {
   installAndApply,
   loadCatalog,
   loadCommunity,
+  loadWallSeasons,
+  patchWallSeasons,
   mb,
   nextWallpaper,
   patchWall,
@@ -30,6 +32,7 @@ import {
   setRotation,
   toggleFavorite,
   wallConfig,
+  wallSeasons,
   type WpItem,
 } from "./application.ts";
 import { wallpapers } from "../../state/resources.ts";
@@ -55,6 +58,7 @@ export function WallpapersPage() {
 
   useEffect(() => {
     loadCatalog();
+    loadWallSeasons();
   }, []);
   useEffect(() => {
     try {
@@ -131,6 +135,7 @@ export function WallpapersPage() {
   const pool = (favInstalled.length ? favInstalled : allInstalled).map((x) => x.installed!.id as string);
 
   const curSettings = current ? getWallpaperSettings(current.id) : undefined;
+  const ws = wallSeasons.value;
 
   return (
     <>
@@ -247,6 +252,37 @@ export function WallpapersPage() {
         <PkRow title={t("podokonnik.wp.enabled")} desc={t("podokonnik.wp.enabled_d")}>
           <PkSwitch value={!!cfg?.enabled} onChange={(enabled) => patchWall({ enabled })} />
         </PkRow>
+        {ws && (
+          <PkRow title={t("podokonnik.wp.follow")} desc={t("podokonnik.wp.follow_d")}>
+            <PkSwitch value={ws.followSeason} onChange={(followSeason) => patchWallSeasons({ followSeason })} />
+          </PkRow>
+        )}
+        {ws?.followSeason && (
+          <div className={cs.seasons}>
+            <div className={cs.seasonsTxt}>
+              <b>{t("podokonnik.wp.own")}</b>
+              <small>{t("podokonnik.wp.own_d")}</small>
+            </div>
+            {[0, 1, 2, 3].map((s) => (
+              <label key={s}>
+                <span>{t(`podokonnik.wp.s${s}`)}</span>
+                <Select
+                  value={ws.bySeason[s] ?? ""}
+                  popupMatchSelectWidth={false}
+                  options={[
+                    { value: "", label: t("podokonnik.wp.builtin_pick") },
+                    ...allInstalled.map((x) => ({ value: x.installed!.id as string, label: x.title })),
+                  ]}
+                  onChange={(v: string) => {
+                    const bySeason = [...ws.bySeason];
+                    bySeason[s] = v || null;
+                    patchWallSeasons({ bySeason });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <PkRow title={t("podokonnik.wp.rotate")} desc={t("podokonnik.wp.rotate_d")}>
           <PkSeg
             value={rotation.value}

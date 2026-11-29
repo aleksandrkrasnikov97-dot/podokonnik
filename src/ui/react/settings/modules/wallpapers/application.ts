@@ -1,6 +1,6 @@
 // Подоконник: «Живые обои» как в 5.x — встроенные видео, каталог с сайта, обои сообщества и свои.
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import type { Wallpaper, WallpaperId } from "@seelen-ui/lib/types";
+import type { PodokonnikWallSettings, Wallpaper, WallpaperId } from "@seelen-ui/lib/types";
 import { computed, signal } from "@preact/signals";
 
 import { settings } from "../../state/mod.ts";
@@ -291,4 +291,16 @@ export function mb(n?: number) {
   if (!n) return "";
   if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + " КБ";
   return (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace(/\.0$/, "") + " МБ";
+}
+
+// ---------- обои по временам года (настройки фона Подоконника, сохраняются сразу)
+export const wallSeasons = signal<PodokonnikWallSettings | null>(null);
+export async function loadWallSeasons() {
+  wallSeasons.value = await invoke(SeelenCommand.PodokonnikGetWall);
+}
+export async function patchWallSeasons(patch: Partial<PodokonnikWallSettings>) {
+  if (!wallSeasons.value) return;
+  const next = { ...wallSeasons.value, ...patch };
+  wallSeasons.value = next;
+  await invoke(SeelenCommand.PodokonnikSetWall, { settings: next });
 }

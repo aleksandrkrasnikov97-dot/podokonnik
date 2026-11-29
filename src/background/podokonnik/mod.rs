@@ -7,6 +7,7 @@
 mod legacy_windows;
 mod tray;
 pub mod update;
+mod wall_seasons;
 pub mod wallpapers;
 
 use std::path::PathBuf;
@@ -35,6 +36,7 @@ pub fn start() {
     tray::create(settings.enabled).log_error();
     update::start();
     tokio::spawn(wallpapers::import_from_5x());
+    wall_seasons::start();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -70,6 +72,14 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_apply_wallpaper(id: String) -> Result<()> {
         wallpapers::apply(&id)
+    }
+
+    pub fn podokonnik_get_wall() -> seelen_core::state::PodokonnikWallSettings {
+        wall_seasons::get()
+    }
+
+    pub fn podokonnik_set_wall(settings: seelen_core::state::PodokonnikWallSettings) -> Result<()> {
+        wall_seasons::set(settings)
     }
 
     pub fn podokonnik_wallpapers_folder() -> Result<()> {

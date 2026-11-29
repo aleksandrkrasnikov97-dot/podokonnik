@@ -5,6 +5,7 @@
 
 #[cfg(windows)]
 mod legacy_windows;
+mod tray;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -29,6 +30,7 @@ pub fn start() {
     let fx = podokonnik_fx::start(to_fx(&settings));
     *FX.lock() = Some(fx);
     log::info!("Подоконник: эффекты запущены");
+    tray::create(settings.enabled).log_error();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -53,8 +55,16 @@ impl crate::tauri_handlers::Handlers {
         if let Some(fx) = FX.lock().as_ref() {
             fx.apply(to_fx(&settings));
         }
+        tray::sync(settings.enabled);
         Ok(())
     }
+}
+
+/// включить или выключить эффекты (галочка в меню значка)
+fn set_enabled(enabled: bool) -> Result<()> {
+    let mut s = FX_SETTINGS.lock().clone();
+    s.enabled = enabled;
+    crate::tauri_handlers::Handlers::podokonnik_set_fx(s)
 }
 
 fn settings_path() -> PathBuf {

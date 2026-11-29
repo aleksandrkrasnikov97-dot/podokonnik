@@ -21,7 +21,7 @@ resource:
   added: Ang isang bagong mapagkukunan ay naidagdag
   download_failed_body: >-
     May mali habang nag -download ng mapagkukunan, mangyaring iulat ito sa
-    koponan ng developer ng Seelen.
+    koponan ng developer ng Podokonnik.
   download_failed_title: Nabigo ang pag -download ng mapagkukunan
   downloading: Pag -download ng mga assets ...
   downloading_body: Maaaring tumagal ito ng ilang segundo, mangyaring huwag isara ang window.
@@ -42,7 +42,7 @@ runtime:
     Ito ay maaaring mangyari kung ang mga file ay binago, nasira, o ang
     pag-install ay hindi kumpleto.
 
-    Para sa mga kadahilanang panseguridad, hindi maaaring magpatuloy ang Seelen
+    Para sa mga kadahilanang panseguridad, hindi maaaring magpatuloy ang Podokonnik
     UI.
 
     Mangyaring muling i-install ito mula sa opisyal na website.

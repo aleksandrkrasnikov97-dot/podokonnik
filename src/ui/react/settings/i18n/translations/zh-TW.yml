@@ -27,7 +27,7 @@ apps_configurations:
     workspace: 工作區
     workspace_placeholder: 無
   bundled_msg: 這些捆綁的配置不可編輯，旨在為您提供最佳體驗而沒有自定義。他們會自動為您配置最常見的應用程序。
-  bundled_title: App Config與Seelen捆綁在一起
+  bundled_title: App Config與Podokonnik捆綁在一起
   confirm_delete: 您確定要刪除此設定嗎？
   confirm_delete_title: 確認刪除
   delete: 刪除
@@ -116,8 +116,8 @@ extras:
   clear_icons_tooltip: 小工具可能需要重新啟動才會生效
   discord_rpc: Discord富狀態
   discord_rpc_description: 向大家展示您的風格！
-  exit: 退出Seelen
-  relaunch: 重新啟動Seelen
+  exit: 退出Podokonnik
+  relaunch: 重新啟動Podokonnik
   streaming_mode: 串流模式
   streaming_mode_description: 用佔位符取代敏感資訊（例如電子郵件），以在錄製或螢幕截圖期間保護隱私。
   version: 版本
@@ -248,8 +248,8 @@ shortcuts:
     create_new_workspace: 創建新工作區
     create_new_workspace_row: 建立新的工作區行
     destroy_current_workspace: 刪除當前工作區
-    misc_force_quit: 強制退出Seelen
-    misc_force_restart: 強制重新啟動Seelen
+    misc_force_quit: 強制退出Podokonnik
+    misc_force_restart: 強制重新啟動Podokonnik
     move_to_workspace: 移至工作區{{0}}
     pause_toggle: 暫停/恢復快捷方式
     send_to_next_workspace: 將視窗傳送到下一個工作區

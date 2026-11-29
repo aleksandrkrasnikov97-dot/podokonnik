@@ -31,7 +31,7 @@ apps_configurations:
     upang mabigyan ka ng pinakamahusay na karanasan nang walang pagpapasadya.
     Awtomatiko nilang i -configure ang pinaka -karaniwang mga aplikasyon para sa
     iyo.
-  bundled_title: Ang config ng app na naka -bundle kay Seelen
+  bundled_title: Ang config ng app na naka -bundle kay Podokonnik
   confirm_delete: Sigurado ka bang nais mong tanggalin ang pagsasaayos na ito/s?
   confirm_delete_title: Kumpirmahin ang Tanggalin
   delete: Tanggalin

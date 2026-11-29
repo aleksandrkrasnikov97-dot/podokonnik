@@ -129,11 +129,13 @@ export function Information() {
       )}
 
       <SettingsGroup>
-        <SettingsOption
-          label={t("extras.discord_rpc")}
-          description={t("extras.discord_rpc_description")}
-          action={<Switch value={drpc} onChange={onToggleDrpc} />}
-        />
+        {SHOW_SEELEN_ACCOUNT && (
+          <SettingsOption
+            label={t("extras.discord_rpc")}
+            description={t("extras.discord_rpc_description")}
+            action={<Switch value={drpc} onChange={onToggleDrpc} />}
+          />
+        )}
 
         <SettingsOption
           label={t("extras.streaming_mode")}

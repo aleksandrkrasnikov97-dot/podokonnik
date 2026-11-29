@@ -30,7 +30,7 @@ apps_configurations:
     Ces configurations groupées ne sont pas modifiables et sont conçues pour
     vous offrir la meilleure expérience sans personnalisation. Ils configurent
     automatiquement pour vous les applications les plus courantes.
-  bundled_title: Configuration des applications groupées avec Seelen
+  bundled_title: Configuration des applications groupées avec Podokonnik
   confirm_delete: Êtes-vous sûr de vouloir supprimer cette/ces configuration(s) ?
   confirm_delete_title: Confirmer la suppression
   delete: Supprimer
@@ -82,7 +82,7 @@ devtools:
   enable: Activer les outils de développement
   enable_description: >-
     Débloque des outils avancés pour inspecter et déboguer les composants
-    internes de l’interface utilisateur de Seelen. Non destiné à un usage
+    internes de l’interface utilisateur de Podokonnik. Non destiné à un usage
     régulier.
   icons: Icônes mises en cache
   install_folder: Dossier d'installation
@@ -255,7 +255,7 @@ resources:
 review_request:
   not_now: Pas maintenant
   sure: Bien sûr!
-  title: "Vous appréciez l'interface utilisateur de Seelen\_?"
+  title: "Vous appréciez l'interface utilisateur de Podokonnik\_?"
 save: Enregistrer
 save_and_restart: Enregistrer et redémarrer
 search: Recherche
@@ -264,7 +264,7 @@ security:
   perms:
     kill_processes: Forcer la fermeture des applications
     manage_app_windows: Contrôler les fenêtres d'autres applications
-    modify_configuration: Modifier la configuration de l'interface utilisateur de Seelen
+    modify_configuration: Modifier la configuration de l'interface utilisateur de Podokonnik
     open_file: Ouvrir des fichiers
     run: Exécuter des programmes
 see_more: Voir plus
@@ -285,7 +285,7 @@ shortcuts:
   enable: Activer le système de raccourcis intégrés
   enable_tooltip: >-
     Désactiver si vous implémentez votre propre système de raccourcis à l'aide
-    du client de l'interface utilisateur Seelen
+    du client de l'interface utilisateur Podokonnik
   labels:
     create_new_workspace: Créer un nouvel espace de travail
     create_new_workspace_row: Créer une nouvelle ligne d'espace de travail
@@ -461,7 +461,7 @@ welcome:
   review: >-
     Si vous aimez utiliser Podokonnik, pensez à laisser un avis sur la boutique :
     vos commentaires aident le projet à se développer et à s'améliorer.
-  title: "Bienvenue dans l'interface utilisateur de Seelen\_!"
+  title: "Bienvenue dans l'interface utilisateur de Podokonnik\_!"
 widget:
   add_workspace_override: Remplacer sur un espace de travail
   default_instance: Instance par défaut

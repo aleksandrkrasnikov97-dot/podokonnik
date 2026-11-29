@@ -30,7 +30,7 @@ apps_configurations:
     Dës gebündelt Konfiguratiounen sinn net geännert a sinn entwéckelt fir Iech
     déi bescht Erfahrung ouni Personnalisatioun ze ginn. Si konfiguréieren
     automatesch déi heefegst Uwendungen fir Iech.
-  bundled_title: App con conflüchteg mat Seelen
+  bundled_title: App con conflüchteg mat Podokonnik
   confirm_delete: Sidd Dir sécher, datt Dir dës Configuratioun / s läscht braucht?
   confirm_delete_title: Confirméieren Leedung
   delete: Läschen
@@ -230,7 +230,7 @@ reset_configurations: Reset Konfiguratiounen
 reset_to_default: Reset op Standardwäert
 resources:
   affected_widgets: Betraff Widgets
-  app_outdated: Dës Ressource brauch eng nei Versioun vu Seelen Ui fir richteg ze schaffen.
+  app_outdated: Dës Ressource brauch eng nei Versioun vu Podokonnik fir richteg ze schaffen.
   coming_soon: Geschwënn
   corrupted_wallpaper: Ausgefall Miniatur Extrait - korrupt oder net ënnerstëtzt Video Format
   delete: Läschen Ressource

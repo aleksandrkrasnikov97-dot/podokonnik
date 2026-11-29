@@ -21,7 +21,7 @@ resource:
   added: Ir pievienots jauns resurss
   download_failed_body: >-
     Lejupielādējot resursu, kaut kas notika nepareizi, lūdzu, ziņojiet par to
-    Seelen izstrādātāju komandai.
+    Podokonnik izstrādātāju komandai.
   download_failed_title: Resursu lejupielāde neizdevās
   downloading: Aktīvu lejupielāde...
   downloading_body: Tas var aizņemt dažas sekundes, lūdzu, neaizveriet logu.
@@ -46,7 +46,7 @@ runtime:
   not_found_description: Podokonnik ir nepieciešams Webview2 Runtime. Lūdzu, instalējiet to.
   outdated: WebView2 izpildlaiks ir novecojis
   outdated_description: >-
-    Seelen lietotāja interfeisam ir nepieciešama Webview2 Runtime %{min_version}
+    Podokonnik lietotāja interfeisam ir nepieciešama Webview2 Runtime %{min_version}
     vai jaunāka versija. Lūdzu, atjauniniet to.
 service:
   not_running: Podokonnik pakalpojums nedarbojas

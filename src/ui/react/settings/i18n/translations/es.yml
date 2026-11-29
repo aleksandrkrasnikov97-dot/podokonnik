@@ -30,7 +30,7 @@ apps_configurations:
     Estas configuraciones no son editables y están diseñadas para ofrecerle la
     mejor experiencia sin necesidad de personalización. Configuran
     automáticamente las aplicaciones más comunes.
-  bundled_title: App Config incluido con Seelen
+  bundled_title: App Config incluido con Podokonnik
   confirm_delete: ¿Está seguro de que desea eliminar esta configuración?
   confirm_delete_title: Confirmar Borrar
   delete: Borrar
@@ -82,7 +82,7 @@ devtools:
   enable: Activar las herramientas para desarrolladores
   enable_description: >-
     Desbloquea herramientas avanzadas para inspeccionar y depurar los
-    componentes internos de la interfaz de usuario de Seelen. No está destinado
+    componentes internos de la interfaz de usuario de Podokonnik. No está destinado
     a un uso regular.
   icons: Iconos en caché
   install_folder: Carpeta de instalación
@@ -260,7 +260,7 @@ resources:
 review_request:
   not_now: Ahora no
   sure: ¡Seguro!
-  title: ¿Disfrutas de la interfaz de usuario de Seelen?
+  title: ¿Disfrutas de la interfaz de usuario de Podokonnik?
 save: Guardar
 save_and_restart: Guardar y reiniciar
 search: Buscar
@@ -269,7 +269,7 @@ security:
   perms:
     kill_processes: Forzar el cierre de aplicaciones
     manage_app_windows: Controlar las ventanas de otras aplicaciones
-    modify_configuration: Modificar la configuración de la interfaz de usuario de Seelen
+    modify_configuration: Modificar la configuración de la interfaz de usuario de Podokonnik
     open_file: Abrir archivos
     run: Ejecutar programas
 see_more: Ver más
@@ -463,7 +463,7 @@ welcome:
   review: >-
     Si le gusta usar Podokonnik, considere dejar una reseña en la tienda; sus
     comentarios ayudan a que el proyecto crezca y mejore.
-  title: ¡Bienvenido a la interfaz de usuario de Seelen!
+  title: ¡Bienvenido a la interfaz de usuario de Podokonnik!
 widget:
   add_workspace_override: Anular en un espacio de trabajo
   default_instance: Instancia predeterminada

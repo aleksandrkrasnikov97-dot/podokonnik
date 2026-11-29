@@ -16,6 +16,6 @@ profile:
   open_onedrive: Отворете го директориумот OneDrive
   open_user_folder: Отворете го корисничкиот директориум
 seelen_options:
-  open_installation_folder: Отворете ја папката за поставки Seelen
-  open_log_folder: Отворете ја папката за дневник Seelen
+  open_installation_folder: Отворете ја папката за поставки Podokonnik
+  open_log_folder: Отворете ја папката за дневник Podokonnik
   title: Селенски директориуми

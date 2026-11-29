@@ -30,14 +30,14 @@ apps_configurations:
     Šīs komplektētās konfigurācijas nav rediģējamas un ir paredzētas, lai
     sniegtu jums vislabāko pieredzi bez pielāgošanas. Tie automātiski konfigurē
     jums visizplatītākās lietojumprogrammas.
-  bundled_title: Lietotnes konfigurācija, kas komplektēta ar Seelen
+  bundled_title: Lietotnes konfigurācija, kas komplektēta ar Podokonnik
   confirm_delete: Vai esat pārliecināts, ka vēlaties izdzēst šo konfigurāciju/-as?
   confirm_delete_title: Apstipriniet izdzēst
   delete: Dzēst
   export: Eksportēt
   export_full: Eksportēt iestatījumus pēc lietojumprogrammas
   extra_info: >-
-    Seelen lietotāja saskarnē katrai lietotnei tiek izmantots tikai viens
+    Podokonnik lietotāja saskarnē katrai lietotnei tiek izmantots tikai viens
     identifikators (atrasta pirmā atbilstība), tāpēc ir svarīga secība, kādā tie
     tiek norādīti, un jaunākajam pievienotajam tiks piešķirta prioritāte, jo
     ņemiet vērā, ka tabula pēc noklusējuma tiek kārtota no jaunākā uz veco.
@@ -448,7 +448,7 @@ welcome:
     stilam.
   ok: Sāksim!
   review: "Ja jums patīk izmantot Podokonnik, apsveriet iespēju atstāt atsauksmi par veikalu\_— jūsu atsauksmes palīdz projektam augt un uzlaboties."
-  title: Laipni lūdzam Seelen lietotāja saskarnē!
+  title: Laipni lūdzam Podokonnik lietotāja saskarnē!
 widget:
   add_workspace_override: Ignorēšana darbvietā
   default_instance: Noklusējuma instance

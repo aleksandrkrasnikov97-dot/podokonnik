@@ -16,6 +16,6 @@ profile:
   open_onedrive: Nyissa meg a OneDrive könyvtárat
   open_user_folder: Nyissa meg a felhasználói könyvtárat
 seelen_options:
-  open_installation_folder: Nyissa meg a Seelen beállítások mappát
-  open_log_folder: Nyissa meg a Seelen naplómappát
-  title: Seelen könyvtárak
+  open_installation_folder: Nyissa meg a Podokonnik beállítások mappát
+  open_log_folder: Nyissa meg a Podokonnik naplómappát
+  title: Podokonnik könyvtárak

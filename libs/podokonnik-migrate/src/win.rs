@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::System::Registry::*;
-use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
+use windows_sys::Win32::System::Threading::{
+    CreateProcessW, GetExitCodeProcess, INFINITE, PROCESS_INFORMATION, STARTUPINFOW, WaitForSingleObject,
+    CREATE_NO_WINDOW,
+};
 use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -190,6 +193,91 @@ fn known_folder(id: &windows_sys::core::GUID) -> Option<PathBuf> {
     }
 }
 
+/// exe 5.x, которые ещё лежат на диске (не сам переходник): рядом с нами (.old), папка из реестра,
+/// обычные места установки
+fn find_5x() -> Vec<PathBuf> {
+    let me = self_path();
+    let my_size = std::fs::metadata(&me).map(|m| m.len()).unwrap_or(0);
+    let mut cands: Vec<PathBuf> = Vec::new();
+    let mut old = me.clone().into_os_string();
+    old.push(".old");
+    cands.push(PathBuf::from(old));
+    if let Some(d) = reg_str(HKEY_CURRENT_USER, r"Software\Podokonnik", "InstallDir") {
+        cands.push(PathBuf::from(d).join("Подоконник.exe"));
+    }
+    if let Some(d) = std::env::var_os("LOCALAPPDATA") {
+        cands.push(PathBuf::from(d).join(r"Programs\Podokonnik\Подоконник.exe"));
+    }
+    if let Some(d) = std::env::var_os("USERPROFILE") {
+        cands.push(PathBuf::from(d).join(r"Podokonnik\Подоконник.exe"));
+    }
+    let mut out: Vec<PathBuf> = Vec::new();
+    for c in cands {
+        let Ok(m) = std::fs::metadata(&c) else { continue };
+        // переходник сам по себе (уже заменил 5.x) — не 5.x
+        if !m.is_file() || m.len() == my_size || m.len() < 1_000_000 || c == me {
+            continue;
+        }
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn run_wait(exe: &Path, arg: &str) {
+    let mut cmd = wide(&format!("\"{}\" {arg}", exe.display()));
+    let app = wide_path(exe);
+    let mut si: STARTUPINFOW = unsafe { std::mem::zeroed() };
+    si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+    let mut pi: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        CreateProcessW(app.as_ptr(), cmd.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, CREATE_NO_WINDOW, std::ptr::null(), std::ptr::null(), &si, &mut pi)
+    } != 0;
+    if !ok {
+        log(&format!("сброс {arg}: не запустить {}", exe.display()));
+        return;
+    }
+    unsafe {
+        WaitForSingleObject(pi.hProcess, 90_000);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+    log(&format!("сброс {arg}: готово"));
+}
+
+/// перед переходом вернуть всё, что 5.x поменял в Windows: курсоры, значки ярлыков и папок,
+/// тему панели задач и «Пуска» — теми же командами, что вызывает удаление 5.x
+fn reset_5x(exes: &[PathBuf]) {
+    let Some(exe) = exes.first() else {
+        log("сброс: 5.x на диске не найден");
+        return;
+    };
+    log(&format!("сброс через {}", exe.display()));
+    for arg in ["--restore-cursors", "--restore-icons", "--restore-theme"] {
+        run_wait(exe, arg);
+    }
+}
+
+/// другие копии 5.x (не рядом с нами) заменить переходником: их ярлыки и значки будут открывать 6.x
+fn replace_other_5x(exes: &[PathBuf]) {
+    let me = self_path();
+    for exe in exes {
+        if exe.extension().is_some_and(|e| e == "old") {
+            continue;
+        }
+        if let Some(dir) = exe.parent() {
+            for f in ["WebView2Loader.dll", "Студия Подоконника.exe", "Прочитай меня.txt", "WebWallGL — лицензия.txt", "GPL-3.0 — лицензия.txt", "LGPL-3.0 — лицензия.txt", "Uninstall.exe"] {
+                let _ = std::fs::remove_file(dir.join(f));
+            }
+        }
+        match std::fs::copy(&me, exe) {
+            Ok(_) => log(&format!("5.x заменён переходником: {}", exe.display())),
+            Err(e) => log(&format!("не заменить {}: {e}", exe.display())),
+        }
+    }
+}
+
 /// убрать 5.x: автозапуск, запись в «Программы и компоненты», ярлык в корне «Пуска», лишние файлы.
 /// Настройки (HKCU\Software\Sugrob) и данные (%LOCALAPPDATA%\Sugrob) остаются — их берёт 6.x.
 fn cleanup_5x() {
@@ -238,6 +326,9 @@ pub fn run() {
     let installed = installed_exe();
     match plan(installed.is_some(), !SETUP.is_empty()) {
         Plan::Launch => {
+            let old = find_5x();
+            reset_5x(&old);
+            replace_other_5x(&old);
             cleanup_5x();
             let exe = installed.unwrap();
             log(&format!("6.x уже стоит: {}", exe.display()));
@@ -251,7 +342,7 @@ pub fn run() {
         Plan::Install => {
             if args.iter().any(|a| a == "--updated") {
                 message(
-                    "Подоконник переходит на новую версию 6.\n\nСейчас Windows спросит разрешение на установку — нажми «Да». Настройки сохранятся.",
+                    "Подоконник переходит на новую версию 6.\n\nСейчас Windows спросит разрешение на установку — нажми «Да».\nНастройки сохранятся. Значки, курсоры и тема панели задач вернутся к обычным, чтобы ничего не сломалось.",
                     MB_ICONINFORMATION,
                 );
             }
@@ -259,6 +350,9 @@ pub fn run() {
                 SetupResult::Ok => match installed_exe() {
                     Some(exe) => {
                         log(&format!("6.x установлен: {}", exe.display()));
+                        let old = find_5x();
+                        reset_5x(&old);
+                        replace_other_5x(&old);
                         cleanup_5x();
                         launch(&exe);
                     }

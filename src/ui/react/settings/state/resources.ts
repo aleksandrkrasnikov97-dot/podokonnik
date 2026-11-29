@@ -56,6 +56,8 @@ effect(() => {
     ...iconPacks.value.map((r) => ({ id: r.id, metadata: r.metadata, kind: RK.IconPack })),
     ...wallpapers.value.map((r) => ({ id: r.id, metadata: r.metadata, kind: RK.Wallpaper })),
   ].filter((r) => !r.id.startsWith("@"));
+  // каталога ресурсов Seelen в Подоконнике нет
+  allResources.length = 0;
 
   _checkController?.abort();
   _checkController = new AbortController();

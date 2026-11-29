@@ -20,7 +20,7 @@ resource:
   added: Um novo recurso foi adicionado
   download_failed_body: >-
     Algo deu errado ao baixar o recurso, informe -o à equipe de desenvolvedores
-    da Seelen.
+    da Podokonnik.
   download_failed_title: Download de recursos falhou
   downloading: Download de ativos ...
   downloading_body: Isso pode levar alguns segundos, por favor, não feche a janela.
@@ -50,7 +50,7 @@ runtime:
     O SEELEN UI requer WebView2 Runtime %{min_version} ou superior. Por favor,
     atualize -o.
 service:
-  not_running: Serviço de interface do usuário de Seelen não está sendo executado
+  not_running: Serviço de interface do usuário de Podokonnik não está sendo executado
   not_running_description: >-
     O Serviço Podokonnik (SLU-Service) é uma dependência/auxiliar para o
     aplicativo funcionar corretamente.
@@ -73,7 +73,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: forçar o encerramento de aplicações
   perm_manage_app_windows: controlar as janelas de outras aplicações (focar, fechar, minimizar, mover)
-  perm_modify_configuration: modificar a configuração da UI do Seelen
+  perm_modify_configuration: modificar a configuração da UI do Podokonnik
   perm_open_file: abrir ficheiros
   perm_run: executar programas
   request_description: |-

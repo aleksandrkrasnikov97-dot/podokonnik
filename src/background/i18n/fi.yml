@@ -8,7 +8,7 @@ cancel: Peruuttaa
 done: Tehty
 elevated:
   description: >-
-    Seelen-käyttöliittymä toimii järjestelmänvalvojan oikeuksilla.
+    Podokonnik-käyttöliittymä toimii järjestelmänvalvojan oikeuksilla.
 
     Tämä ei lisää tai paranna ominaisuuksia, ja se voi aiheuttaa
     turvallisuusriskin.
@@ -20,7 +20,7 @@ file_explorer: Tiedostonhallinta
 resource:
   added: Uusi resurssi on lisätty
   download_failed_body: >-
-    Jotain meni pieleen resurssin lataamisen aikana, ilmoita siitä Seelenin
+    Jotain meni pieleen resurssin lataamisen aikana, ilmoita siitä Podokonnikin
     kehittäjätiimille.
   download_failed_title: Resurssien lataus epäonnistui
   downloading: Varojen lataaminen...
@@ -45,10 +45,10 @@ runtime:
     Asenna se uudelleen viralliselta verkkosivustolta.
   files_integrity_title: Suojaushälytys – Tiedostojen eheyden tarkistus epäonnistui
   not_found: WebView2:n suoritusaikaa ei löydy
-  not_found_description: Seelen-käyttöliittymä vaatii Webview2 Runtime -sovelluksen. Asenna se.
+  not_found_description: Podokonnik-käyttöliittymä vaatii Webview2 Runtime -sovelluksen. Asenna se.
   outdated: WebView2 Runtime vanhentunut
   outdated_description: >-
-    Seelen-käyttöliittymä vaatii Webview2 Runtime %{min_version} tai uudemman.
+    Podokonnik-käyttöliittymä vaatii Webview2 Runtime %{min_version} tai uudemman.
     Päivitä se.
 service:
   not_running: Podokonnik -palvelu ei ole käynnissä

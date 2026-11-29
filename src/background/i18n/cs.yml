@@ -20,7 +20,7 @@ resource:
   added: Byl přidán nový zdroj
   download_failed_body: >-
     Při stahování zdroje se něco pokazilo, nahlaste to prosím týmu vývojářů
-    Seelenu.
+    Podokonniku.
   download_failed_title: Stažení prostředků se nezdařilo
   downloading: Stahování aktiv...
   downloading_body: To může trvat několik sekund, nezavírejte proto okno.
@@ -73,7 +73,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: vynutit uzavření aplikací
   perm_manage_app_windows: ovládat okna jiných aplikací (zaostřit, zavřít, minimalizovat, přesunout)
-  perm_modify_configuration: upravit konfiguraci uživatelského rozhraní Seelen
+  perm_modify_configuration: upravit konfiguraci uživatelského rozhraní Podokonnik
   perm_open_file: otevřít soubory
   perm_run: spouštět programy
   request_description: |-

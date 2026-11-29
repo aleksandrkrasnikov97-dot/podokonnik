@@ -21,7 +21,7 @@ resource:
   added: Er is een nieuwe bron toegevoegd
   download_failed_body: >-
     Er is iets misgegaan tijdens het downloaden van de bron, meld dit
-    alstublieft aan het ontwikkelteam van Seelen.
+    alstublieft aan het ontwikkelteam van Podokonnik.
   download_failed_title: Downloaden van bronnen mislukt
   downloading: Bedrijfsmiddelen downloaden...
   downloading_body: Dit kan enkele seconden duren, sluit het venster niet.
@@ -50,7 +50,7 @@ runtime:
     mislukt
   not_found: WebView2 Runtime niet gevonden
   not_found_description: >-
-    De Seelen-gebruikersinterface vereist Webview2 Runtime. Installeer het
+    De Podokonnik-gebruikersinterface vereist Webview2 Runtime. Installeer het
     alstublieft.
   outdated: WebView2 Runtime verouderd
   outdated_description: >-

@@ -29,7 +29,7 @@ apps_configurations:
   bundled_msg: >-
     Usanidi huu uliowekwa wazi hauwezi kuhaririwa na umeundwa kukupa uzoefu bora
     bila ubinafsishaji. Wao husanidi moja kwa moja programu za kawaida kwako.
-  bundled_title: Programu ya kusanidi na Seelen
+  bundled_title: Programu ya kusanidi na Podokonnik
   confirm_delete: Je! Una uhakika unataka kufuta usanidi huu/s?
   confirm_delete_title: Thibitisha Futa
   delete: Futa
@@ -249,7 +249,7 @@ resources:
 review_request:
   not_now: Si sasa
   sure: Hakika!
-  title: Je, unafurahia UI ya Seelen?
+  title: Je, unafurahia UI ya Podokonnik?
 save: Kuokoa
 save_and_restart: Okoa na uanze tena
 search: Tafuta

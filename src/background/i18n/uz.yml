@@ -20,7 +20,7 @@ file_explorer: Fayl Explorer
 resource:
   added: Yangi manba qo'shildi
   download_failed_body: >-
-    Resursni yuklayotganda biron bir narsa noto'g'ri ketdi, iltimos, Seelen
+    Resursni yuklayotganda biron bir narsa noto'g'ri ketdi, iltimos, Podokonnik
     ishlab chiqaruvchi jamoasiga xabar bering.
   download_failed_title: Resurslarni yuklab olish amalga oshmadi
   downloading: Aktivlarni yuklab olish ...

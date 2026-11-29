@@ -17,9 +17,10 @@ pub fn create(fx_enabled: bool) -> Result<()> {
     let open = MenuItem::with_id(app, "pk_open", "Открыть Подоконник", true, None::<&str>)?;
     let effects = MenuItem::with_id(app, "pk_effects", "Настройки эффектов", true, None::<&str>)?;
     let fx = CheckMenuItem::with_id(app, "pk_fx", "Снег и листопад", true, fx_enabled, None::<&str>)?;
+    let upd = MenuItem::with_id(app, "pk_update", "Проверить обновления", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "pk_quit", "Выход", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &effects, &fx, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &effects, &fx, &upd, &sep, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("podokonnik")
         .tooltip("Подоконник")
@@ -33,6 +34,9 @@ pub fn create(fx_enabled: bool) -> Result<()> {
                     let on = item.is_checked().unwrap_or(true);
                     super::set_enabled(on).log_error();
                 }
+            }
+            "pk_update" => {
+                tokio::spawn(async { super::update::check(true).await.log_error() });
             }
             "pk_quit" => get_app_handle().exit(0),
             _ => {}

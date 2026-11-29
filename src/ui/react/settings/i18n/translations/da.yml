@@ -30,7 +30,7 @@ apps_configurations:
     Disse samlede konfigurationer kan ikke redigeres og er designet til at give
     dig den bedste oplevelse uden tilpasning. De konfigurerer automatisk de mest
     almindelige applikationer til dig.
-  bundled_title: App Config bundtet med Seelen
+  bundled_title: App Config bundtet med Podokonnik
   confirm_delete: Er du sikker på, at du vil slette denne konfiguration/er?
   confirm_delete_title: Bekræft slet
   delete: Slet
@@ -80,7 +80,7 @@ devtools:
   data_folder: Datamappe
   enable: Aktivér udviklerværktøjer
   enable_description: >-
-    Låser op avancerede værktøjer til inspektion og fejlretning af Seelen
+    Låser op avancerede værktøjer til inspektion og fejlretning af Podokonnik
     UI-internal. Not intended for regular use.
   icons: Cachelagrede ikoner
   install_folder: Installationsmappe

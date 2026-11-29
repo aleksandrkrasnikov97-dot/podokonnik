@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive ማውጫን ክፈት
   open_user_folder: የተጠቃሚ ማውጫን ክፈት
 seelen_options:
-  open_installation_folder: የ Seelen ቅንብሮች አቃፊን ይክፈቱ
-  open_log_folder: የ Seelen ሎግ አቃፊን ክፈት
+  open_installation_folder: የ Podokonnik ቅንብሮች አቃፊን ይክፈቱ
+  open_log_folder: የ Podokonnik ሎግ አቃፊን ክፈት
   title: የታዩ ማውጫዎች

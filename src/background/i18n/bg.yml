@@ -21,7 +21,7 @@ resource:
   added: Добавен е нов ресурс
   download_failed_body: >-
     Нещо се е объркало при изтеглянето на ресурса, моля, докладвайте за това на
-    екипа на разработчиците на Seelen.
+    екипа на разработчиците на Podokonnik.
   download_failed_title: Изтеглянето на ресурса е неуспешно
   downloading: Изтегляне на активи...
   downloading_body: Това може да отнеме няколко секунди, моля, не затваряйте прозореца.
@@ -82,7 +82,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     контролирайте прозорците на други приложения (фокусиране, затваряне,
     минимизиране, преместване)
-  perm_modify_configuration: променете конфигурацията на потребителския интерфейс на Seelen
+  perm_modify_configuration: променете конфигурацията на потребителския интерфейс на Podokonnik
   perm_open_file: отворени файлове
   perm_run: стартирайте програми
   request_description: |-

@@ -30,14 +30,14 @@ apps_configurations:
     Šios sujungtos konfigūracijos nėra redaguojamos ir yra skirtos suteikti jums
     geriausią patirtį be pritaikymo. Jie automatiškai sukonfigūruoja dažniausiai
     jums.
-  bundled_title: APP CONFIC sujungta su „Seelen“
+  bundled_title: APP CONFIC sujungta su „Podokonnik“
   confirm_delete: Ar tikrai norite ištrinti šią konfigūraciją (-us)?
   confirm_delete_title: Patvirtinkite ištrynti
   delete: Ištrinti
   export: Eksportas
   export_full: Eksportuoti nustatymus pagal programą
   extra_info: >-
-    „Seelen“ vartotojo sąsaja naudoja tik vieną identifikatorių vienai programai
+    „Podokonnik“ vartotojo sąsaja naudoja tik vieną identifikatorių vienai programai
     (rasta pirmoji atitiktis), todėl svarbi tvarka, kaip nurodyta, bus teikiama
     pirmenybė naujausiai pridėtai, nes pagal numatytuosius nustatymus lentelė
     rūšiuojama nuo naujausios iki senesnės.
@@ -81,7 +81,7 @@ devtools:
   data_folder: Duomenų aplankas
   enable: Įgalinkite kūrėjo įrankius
   enable_description: >-
-    Atrakina pažangius įrankius, skirtus Seelen vartotojo sąsajos vidinėms
+    Atrakina pažangius įrankius, skirtus Podokonnik vartotojo sąsajos vidinėms
     detalėms tikrinti ir derinti. Neskirtas nuolatiniam naudojimui.
   icons: Talpykloje saugomos piktogramos
   install_folder: Diegimo aplankas
@@ -175,7 +175,7 @@ general:
     plugged: Prijungtas ar įkrovimas
   polling_interval: Sistemos apklausos intervalas
   polling_interval_description: >-
-    Kaip dažnai (sekundėmis) Seelen vartotojo sąsaja tikrina sistemos išteklius,
+    Kaip dažnai (sekundėmis) Podokonnik vartotojo sąsaja tikrina sistemos išteklius,
     pvz., CPU, RAM, tinklo ir disko veiklą. Mažesnis skaičius reiškia dažnesnius
     atnaujinimus, bet šiek tiek didesnį išteklių naudojimą.
   saturday: šeštadienis
@@ -254,7 +254,7 @@ resources:
 review_request:
   not_now: Ne dabar
   sure: Žinoma!
-  title: Mėgaukitės Seelen vartotojo sąsaja?
+  title: Mėgaukitės Podokonnik vartotojo sąsaja?
 save: Sutaupyti
 save_and_restart: Išsaugokite ir paleiskite iš naujo
 search: Ieškoti
@@ -263,7 +263,7 @@ security:
   perms:
     kill_processes: Priverstinai uždaryti programas
     manage_app_windows: Valdykite kitų programų langus
-    modify_configuration: Pakeiskite Seelen vartotojo sąsajos konfigūraciją
+    modify_configuration: Pakeiskite Podokonnik vartotojo sąsajos konfigūraciją
     open_file: Atidaryti failus
     run: Paleisti programas
 see_more: Žiūrėti daugiau
@@ -446,10 +446,10 @@ welcome:
     galite tinkinti kiekvieną detalę, kad ji atitiktų jūsų darbo eigą ir stilių.
   ok: Pradėkime!
   review: >-
-    Jei jums patinka naudoti Seelen vartotojo sąsają, apsvarstykite galimybę
+    Jei jums patinka naudoti Podokonnik vartotojo sąsają, apsvarstykite galimybę
     palikti atsiliepimą parduotuvėje – jūsų atsiliepimai padeda projektui augti
     ir tobulėti.
-  title: Sveiki atvykę į Seelen vartotojo sąsają!
+  title: Sveiki atvykę į Podokonnik vartotojo sąsają!
 widget:
   add_workspace_override: Nepaisyti darbo srityje
   default_instance: Numatytasis egzempliorius

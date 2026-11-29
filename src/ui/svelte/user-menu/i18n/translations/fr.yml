@@ -16,6 +16,6 @@ profile:
   open_onedrive: Ouvrir le répertoire OneDrive
   open_user_folder: Ouvrir le répertoire des utilisateurs
 seelen_options:
-  open_installation_folder: Ouvrir le dossier des paramètres de Seelen
-  open_log_folder: Ouvrir le dossier du journal Seelen
-  title: Annuaires Seelen
+  open_installation_folder: Ouvrir le dossier des paramètres de Podokonnik
+  open_log_folder: Ouvrir le dossier du journal Podokonnik
+  title: Annuaires Podokonnik

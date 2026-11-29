@@ -16,6 +16,6 @@ profile:
   open_onedrive: ເປີດໄດເລກະທໍລີ OneDrive
   open_user_folder: ເປີດໄດເລກະທໍລີຜູ້ໃຊ້
 seelen_options:
-  open_installation_folder: ເປີດໂຟນເດີ Seelen settings
-  open_log_folder: ເປີດໂຟນເດີບັນທຶກ Seelen
-  title: Seelen directory
+  open_installation_folder: ເປີດໂຟນເດີ Podokonnik settings
+  open_log_folder: ເປີດໂຟນເດີບັນທຶກ Podokonnik
+  title: Podokonnik directory

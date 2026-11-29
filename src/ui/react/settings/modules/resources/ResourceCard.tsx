@@ -43,15 +43,8 @@ export function ResourceCard({ resource, kind, actions, body }: ResourceCardProp
 
   useEffect(() => {
     async function checkUpdate() {
-      if (resource.id.startsWith("@")) {
-        return;
-      }
-
-      const res = await fetch(`https://product.seelen.io/resource/${resource.id}`);
-      const remoteResource: Resource = await res.json();
-      const lastUpdateRelease = new Date(remoteResource.updatedAt);
-      const writtenAt = new Date(resource.metadata.writtenAt);
-      setHasUpdate(lastUpdateRelease > writtenAt);
+      // каталога ресурсов Seelen в Подоконнике нет — обновления ресурсов не проверяем
+      setHasUpdate(false);
     }
 
     checkUpdate();
@@ -99,27 +92,9 @@ export function ResourceCard({ resource, kind, actions, body }: ResourceCardProp
         <ResourceText className={cs.title} text={resource.metadata.displayName} />
 
         <div className={cs.actionsTop}>
-          {!resource.id.startsWith("@") && !hasUpdate && (
-            <Tooltip title={t("resources.see_on_website")}>
-              <Button
-                type="link"
-                href={`https://seelen.io/resources/${compressUuid(resource.id)}`}
-                target="_blank"
-              >
-                <Icon iconName="TbWorldShare" />
-              </Button>
-            </Tooltip>
-          )}
-
           {hasUpdate && (
             <Tooltip title={t("resources.has_update")} placement="left">
-              <Button
-                type="link"
-                href={`https://seelen.io/resources/${compressUuid(resource.id)}?update`}
-                target="_blank"
-              >
-                <Icon iconName="MdUpdate" />
-              </Button>
+              <Icon iconName="MdUpdate" />
             </Tooltip>
           )}
 
@@ -223,7 +198,7 @@ export function resolveDisplayName(name: IResourceText | undefined, language: st
 }
 
 interface ResourceListHeaderProps {
-  discoverUrl: string;
+  discoverUrl?: string;
   search: string;
   onSearch: (v: string) => void;
   children?: ComponentChildren;
@@ -248,12 +223,14 @@ export function ResourceListHeader({
         />
       </Flex>
 
-      <SettingsOption>
-        <span>{t("resources.discover")}:</span>
-        <Button href={discoverUrl} target="_blank" type="link">
-          {discoverUrl}
-        </Button>
-      </SettingsOption>
+      {discoverUrl && (
+        <SettingsOption>
+          <span>{t("resources.discover")}:</span>
+          <Button href={discoverUrl} target="_blank" type="link">
+            {discoverUrl}
+          </Button>
+        </SettingsOption>
+      )}
       {children}
     </SettingsGroup>
   );

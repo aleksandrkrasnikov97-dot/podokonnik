@@ -30,7 +30,7 @@ apps_configurations:
     Deze gebundelde configuraties zijn niet bewerkbaar en zijn ontworpen om u de
     beste ervaring zonder aanpassing te bieden. Ze configureren automatisch de
     meest voorkomende toepassingen voor u.
-  bundled_title: App -configuratie gebundeld met Seelen
+  bundled_title: App -configuratie gebundeld met Podokonnik
   confirm_delete: Weet u zeker dat u deze configuratie(s) wilt verwijderen?
   confirm_delete_title: Bevestig verwijderen
   delete: Verwijderen
@@ -81,7 +81,7 @@ devtools:
   data_folder: Gegevensmap
   enable: Schakel ontwikkelaarstools in
   enable_description: >-
-    Ontgrendelt geavanceerde tools voor het inspecteren en debuggen van Seelen
+    Ontgrendelt geavanceerde tools voor het inspecteren en debuggen van Podokonnik
     UI-internals. Niet bedoeld voor regelmatig gebruik.
   icons: Gecachte pictogrammen
   install_folder: Installatiemap
@@ -252,7 +252,7 @@ resources:
 review_request:
   not_now: Niet nu
   sure: Zeker!
-  title: Geniet je van de Seelen-gebruikersinterface?
+  title: Geniet je van de Podokonnik-gebruikersinterface?
 save: Opslaan
 save_and_restart: Opslaan en opnieuw opstarten
 search: Zoekopdracht
@@ -453,7 +453,7 @@ welcome:
     Als u de Podokonnik graag gebruikt, overweeg dan om een ​​recensie achter te
     laten in de winkel. Uw feedback helpt het project te groeien en te
     verbeteren.
-  title: Welkom bij de Seelen-gebruikersinterface!
+  title: Welkom bij de Podokonnik-gebruikersinterface!
 widget:
   add_workspace_override: Overschrijven op een werkruimte
   default_instance: Standaardinstantie

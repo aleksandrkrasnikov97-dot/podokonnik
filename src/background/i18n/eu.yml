@@ -20,7 +20,7 @@ file_explorer: Fitxategien arakatzailea
 resource:
   added: Baliabide berri bat gehitu da
   download_failed_body: >-
-    Zerbait gaizki joan da baliabidea deskargatzean, jakinarazi Seelen
+    Zerbait gaizki joan da baliabidea deskargatzean, jakinarazi Podokonnik
     garatzaileen taldeari.
   download_failed_title: Baliabideen deskargak huts egin du
   downloading: Aktiboak deskargatzen ...

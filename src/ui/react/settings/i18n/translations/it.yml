@@ -30,7 +30,7 @@ apps_configurations:
     Queste configurazioni fornite non sono modificabili e sono progettate per
     fornirvi la migliore esperienza senza personalizzazione. Configurano
     automaticamente le applicazioni più comuni per voi.
-  bundled_title: Config App Fornite con Seelen
+  bundled_title: Config App Fornite con Podokonnik
   confirm_delete: Siete sicuri di voler eliminare questa/e configurazione/i?
   confirm_delete_title: Conferma Eliminazione
   delete: Elimina
@@ -82,7 +82,7 @@ devtools:
   enable: Abilita Strumenti Sviluppatore
   enable_description: >-
     Sblocca strumenti avanzati per l'ispezione e il debug dei componenti interni
-    dell'interfaccia utente Seelen. Non destinato all'uso regolare.
+    dell'interfaccia utente Podokonnik. Non destinato all'uso regolare.
   icons: Icone memorizzate nella cache
   install_folder: Cartella di Installazione
   load: Carica
@@ -120,7 +120,7 @@ devtools:
     widget_id: ID del widget
 discord_banner:
   message: >-
-    Connettiti con altri utenti dell'interfaccia utente Seelen, ottieni
+    Connettiti con altri utenti dell'interfaccia utente Podokonnik, ottieni
     assistenza, condividi temi e rimani aggiornato con le ultime notizie.
   title: Unisciti alla nostra comunità
 extras:
@@ -260,7 +260,7 @@ resources:
 review_request:
   not_now: Non adesso
   sure: Sicuro!
-  title: Ti piace l'interfaccia utente di Seelen?
+  title: Ti piace l'interfaccia utente di Podokonnik?
 save: Salva
 save_and_restart: Salva e Riavvia
 search: Ricerca
@@ -269,7 +269,7 @@ security:
   perms:
     kill_processes: Forza la chiusura delle applicazioni
     manage_app_windows: Controlla le finestre di altre applicazioni
-    modify_configuration: Modifica la configurazione dell'interfaccia utente di Seelen
+    modify_configuration: Modifica la configurazione dell'interfaccia utente di Podokonnik
     open_file: Apri file
     run: Esegui programmi
 see_more: Per saperne di più
@@ -288,7 +288,7 @@ shortcuts:
   enable: Abilita le scorciatoie integrate
   enable_tooltip: >-
     Disabilita se implementerai il tuo sistema di scorciatoie utilizzando il
-    client UI Seelen
+    client Podokonnik
   labels:
     create_new_workspace: Crea nuovo spazio di lavoro
     create_new_workspace_row: Crea una nuova riga dell'area di lavoro
@@ -458,10 +458,10 @@ welcome:
     di lavoro e al tuo stile.
   ok: Iniziamo!
   review: >-
-    Se ti piace utilizzare l'interfaccia utente di Seelen, valuta la possibilità
+    Se ti piace utilizzare l'interfaccia utente di Podokonnik, valuta la possibilità
     di lasciare una recensione nello store: il tuo feedback aiuta il progetto a
     crescere e migliorare.
-  title: Benvenuti nell'interfaccia utente di Seelen!
+  title: Benvenuti nell'interfaccia utente di Podokonnik!
 widget:
   add_workspace_override: Sostituisci su un'area di lavoro
   default_instance: Istanza predefinita

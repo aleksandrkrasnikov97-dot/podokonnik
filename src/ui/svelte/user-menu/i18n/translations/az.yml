@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive qovluğunu açın
   open_user_folder: İstifadəçi kataloqunu açın
 seelen_options:
-  open_installation_folder: Seelen parametrləri qovluğunu açın
-  open_log_folder: Seelen log qovluğunu açın
+  open_installation_folder: Podokonnik parametrləri qovluğunu açın
+  open_log_folder: Podokonnik log qovluğunu açın
   title: Görünən kataloqlar

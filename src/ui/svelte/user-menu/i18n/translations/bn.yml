@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive ডিরেক্টরি খুলুন
   open_user_folder: ব্যবহারকারী ডিরেক্টরি খুলুন
 seelen_options:
-  open_installation_folder: Seelen সেটিংস ফোল্ডার খুলুন
-  open_log_folder: Seelen লগ ফোল্ডার খুলুন
-  title: Seelen ডিরেক্টরি
+  open_installation_folder: Podokonnik সেটিংস ফোল্ডার খুলুন
+  open_log_folder: Podokonnik লগ ফোল্ডার খুলুন
+  title: Podokonnik ডিরেক্টরি

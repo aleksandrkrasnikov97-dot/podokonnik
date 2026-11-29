@@ -30,7 +30,7 @@ apps_configurations:
     Nid oes modd golygu'r cyfluniadau bwndelu hyn ac fe'u cynlluniwyd i roi'r
     profiad gorau i chi heb addasu. Maent yn ffurfweddu'r cymwysiadau mwyaf
     cyffredin ar eich cyfer yn awtomatig.
-  bundled_title: App Config wedi'i bwndelu â Seelen
+  bundled_title: App Config wedi'i bwndelu â Podokonnik
   confirm_delete: Ydych chi'n siŵr eich bod chi am ddileu'r cyfluniad/au hwn?
   confirm_delete_title: Cadarnhau Dileu
   delete: Croeswn
@@ -80,7 +80,7 @@ devtools:
   data_folder: Ffolder data
   enable: Galluogi Offer Datblygwr
   enable_description: >-
-    Yn datgloi offer datblygedig ar gyfer archwilio a dadfygio mewnolwyr Seelen
+    Yn datgloi offer datblygedig ar gyfer archwilio a dadfygio mewnolwyr Podokonnik
     UI. Heb ei fwriadu ar gyfer defnydd rheolaidd.
   icons: Eiconau Cached
   install_folder: Ffolder gosod
@@ -260,7 +260,7 @@ security:
   perms:
     kill_processes: Gorfodi ceisiadau cau
     manage_app_windows: Rheoli ffenestri cymwysiadau eraill
-    modify_configuration: Addasu cyfluniad UI Seelen
+    modify_configuration: Addasu cyfluniad Podokonnik
     open_file: Agor ffeiliau
     run: Rhedeg rhaglenni
 see_more: Gweld mwy
@@ -448,7 +448,7 @@ welcome:
   review: >-
     Os ydych chi'n mwynhau defnyddio Podokonnik, ystyriwch adael adolygiad ar y
     siop - mae eich adborth yn helpu'r prosiect i dyfu a gwella.
-  title: Croeso i UI Seelen!
+  title: Croeso i Podokonnik!
 widget:
   add_workspace_override: Diystyru ar weithfan
   default_instance: Enghraifft ddiofyn

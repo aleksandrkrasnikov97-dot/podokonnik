@@ -30,7 +30,7 @@ apps_configurations:
     Ove paketne konfiguracije nisu moguće uređivati ​​i dizajnirane su tako da
     vam pruže najbolje iskustvo bez prilagodbe. Oni automatski konfiguriraju
     najčešće aplikacije za vas.
-  bundled_title: Aplikacija config sa Seelen
+  bundled_title: Aplikacija config sa Podokonnik
   confirm_delete: Jeste li sigurni da želite izbrisati ovu konfiguraciju?
   confirm_delete_title: Potvrdi Delete
   delete: Izbrisati
@@ -82,7 +82,7 @@ devtools:
   enable: Omogućite alate za razvojne programere
   enable_description: >-
     Otključava napredne alate za provjeru i otklanjanje grešaka unutarnje
-    komponente korisničkog sučelja Seelen. Nije namijenjen za redovitu upotrebu.
+    komponente korisničkog sučelja Podokonnik. Nije namijenjen za redovitu upotrebu.
   icons: Spremljene ikone
   install_folder: Mapa za instalaciju
   load: Opterećenje
@@ -232,7 +232,7 @@ reset_to_default: Poništite na zadanu vrijednost
 resources:
   affected_widgets: Zahvaćeni widgeti
   app_outdated: >-
-    Ovaj resurs zahtijeva da novija verzija Seelen korisničkog sučelja radi
+    Ovaj resurs zahtijeva da novija verzija Podokonnik korisničkog sučelja radi
     ispravno.
   coming_soon: Dolazi uskoro
   corrupted_wallpaper: >-
@@ -256,7 +256,7 @@ resources:
 review_request:
   not_now: Ne sad
   sure: Naravno!
-  title: Uživate li u Seelen korisničkom sučelju?
+  title: Uživate li u Podokonnik korisničkom sučelju?
 save: Uštedjeti
 save_and_restart: Spremi i ponovno pokrenite
 search: Pretraživanje
@@ -265,7 +265,7 @@ security:
   perms:
     kill_processes: Prisilno zatvaranje aplikacija
     manage_app_windows: Kontrolirajte prozore drugih aplikacija
-    modify_configuration: Izmijenite konfiguraciju korisničkog sučelja Seelen
+    modify_configuration: Izmijenite konfiguraciju korisničkog sučelja Podokonnik
     open_file: Otvorite datoteke
     run: Pokretanje programa
 see_more: Pogledajte više

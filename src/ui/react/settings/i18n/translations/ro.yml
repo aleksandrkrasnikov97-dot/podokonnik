@@ -30,7 +30,7 @@ apps_configurations:
     Aceste configurații în pachet nu sunt editabile și sunt concepute pentru a
     vă oferi cea mai bună experiență fără personalizare. Acestea configurează
     automat cele mai frecvente aplicații pentru dvs.
-  bundled_title: App Config Bundled cu Seelen
+  bundled_title: App Config Bundled cu Podokonnik
   confirm_delete: Ești sigur că vrei să ștergi această configurație/s?
   confirm_delete_title: Confirmă ștergerea
   delete: Șterge
@@ -82,7 +82,7 @@ devtools:
   enable: Activați instrumentele pentru dezvoltatori
   enable_description: >-
     Deblochează instrumente avansate pentru inspectarea și depanarea elementelor
-    interne ale interfeței de utilizare Seelen. Nu este destinat utilizării
+    interne ale interfeței de utilizare Podokonnik. Nu este destinat utilizării
     regulate.
   icons: Pictograme stocate în cache
   install_folder: Folder de instalare
@@ -286,7 +286,7 @@ shortcuts:
   enable: Activați sistemul de comenzi rapide încorporate
   enable_tooltip: >-
     Dezactivați dacă veți implementa propriul sistem de comenzi rapide folosind
-    clientul UI Seelen
+    clientul Podokonnik
   labels:
     create_new_workspace: Creați un spațiu de lucru nou
     create_new_workspace_row: Creați un nou rând de spațiu de lucru

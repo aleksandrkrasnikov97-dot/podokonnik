@@ -27,7 +27,7 @@ apps_configurations:
     workspace: 工作区
     workspace_placeholder: 无
   bundled_msg: 这些内置配置不可编辑，旨在让您无需自定义即可获得最佳体验。它们会自动为您配置最常用的应用。
-  bundled_title: Seelen 内置的应用配置
+  bundled_title: Podokonnik 内置的应用配置
   confirm_delete: 确定要删除所选的配置吗？
   confirm_delete_title: 确认删除
   delete: 删除

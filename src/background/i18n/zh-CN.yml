@@ -12,7 +12,7 @@ elevated:
 file_explorer: 文件浏览器
 resource:
   added: 已添加新资源
-  download_failed_body: 下载资源时出现问题，请向 Seelen 开发团队报告。
+  download_failed_body: 下载资源时出现问题，请向 Podokonnik 开发团队报告。
   download_failed_title: 资源下载失败
   downloading: 正在下载资源...
   downloading_body: 这可能需要几秒钟，请不要关闭窗口。

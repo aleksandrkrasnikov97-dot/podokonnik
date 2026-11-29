@@ -21,7 +21,7 @@ resource:
   added: '''N Nuwe hulpbron is bygevoeg'
   download_failed_body: >-
     Iets het verkeerd geloop tydens die aflaai van die bron, meld dit asseblief
-    aan die Seelen -ontwikkelaarspan.
+    aan die Podokonnik -ontwikkelaarspan.
   download_failed_title: Aflaai van hulpbronne misluk
   downloading: Aflaai bates ...
   downloading_body: Dit kan 'n paar sekondes duur, moenie die venster toemaak nie.

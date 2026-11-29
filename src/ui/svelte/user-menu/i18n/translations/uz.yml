@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive katalogini oching
   open_user_folder: Foydalanuvchi katalogini oching
 seelen_options:
-  open_installation_folder: Seelen sozlamalari papkasini oching
-  open_log_folder: Seelen jurnali papkasini oching
+  open_installation_folder: Podokonnik sozlamalari papkasini oching
+  open_log_folder: Podokonnik jurnali papkasini oching
   title: Ko'rilgan kataloglar

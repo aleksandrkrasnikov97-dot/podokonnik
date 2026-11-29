@@ -29,7 +29,7 @@ apps_configurations:
   bundled_msg: >-
     이러한 미리 구성된 설정은 편집할 수 없으며, 수정하지 않고 최상의 경험을 제공하도록 설계되었습니다. 자주 사용되는 프로그램을 자동으로
     구성합니다.
-  bundled_title: Seelen에서 제공한 설정
+  bundled_title: Podokonnik에서 제공한 설정
   confirm_delete: 정말로 이 설정을 삭제하시겠습니까?
   confirm_delete_title: 삭제하시겠습니까?
   delete: 삭제

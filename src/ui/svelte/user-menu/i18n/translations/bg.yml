@@ -16,6 +16,6 @@ profile:
   open_onedrive: Отворете директорията на OneDrive
   open_user_folder: Отворете потребителската директория
 seelen_options:
-  open_installation_folder: Отворете папката с настройки на Seelen
-  open_log_folder: Отворете папката с журнал на Seelen
-  title: Seelen директории
+  open_installation_folder: Отворете папката с настройки на Podokonnik
+  open_log_folder: Отворете папката с журнал на Podokonnik
+  title: Podokonnik директории

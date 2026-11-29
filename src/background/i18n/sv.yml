@@ -20,7 +20,7 @@ resource:
   added: En ny resurs har lagts till
   download_failed_body: >-
     Något gick fel när du laddade ner resursen, vänligen rapportera det till
-    Seelen-utvecklarteamet.
+    Podokonnik-utvecklarteamet.
   download_failed_title: Nedladdning av resurs misslyckades
   downloading: Nedladdning av tillgångar...
   downloading_body: Det kan ta några sekunder, men stäng inte fönstret.

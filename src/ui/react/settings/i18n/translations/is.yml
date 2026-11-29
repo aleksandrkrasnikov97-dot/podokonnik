@@ -30,7 +30,7 @@ apps_configurations:
     Þessar búnt stillingar eru ekki breytanlegar og eru hannaðar til að veita
     þér bestu upplifunina án aðlögunar. Þeir stilla sjálfkrafa algengustu
     forritin fyrir þig.
-  bundled_title: App stillt saman með Seelen
+  bundled_title: App stillt saman með Podokonnik
   confirm_delete: Ertu viss um að þú viljir eyða þessari stillingu/s?
   confirm_delete_title: Staðfestu að eyða
   delete: Eyða
@@ -228,7 +228,7 @@ reset_configurations: Endurstilla stillingar
 reset_to_default: Endurstilla í sjálfgefið gildi
 resources:
   affected_widgets: Græjur sem hafa áhrif
-  app_outdated: Þessi auðlind krefst nýrrar útgáfu af Seelen HÍ til að virka rétt.
+  app_outdated: Þessi auðlind krefst nýrrar útgáfu af Podokonnik HÍ til að virka rétt.
   coming_soon: Kemur bráðum
   corrupted_wallpaper: Mistókst að draga út smámynd - skemmd eða óstudd myndbandssnið
   delete: Eyða auðlindinni
@@ -240,7 +240,7 @@ resources:
   modified: Breytt
   open_folder: Opin auðlindamappa
   outdated: >-
-    Þessi úrræði var hönnuð fyrir eldri útgáfu af Seelen HÍ og gæti ekki virkað
+    Þessi úrræði var hönnuð fyrir eldri útgáfu af Podokonnik HÍ og gæti ekki virkað
     rétt.
   see_on_website: Sjá á heimasíðu
   update_now: Uppfærsla
@@ -443,7 +443,7 @@ welcome:
   review: >-
     Ef þú hefur gaman af því að nota Podokonnik skaltu íhuga að skilja eftir
     umsögn um verslunina - athugasemdir þínar hjálpa verkefninu að vaxa og bæta.
-  title: Velkomin í Seelen HÍ!
+  title: Velkomin í Podokonnik HÍ!
 widget:
   add_workspace_override: Hneka á vinnusvæði
   default_instance: Sjálfgefið tilvik

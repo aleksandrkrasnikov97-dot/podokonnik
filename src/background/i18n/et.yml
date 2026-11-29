@@ -20,7 +20,7 @@ file_explorer: File Explorer
 resource:
   added: Lisatud on uus ressurss
   download_failed_body: >-
-    Midagi läks ressursi allalaadimisel valesti, palun teatage sellest Seeleni
+    Midagi läks ressursi allalaadimisel valesti, palun teatage sellest Podokonniki
     arendusmeeskonnale.
   download_failed_title: Ressursi allalaadimine ebaõnnestus
   downloading: Varade allalaadimine...
@@ -41,15 +41,15 @@ runtime:
     Installige see uuesti ametlikult veebisaidilt.
   files_integrity_title: Turvahoiatus – failide terviklikkuse kontroll ebaõnnestus
   not_found: WebView2 käitusaega ei leitud
-  not_found_description: Seeleni kasutajaliides nõuab Webview2 Runtime'i. Palun installige see.
+  not_found_description: Podokonniki kasutajaliides nõuab Webview2 Runtime'i. Palun installige see.
   outdated: WebView2 käitusaeg on aegunud
   outdated_description: >-
-    Seeleni kasutajaliides nõuab Webview2 Runtime %{min_version} või uuemat.
+    Podokonniki kasutajaliides nõuab Webview2 Runtime %{min_version} või uuemat.
     Palun värskendage seda.
 service:
   not_running: Podokonnik teenus ei tööta
   not_running_description: >-
-    Seeleni kasutajaliidese teenus (slu-teenus) on rakenduse nõuetekohaseks
+    Podokonniki kasutajaliidese teenus (slu-teenus) on rakenduse nõuetekohaseks
     tööks sõltuvus/abimees.
   not_running_ok: Käivitage teenus
 shortcut:
@@ -72,7 +72,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     juhtida teiste rakenduste aknaid (teravustada, sulgeda, minimeerida,
     teisaldada)
-  perm_modify_configuration: muuta Seeleni kasutajaliidese konfiguratsiooni
+  perm_modify_configuration: muuta Podokonniki kasutajaliidese konfiguratsiooni
   perm_open_file: failid avada
   perm_run: käivitada programme
   request_description: |-

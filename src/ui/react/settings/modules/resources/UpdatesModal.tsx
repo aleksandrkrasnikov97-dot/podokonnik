@@ -4,7 +4,7 @@ import { Button, Flex, Modal } from "antd";
 import { useState } from "preact/hooks";
 import { useTranslation } from "react-i18next";
 
-import { compressUuid, ResourceIcon } from "./ResourceCard.tsx";
+import { ResourceIcon } from "./ResourceCard.tsx";
 import { resourcesWithUpdate } from "../../state/resources.ts";
 import cs from "./updates.module.css";
 
@@ -38,8 +38,6 @@ export function ResourceUpdatesModal() {
             </Flex>
             <Button
               type="primary"
-              href={`https://seelen.io/resources/${compressUuid(resource.id)}?update`}
-              target="_blank"
               onClick={() => setDismissed(true)}
             >
               <Icon iconName="MdUpdate" />

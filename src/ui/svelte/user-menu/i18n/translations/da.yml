@@ -16,6 +16,6 @@ profile:
   open_onedrive: Åbn OneDrive-biblioteket
   open_user_folder: Åbn brugermappe
 seelen_options:
-  open_installation_folder: Åbn mappen Seelen-indstillinger
-  open_log_folder: Åbn Seelen-logmappen
-  title: Seelen mapper
+  open_installation_folder: Åbn mappen Podokonnik-indstillinger
+  open_log_folder: Åbn Podokonnik-logmappen
+  title: Podokonnik mapper

@@ -20,7 +20,7 @@ file_explorer: File Explorer
 resource:
   added: Шинэ нөөц нэмэгдсэн
   download_failed_body: >-
-    Нөөцийг татаж авч байхдаа ямар нэг зүйл буруу болсон бол Seelen
+    Нөөцийг татаж авч байхдаа ямар нэг зүйл буруу болсон бол Podokonnik
     хөгжүүлэгчийн баг руу мэдээлнэ үү.
   download_failed_title: Нөөцийг татаж авах амжилтгүй боллоо
   downloading: Хөрөнгө татаж авах ...

@@ -20,7 +20,7 @@ resource:
   added: Προστέθηκε ένας νέος πόρος
   download_failed_body: >-
     Κάτι πήγε στραβά κατά τη λήψη του πόρου, παρακαλούμε αναφέρετέ το στην ομάδα
-    ανάπτυξης του Seelen.
+    ανάπτυξης του Podokonnik.
   download_failed_title: Η λήψη πόρων απέτυχε
   downloading: Λήψη περιουσιακών στοιχείων...
   downloading_body: Αυτό μπορεί να διαρκέσει μερικά δευτερόλεπτα, μην κλείσετε το παράθυρο.
@@ -47,10 +47,10 @@ runtime:
   not_found_description: Το Podokonnik απαιτεί Webview2 Runtime. Εγκαταστήστε το.
   outdated: Ο χρόνος εκτέλεσης WebView2 είναι ξεπερασμένος
   outdated_description: >-
-    Η διεπαφή χρήστη Seelen απαιτεί Webview2 Runtime %{min_version} ή υψηλότερη.
+    Η διεπαφή χρήστη Podokonnik απαιτεί Webview2 Runtime %{min_version} ή υψηλότερη.
     Ενημερώστε το.
 service:
-  not_running: Η υπηρεσία διεπαφής χρήστη Seelen δεν εκτελείται
+  not_running: Η υπηρεσία διεπαφής χρήστη Podokonnik δεν εκτελείται
   not_running_description: >-
     Η υπηρεσία Podokonnik (slu-service) είναι μια εξάρτηση/βοήθεια για τη σωστή
     λειτουργία της εφαρμογής.
@@ -79,7 +79,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     έλεγχος των παραθύρων άλλων εφαρμογών (εστίαση, κλείσιμο, ελαχιστοποίηση,
     μετακίνηση)
-  perm_modify_configuration: τροποποιήστε τη διαμόρφωση διεπαφής χρήστη Seelen
+  perm_modify_configuration: τροποποιήστε τη διαμόρφωση διεπαφής χρήστη Podokonnik
   perm_open_file: ανοιχτά αρχεία
   perm_run: τρέξτε προγράμματα
   request_description: |-

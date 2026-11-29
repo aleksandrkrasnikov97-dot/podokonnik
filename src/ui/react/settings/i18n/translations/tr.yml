@@ -30,7 +30,7 @@ apps_configurations:
     Bu paketlenmiş yapılandırmalar düzenlenemez ve özelleştirme olmadan size en
     iyi deneyimi sağlamak için tasarlanmıştır. En yaygın uygulamaları otomatik
     olarak yapılandırır.
-  bundled_title: Seelen ile Birlikte Gelen Uygulama Yapılandırması
+  bundled_title: Podokonnik ile Birlikte Gelen Uygulama Yapılandırması
   confirm_delete: Bu yapılandırmayı silmek istediğinizden emin misiniz?
   confirm_delete_title: Silmeyi Onayla
   delete: Sil
@@ -252,7 +252,7 @@ resources:
 review_request:
   not_now: Şimdi değil
   sure: Elbette!
-  title: Seelen kullanıcı arayüzünden memnun musunuz?
+  title: Podokonnik kullanıcı arayüzünden memnun musunuz?
 save: Kaydet
 save_and_restart: Kaydet ve Yeniden Başlat
 search: Aramak
@@ -261,7 +261,7 @@ security:
   perms:
     kill_processes: Uygulamaları kapatmaya zorla
     manage_app_windows: Diğer uygulamaların pencerelerini kontrol edin
-    modify_configuration: Seelen kullanıcı arayüzü yapılandırmasını değiştirin
+    modify_configuration: Podokonnik kullanıcı arayüzü yapılandırmasını değiştirin
     open_file: Dosyaları aç
     run: Programları çalıştır
 see_more: Daha Fazla Gör
@@ -449,10 +449,10 @@ welcome:
     uyacak şekilde özelleştirebilirsiniz.
   ok: Haydi başlayalım!
   review: >-
-    Seelen kullanıcı arayüzünü kullanmaktan hoşlanıyorsanız mağazaya bir
+    Podokonnik kullanıcı arayüzünü kullanmaktan hoşlanıyorsanız mağazaya bir
     inceleme bırakmayı düşünün; geri bildiriminiz projenin büyümesine ve
     gelişmesine yardımcı olur.
-  title: Seelen kullanıcı arayüzüne hoş geldiniz!
+  title: Podokonnik kullanıcı arayüzüne hoş geldiniz!
 widget:
   add_workspace_override: Bir çalışma alanını geçersiz kıl
   default_instance: Varsayılan Örnek

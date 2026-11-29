@@ -29,14 +29,14 @@ apps_configurations:
   bundled_msg: >-
     これらのバンドルされた構成は編集可能ではなく、カスタマイズなしで最高の体験を提供するように設計されています。
     最も一般的なアプリケーションを自動的に構成します。
-  bundled_title: Seelenにバンドルされたアプリの構成
+  bundled_title: Podokonnikにバンドルされたアプリの構成
   confirm_delete: この構成を削除しますか？
   confirm_delete_title: 削除の確認
   delete: 消去
   export: エクスポート
   export_full: アプリケーションごとに設定をエクスポート
   extra_info: >-
-    SeelenUIは、アプリごとに1つの識別子のみを使用します（最初に一致したものが使用されます）。そのため、識別方法の順序が重要であり、最新の追加が優先されます。
+    Podokonnikは、アプリごとに1つの識別子のみを使用します（最初に一致したものが使用されます）。そのため、識別方法の順序が重要であり、最新の追加が優先されます。
   identifier:
     add_block: ブロックを追加
     and: かつ
@@ -118,8 +118,8 @@ extras:
   clear_icons_tooltip: すべてのウィジェットに完全に反映させるには、再起動が必要な場合があります。
   discord_rpc: Discordの豊かな存在感
   discord_rpc_description: あなたのスタイルをみんなに見せましょう！
-  exit: SeelenUIを終了
-  relaunch: SeelenUIを再起動
+  exit: Podokonnikを終了
+  relaunch: Podokonnikを再起動
   streaming_mode: ストリーミングモード
   streaming_mode_description: 機密情報 (電子メールなど) をプレースホルダーに置き換えて、録画またはスクリーンショット中のプライバシーを保護します。
   version: バージョン

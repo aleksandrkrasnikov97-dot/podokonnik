@@ -8,7 +8,7 @@ cancel: Cancel·lar
 done: Fer
 elevated:
   description: >-
-    La interfície d'usuari de Seelen s'està executant amb privilegis
+    La interfície d'usuari de Podokonnik s'està executant amb privilegis
     d'administrador.
 
     Això no afegeix ni millora cap funció i pot suposar un risc de seguretat.
@@ -20,7 +20,7 @@ resource:
   added: S'ha afegit un nou recurs
   download_failed_body: >-
     Alguna cosa va passar malament mentre descarregueu el recurs, informeu -lo a
-    l'equip de desenvolupadors de Seelen.
+    l'equip de desenvolupadors de Podokonnik.
   download_failed_title: Descàrrega de recursos ha fallat
   downloading: Descarregar actius ...
   downloading_body: Això pot trigar uns segons, si us plau, no tanqueu la finestra.
@@ -41,18 +41,18 @@ runtime:
     Això pot passar si els fitxers es van modificar, es van malmetre o la
     instal·lació està incompleta.
 
-    Per motius de seguretat, la interfície d'usuari de Seelen no pot continuar.
+    Per motius de seguretat, la interfície d'usuari de Podokonnik no pot continuar.
 
     Torneu-lo a instal·lar des del lloc web oficial.
   files_integrity_title: 'Alerta de seguretat: la comprovació d''integritat dels fitxers ha fallat'
   not_found: No s'ha trobat el temps d'execució de WebView2
-  not_found_description: La interfície d'usuari de Seelen requereix Webview2 Runtime. Instal·leu-lo.
+  not_found_description: La interfície d'usuari de Podokonnik requereix Webview2 Runtime. Instal·leu-lo.
   outdated: Temps d'execució de WebView2 obsolet
   outdated_description: >-
-    La IU de Seelen requereix el temps d'execució de Webview2 %{min_version} o
+    La IU de Podokonnik requereix el temps d'execució de Webview2 %{min_version} o
     superior. Si us plau, actualitzeu-lo.
 service:
-  not_running: El servei d'IU de Seelen no s'executa
+  not_running: El servei d'IU de Podokonnik no s'executa
   not_running_description: >-
     Podokonnik Service (servei slu) és una dependència/ajuda perquè l'aplicació
     funcioni correctament.
@@ -79,7 +79,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     controlar les finestres d'altres aplicacions (enfocar, tancar, minimitzar,
     moure)
-  perm_modify_configuration: modificar la configuració de la interfície d'usuari de Seelen
+  perm_modify_configuration: modificar la configuració de la interfície d'usuari de Podokonnik
   perm_open_file: obrir fitxers
   perm_run: executar programes
   request_description: |-

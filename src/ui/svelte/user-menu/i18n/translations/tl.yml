@@ -16,6 +16,6 @@ profile:
   open_onedrive: Buksan ang direktoryo ng OneDrive
   open_user_folder: Buksan ang direktoryo ng gumagamit
 seelen_options:
-  open_installation_folder: Buksan ang folder ng mga setting ng Seelen
-  open_log_folder: Buksan ang Seelen log folder
-  title: Mga direktoryo ng Seelen
+  open_installation_folder: Buksan ang folder ng mga setting ng Podokonnik
+  open_log_folder: Buksan ang Podokonnik log folder
+  title: Mga direktoryo ng Podokonnik

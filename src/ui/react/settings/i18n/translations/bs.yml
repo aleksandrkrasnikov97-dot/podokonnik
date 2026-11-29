@@ -229,7 +229,7 @@ reset_configurations: Resetujte konfiguracije
 reset_to_default: Resetiranje na zadanu vrijednost
 resources:
   affected_widgets: Pogođeni vidžeti
-  app_outdated: Ovaj resurs zahtijeva noviju verziju Seelen Ui da radi pravilno.
+  app_outdated: Ovaj resurs zahtijeva noviju verziju Podokonnik da radi pravilno.
   coming_soon: Uskoro
   corrupted_wallpaper: Ekstrahiranje sličice nije uspjelo - oštećen ili nepodržan video format
   delete: Izbriši resurs
@@ -241,7 +241,7 @@ resources:
   modified: Izmijenjeno
   open_folder: Otvorite mapu resursa
   outdated: >-
-    Ovaj je resurs dizajniran za stariju verziju Seelena UI-a i možda neće
+    Ovaj je resurs dizajniran za stariju verziju Podokonnika UI-a i možda neće
     raditi ispravno.
   see_on_website: Vidi na web stranici
   update_now: Ažuriraj
@@ -250,7 +250,7 @@ resources:
 review_request:
   not_now: Ne sada
   sure: Naravno!
-  title: Uživate u korisničkom sučelju Seelen?
+  title: Uživate u korisničkom sučelju Podokonnik?
 save: Sačuvati
 save_and_restart: Spremi i ponovno pokretanje
 search: Traži
@@ -449,7 +449,7 @@ welcome:
     vašem toku rada i stilu.
   ok: Počnimo!
   review: >-
-    Ako uživate u korišćenju Seelen korisničkog sučelja, razmislite o tome da
+    Ako uživate u korišćenju Podokonnik korisničkog sučelja, razmislite o tome da
     ostavite recenziju o trgovini - vaše povratne informacije pomažu da se
     projekt razvija i poboljšava.
   title: Dobrodošli u Podokonnik!

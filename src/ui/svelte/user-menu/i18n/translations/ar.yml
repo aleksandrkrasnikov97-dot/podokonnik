@@ -16,6 +16,6 @@ profile:
   open_onedrive: افتح دليل OneDrive
   open_user_folder: افتح دليل المستخدم
 seelen_options:
-  open_installation_folder: افتح مجلد إعدادات Seelen
-  open_log_folder: افتح مجلد سجل Seelen
+  open_installation_folder: افتح مجلد إعدادات Podokonnik
+  open_log_folder: افتح مجلد سجل Podokonnik
   title: أدلة سيلين

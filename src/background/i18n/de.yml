@@ -21,7 +21,7 @@ resource:
   added: Es wurde eine neue Ressource hinzugefügt
   download_failed_body: >-
     Beim Herunterladen der Ressource ist ein Fehler aufgetreten. Bitte melden
-    Sie dies dem Seelen-Entwicklerteam.
+    Sie dies dem Podokonnik-Entwicklerteam.
   download_failed_title: Ressourcendownload fehlgeschlagen
   downloading: Herunterladen von Assets...
   downloading_body: Dies kann ein paar Sekunden dauern, bitte schließen Sie das Fenster nicht.
@@ -48,14 +48,14 @@ runtime:
   files_integrity_title: Sicherheitswarnung – Dateiintegritätsprüfung fehlgeschlagen
   not_found: WebView2-Laufzeit nicht gefunden
   not_found_description: >-
-    Für die Seelen-Benutzeroberfläche ist Webview2 Runtime erforderlich. Bitte
+    Für die Podokonnik-Benutzeroberfläche ist Webview2 Runtime erforderlich. Bitte
     installieren Sie es.
   outdated: WebView2-Laufzeit veraltet
   outdated_description: >-
-    Für die Seelen-Benutzeroberfläche ist Webview2 Runtime %{min_version} oder
+    Für die Podokonnik-Benutzeroberfläche ist Webview2 Runtime %{min_version} oder
     höher erforderlich. Bitte aktualisieren Sie es.
 service:
-  not_running: Der Seelen-UI-Dienst läuft nicht
+  not_running: Der Podokonnik-UI-Dienst läuft nicht
   not_running_description: >-
     Der Podokonnik Service (slu-service) ist eine Abhängigkeit/Helfer für die
     ordnungsgemäße Funktion der App.
@@ -82,7 +82,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     Steuern Sie die Fenster anderer Anwendungen (fokussieren, schließen,
     minimieren, verschieben)
-  perm_modify_configuration: Ändern Sie die Konfiguration der Seelen-Benutzeroberfläche
+  perm_modify_configuration: Ändern Sie die Konfiguration der Podokonnik-Benutzeroberfläche
   perm_open_file: Dateien öffnen
   perm_run: Programme ausführen
   request_description: |-

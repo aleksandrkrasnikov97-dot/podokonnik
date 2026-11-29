@@ -20,7 +20,7 @@ resource:
   added: Nýjum auðlind hefur verið bætt við
   download_failed_body: >-
     Eitthvað fór úrskeiðis þegar hún halaði niður auðlindinni, vinsamlegast
-    tilkynntu það til Seelen Developer teymisins.
+    tilkynntu það til Podokonnik Developer teymisins.
   download_failed_title: Auðlind niðurhal mistókst
   downloading: Að hlaða niður eignum ...
   downloading_body: Þetta gæti tekið nokkrar sekúndur, vinsamlegast ekki loka glugganum.
@@ -47,7 +47,7 @@ runtime:
   not_found_description: Podokonnik krefst Webview2 Runtime. Vinsamlegast settu það upp.
   outdated: WebView2 Runtime úreltur
   outdated_description: >-
-    Seelen notendaviðmót krefst Webview2 Runtime %{min_version} eða hærri.
+    Podokonnik notendaviðmót krefst Webview2 Runtime %{min_version} eða hærri.
     Vinsamlegast uppfærðu það.
 service:
   not_running: Podokonnik þjónusta er ekki í gangi

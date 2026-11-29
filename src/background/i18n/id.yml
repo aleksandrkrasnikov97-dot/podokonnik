@@ -20,7 +20,7 @@ resource:
   added: Sumber daya baru telah ditambahkan
   download_failed_body: >-
     Terjadi kesalahan saat mengunduh sumber daya, silakan laporkan ke tim
-    pengembang Seelen.
+    pengembang Podokonnik.
   download_failed_title: Pengunduhan sumber daya gagal
   downloading: Mengunduh aset...
   downloading_body: Ini mungkin memerlukan waktu beberapa detik, mohon jangan menutup jendela.

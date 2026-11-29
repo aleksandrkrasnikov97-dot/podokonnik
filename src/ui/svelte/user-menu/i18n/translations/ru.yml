@@ -16,6 +16,6 @@ profile:
   open_onedrive: Открыть каталог OneDrive
   open_user_folder: Открыть каталог пользователя
 seelen_options:
-  open_installation_folder: Открыть папку настроек Seelen
-  open_log_folder: Открыть папку журнала Seelen
-  title: Каталоги Seelen
+  open_installation_folder: Открыть папку настроек Подоконника
+  open_log_folder: Открыть папку журнала Подоконника
+  title: Каталоги Подоконника

@@ -20,7 +20,7 @@ resource:
   added: Um novo recurso foi adicionado
   download_failed_body: >-
     Algo deu errado durante o download do recurso. Informe à equipe de
-    desenvolvedores da Seelen.
+    desenvolvedores da Podokonnik.
   download_failed_title: Falha no download do recurso
   downloading: Download de ativos...
   downloading_body: Isso pode levar alguns segundos, mas não feche a janela.
@@ -49,7 +49,7 @@ runtime:
   not_found_description: A Podokonnik requer o WebView2 Runtime. Por favor, instale-o.
   outdated: WebView2 Runtime desatualizado
   outdated_description: >-
-    A UI Seelen requer Webview2 Runtime %{min_version} ou superior. Por favor
+    A Podokonnik requer Webview2 Runtime %{min_version} ou superior. Por favor
     atualize-o.
 service:
   not_running: Podokonnik Service não está em execução
@@ -75,7 +75,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: forçar o fechamento de aplicativos
   perm_manage_app_windows: controlar as janelas de outros aplicativos (focar, fechar, minimizar, mover)
-  perm_modify_configuration: modificar a configuração da IU do Seelen
+  perm_modify_configuration: modificar a configuração da IU do Podokonnik
   perm_open_file: abrir arquivos
   perm_run: executar programas
   request_description: |-

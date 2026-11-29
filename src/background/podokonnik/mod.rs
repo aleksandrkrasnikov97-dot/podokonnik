@@ -6,6 +6,7 @@
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
+pub mod update;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -31,6 +32,7 @@ pub fn start() {
     *FX.lock() = Some(fx);
     log::info!("Подоконник: эффекты запущены");
     tray::create(settings.enabled).log_error();
+    update::start();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();

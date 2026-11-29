@@ -21,7 +21,7 @@ resource:
   added: Dodan je novi resurs
   download_failed_body: >-
     Nešto je pošlo po zlu prilikom preuzimanja resursa, molimo da ga prijavite
-    timu za razvojne programere Seelen.
+    timu za razvojne programere Podokonnik.
   download_failed_title: Preuzimanje resursa nije uspjelo
   downloading: Preuzimanje imovine ...
   downloading_body: >-
@@ -78,7 +78,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     kontrolirati prozore drugih aplikacija (fokusirati, zatvoriti, minimizirati,
     premjestiti)
-  perm_modify_configuration: izmijenite konfiguraciju korisničkog sučelja Seelen
+  perm_modify_configuration: izmijenite konfiguraciju korisničkog sučelja Podokonnik
   perm_open_file: otvorene datoteke
   perm_run: pokretati programe
   request_description: |-

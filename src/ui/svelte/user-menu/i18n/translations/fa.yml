@@ -16,6 +16,6 @@ profile:
   open_onedrive: دایرکتوری OneDrive را باز کنید
   open_user_folder: دایرکتوری کاربر را باز کنید
 seelen_options:
-  open_installation_folder: پوشه تنظیمات Seelen را باز کنید
-  open_log_folder: پوشه log Seelen را باز کنید
-  title: دایرکتوری های Seelen
+  open_installation_folder: پوشه تنظیمات Podokonnik را باز کنید
+  open_log_folder: پوشه log Podokonnik را باز کنید
+  title: دایرکتوری های Podokonnik

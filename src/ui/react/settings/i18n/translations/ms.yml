@@ -37,7 +37,7 @@ apps_configurations:
   export: Eksport
   export_full: Tetapan eksport melalui permohonan
   extra_info: >-
-    UI Seelen hanya menggunakan satu pengecam bagi setiap apl (padanan pertama
+    Podokonnik hanya menggunakan satu pengecam bagi setiap apl (padanan pertama
     ditemui) jadi susunan cara dikhususkan adalah penting, penambahan terkini
     akan diutamakan, kerana ambil perhatian bahawa jadual diisih secara lalai
     dari terkini ke lama.
@@ -82,7 +82,7 @@ devtools:
   enable: Dayakan alat pemaju
   enable_description: >-
     Membuka kunci alatan lanjutan untuk memeriksa dan menyahpepijat dalaman UI
-    Seelen. Tidak bertujuan untuk kegunaan biasa.
+    Podokonnik. Tidak bertujuan untuk kegunaan biasa.
   icons: Ikon Cache
   install_folder: Folder pemasangan
   load: Beban
@@ -120,7 +120,7 @@ devtools:
     widget_id: ID Widget
 discord_banner:
   message: >-
-    Berhubung dengan pengguna UI Seelen yang lain, dapatkan bantuan, kongsi tema
+    Berhubung dengan pengguna Podokonnik yang lain, dapatkan bantuan, kongsi tema
     dan kekalkan perkembangan terkini dengan berita terkini.
   title: Sertai Komuniti kami
 extras:
@@ -174,7 +174,7 @@ general:
     plugged: Dipasang atau mengecas
   polling_interval: Selang pengundian sistem
   polling_interval_description: >-
-    Berapa kerap (dalam saat) UI Seelen menyemak sumber sistem seperti CPU, RAM,
+    Berapa kerap (dalam saat) Podokonnik menyemak sumber sistem seperti CPU, RAM,
     rangkaian dan aktiviti cakera. Bilangan yang lebih kecil bermakna kemas kini
     yang lebih kerap, tetapi penggunaan sumber yang lebih tinggi sedikit.
   saturday: Sabtu
@@ -253,7 +253,7 @@ resources:
 review_request:
   not_now: bukan sekarang
   sure: Pasti!
-  title: Menikmati UI Seelen?
+  title: Menikmati Podokonnik?
 save: Simpan
 save_and_restart: Jimat & mulakan semula
 search: Cari
@@ -262,7 +262,7 @@ security:
   perms:
     kill_processes: Tutup paksa aplikasi
     manage_app_windows: Kawal tetingkap aplikasi lain
-    modify_configuration: Ubah suai konfigurasi UI Seelen
+    modify_configuration: Ubah suai konfigurasi Podokonnik
     open_file: Buka fail
     run: Jalankan program
 see_more: Lihat lagi
@@ -442,16 +442,16 @@ weg:
 welcome:
   give_a_review: Berikan Ulasan
   message: >-
-    UI Seelen ialah persekitaran desktop sumber terbuka dan percuma untuk
+    Podokonnik ialah persekitaran desktop sumber terbuka dan percuma untuk
     Windows. Di sini anda mempunyai kawalan penuh ke atas rupa dan gelagat
     desktop anda, membolehkan anda menyesuaikan setiap butiran agar sepadan
     dengan aliran kerja dan gaya anda.
   ok: Mari mulakan!
   review: >-
-    Jika anda gemar menggunakan UI Seelen, pertimbangkan untuk meninggalkan
+    Jika anda gemar menggunakan Podokonnik, pertimbangkan untuk meninggalkan
     ulasan di kedai — maklum balas anda membantu projek berkembang dan bertambah
     baik.
-  title: Selamat datang ke UI Seelen!
+  title: Selamat datang ke Podokonnik!
 widget:
   add_workspace_override: Gantikan pada ruang kerja
   default_instance: Contoh Lalai

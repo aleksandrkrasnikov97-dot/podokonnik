@@ -16,6 +16,6 @@ profile:
   open_onedrive: Open OneDrive Verzeechnes
   open_user_folder: Öffnen vum Benotzerverzeichnis
 seelen_options:
-  open_installation_folder: Open Seelen Astellungen Dossier
-  open_log_folder: Open Seelen Log Dossier
-  title: Seelen directory
+  open_installation_folder: Open Podokonnik Astellungen Dossier
+  open_log_folder: Open Podokonnik Log Dossier
+  title: Podokonnik directory

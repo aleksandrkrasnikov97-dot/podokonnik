@@ -16,6 +16,6 @@ profile:
   open_onedrive: Fur buugga OneDrive
   open_user_folder: Fur hagaha isticmaalaha
 seelen_options:
-  open_installation_folder: Fur Seelen settings folder
-  open_log_folder: Fur Seelen log folder
-  title: Tilmaamaha Seelen
+  open_installation_folder: Fur Podokonnik settings folder
+  open_log_folder: Fur Podokonnik log folder
+  title: Tilmaamaha Podokonnik

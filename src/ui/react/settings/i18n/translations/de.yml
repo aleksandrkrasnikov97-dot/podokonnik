@@ -30,7 +30,7 @@ apps_configurations:
     Diese gebündelten Konfigurationen sind nicht bearbeitbar und wurden
     entwickelt, um dir das beste Erlebnis ohne Anpassung zu bieten. Sie
     konfigurieren die gebräuchlichsten Anwendungen automatisch für dich.
-  bundled_title: Mit Seelen gebündelte App-Konfiguration
+  bundled_title: Mit Podokonnik gebündelte App-Konfiguration
   confirm_delete: Möchtest du diese Konfiguration wirklich löschen?
   confirm_delete_title: Löschen bestätigen
   delete: Löschen
@@ -81,7 +81,7 @@ devtools:
   data_folder: Datenordner
   enable: Entwicklerwerkzeuge aktivieren
   enable_description: >-
-    Schaltet erweiterte Tools zum Überprüfen und Debuggen von Seelen-UI-Interna
+    Schaltet erweiterte Tools zum Überprüfen und Debuggen von Podokonnik-UI-Interna
     frei. Nicht für den regelmäßigen Gebrauch bestimmt.
   icons: Zwischengespeicherte Symbole
   install_folder: Installationsordner
@@ -121,7 +121,7 @@ devtools:
     widget_id: Widget-ID
 discord_banner:
   message: >-
-    Vernetzen Sie sich mit anderen Benutzern der Seelen-Benutzeroberfläche,
+    Vernetzen Sie sich mit anderen Benutzern der Podokonnik-Benutzeroberfläche,
     erhalten Sie Hilfe, tauschen Sie Themen aus und bleiben Sie über die
     neuesten Nachrichten auf dem Laufenden.
   title: Treten Sie unserer Community bei
@@ -261,7 +261,7 @@ resources:
 review_request:
   not_now: Nicht jetzt
   sure: Sicher!
-  title: Gefällt dir die Benutzeroberfläche von Seelen?
+  title: Gefällt dir die Benutzeroberfläche von Podokonnik?
 save: Speichern
 save_and_restart: Speichern & neu starten
 search: Suchen
@@ -270,7 +270,7 @@ security:
   perms:
     kill_processes: Erzwingen Sie das Schließen von Anwendungen
     manage_app_windows: Steuern Sie die Fenster anderer Anwendungen
-    modify_configuration: Ändern Sie die Konfiguration der Seelen-Benutzeroberfläche
+    modify_configuration: Ändern Sie die Konfiguration der Podokonnik-Benutzeroberfläche
     open_file: Dateien öffnen
     run: Führen Sie Programme aus
 see_more: Mehr sehen
@@ -457,7 +457,7 @@ welcome:
     und können jedes Detail an Ihren Arbeitsablauf und Stil anpassen.
   ok: Fangen wir an!
   review: >-
-    Wenn Ihnen die Nutzung der Seelen-Benutzeroberfläche Spaß macht, denken Sie
+    Wenn Ihnen die Nutzung der Podokonnik-Benutzeroberfläche Spaß macht, denken Sie
     darüber nach, eine Bewertung im Store abzugeben – Ihr Feedback trägt dazu
     bei, dass das Projekt wächst und sich verbessert.
   title: Willkommen bei Podokonnik!

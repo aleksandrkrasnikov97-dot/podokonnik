@@ -30,7 +30,7 @@ apps_configurations:
     Ushbu yig'ilgan konfiguratsiyalar tahrirlanmaydi va sizga eng yaxshi
     tajribani taqdim etishsiz taqdim etish uchun mo'ljallangan. Ular avtomatik
     ravishda siz uchun eng keng tarqalgan dasturlarni sozlaydi.
-  bundled_title: Dastur konfigurasi Seelen bilan bog'langan
+  bundled_title: Dastur konfigurasi Podokonnik bilan bog'langan
   confirm_delete: Ushbu konfiguratsiyani o'chirishni xohlayotganingizga ishonchingiz komilmi?
   confirm_delete_title: O'chirishni tasdiqlang
   delete: O'chirmoq
@@ -286,7 +286,7 @@ shortcuts:
     bog'lashni qayta tayinlang.
   enable: Ichki yorliqlar tizimini yoqing
   enable_tooltip: >-
-    Seelen Ui mijozidan foydalanib o'zingizning yorliq tizimingizni amalga
+    Podokonnik mijozidan foydalanib o'zingizning yorliq tizimingizni amalga
     oshirsangiz, o'chiring
   labels:
     create_new_workspace: Yangi ish maydonini yarating

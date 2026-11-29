@@ -19,7 +19,7 @@ file_explorer: Dosya Gezgini
 resource:
   added: Yeni bir kaynak eklendi
   download_failed_body: >-
-    Kaynak indirilirken bir şeyler ters gitti, lütfen bunu Seelen geliştirici
+    Kaynak indirilirken bir şeyler ters gitti, lütfen bunu Podokonnik geliştirici
     ekibine bildirin.
   download_failed_title: Kaynak indirme başarısız oldu
   downloading: Varlıklar indiriliyor...
@@ -41,17 +41,17 @@ runtime:
     Dosyalar değiştirilmiş, bozulmuşsa veya yükleme tamamlanmamışsa bu durum
     meydana gelebilir.
 
-    Güvenlik nedeniyle Seelen kullanıcı arayüzü devam edemiyor.
+    Güvenlik nedeniyle Podokonnik kullanıcı arayüzü devam edemiyor.
 
     Lütfen resmi web sitesinden yeniden yükleyin.
   files_integrity_title: Güvenlik Uyarısı - Dosya Bütünlüğü Denetimi Başarısız
   not_found: WebView2 Çalışma Zamanı bulunamadı
   not_found_description: >-
-    Seelen kullanıcı arayüzü Webview2 Çalışma Zamanı gerektirir. Lütfen
+    Podokonnik kullanıcı arayüzü Webview2 Çalışma Zamanı gerektirir. Lütfen
     yükleyin.
   outdated: WebView2 Çalışma Zamanı güncel değil
   outdated_description: >-
-    Seelen kullanıcı arayüzü, Webview2 Çalışma Zamanı %{min_version} veya üstünü
+    Podokonnik kullanıcı arayüzü, Webview2 Çalışma Zamanı %{min_version} veya üstünü
     gerektirir. Lütfen güncelleyin.
 service:
   not_running: Podokonnik Hizmeti çalışmıyor
@@ -81,7 +81,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     diğer uygulamaların pencerelerini kontrol edin (odaklayın, kapatın, simge
     durumuna küçültün, taşıyın)
-  perm_modify_configuration: Seelen kullanıcı arayüzü yapılandırmasını değiştirin
+  perm_modify_configuration: Podokonnik kullanıcı arayüzü yapılandırmasını değiştirin
   perm_open_file: dosyaları aç
   perm_run: programları çalıştır
   request_description: |-

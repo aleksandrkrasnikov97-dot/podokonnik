@@ -30,7 +30,7 @@ apps_configurations:
     Konfigurazio multzo hauek ez dira editagarriak eta pertsonalizaziorik gabeko
     esperientzia onena emateko diseinatuta daude. Zuretzako aplikazio ohikoenak
     automatikoki konfiguratzen dituzte.
-  bundled_title: App konfigurazioa Seelen-ekin lotuta
+  bundled_title: App konfigurazioa Podokonnik-ekin lotuta
   confirm_delete: Ziur konfigurazio hau ezabatu nahi duzula?
   confirm_delete_title: Berretsi Ezabatu
   delete: Ezabatu

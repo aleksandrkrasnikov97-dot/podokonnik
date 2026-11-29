@@ -8,7 +8,7 @@ cancel: Cancelar
 done: Hecho
 elevated:
   description: >-
-    La interfaz de usuario de Seelen se ejecuta con privilegios de
+    La interfaz de usuario de Podokonnik se ejecuta con privilegios de
     administrador.
 
     Esto no agrega ni mejora ninguna característica y puede representar un
@@ -21,7 +21,7 @@ resource:
   added: Se ha añadido un nuevo recurso
   download_failed_body: >-
     Algo ha ido mal al descargar el recurso, por favor informa de ello al equipo
-    de desarrolladores de Seelen.
+    de desarrolladores de Podokonnik.
   download_failed_title: Fallo en la descarga de recursos
   downloading: Descarga de activos...
   downloading_body: Esto puede tardar unos segundos, por favor no cierre la ventana.
@@ -48,11 +48,11 @@ runtime:
   files_integrity_title: "Alerta de seguridad: error en la comprobación de integridad de archivos"
   not_found: Tiempo de ejecución de WebView2 no encontrado
   not_found_description: >-
-    La interfaz de usuario de Seelen requiere Webview2 Runtime. Por favor
+    La interfaz de usuario de Podokonnik requiere Webview2 Runtime. Por favor
     instálelo.
   outdated: Tiempo de ejecución de WebView2 desactualizado
   outdated_description: >-
-    La interfaz de usuario de Seelen requiere Webview2 Runtime %{min_version} o
+    La interfaz de usuario de Podokonnik requiere Webview2 Runtime %{min_version} o
     superior. Por favor actualícelo.
 service:
   not_running: El servicio Podokonnik no se ejecuta
@@ -80,7 +80,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     controlar las ventanas de otras aplicaciones (enfocar, cerrar, minimizar,
     mover)
-  perm_modify_configuration: modificar la configuración de la interfaz de usuario de Seelen
+  perm_modify_configuration: modificar la configuración de la interfaz de usuario de Podokonnik
   perm_open_file: abrir archivos
   perm_run: ejecutar programas
   request_description: |-

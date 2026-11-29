@@ -30,14 +30,14 @@ apps_configurations:
     Te konfiguracje pakietowe nie są edytowalne i mają na celu zapewnienie
     najlepszych wrażeń bez dostosowywania. Automatycznie konfigurują dla Ciebie
     najczęściej używane aplikacje.
-  bundled_title: App Config w pakiecie z Seelen
+  bundled_title: App Config w pakiecie z Podokonnik
   confirm_delete: Czy na pewno chcesz usunąć tę konfigurację?
   confirm_delete_title: Potwierdź usunięcie
   delete: Usuń
   export: Eksportuj
   export_full: Eksport ustawień według aplikacji
   extra_info: >-
-    Interfejs użytkownika Seelen używa tylko jednego identyfikatora na aplikację
+    Interfejs użytkownika Podokonnik używa tylko jednego identyfikatora na aplikację
     (znaleziono pierwsze dopasowanie), dlatego ważna jest kolejność dodawania.
     Priorytet będzie mieć najnowszy dodany, ponieważ tabela jest domyślnie
     sortowana od najnowszego do najstarszego.
@@ -82,7 +82,7 @@ devtools:
   enable: Włącz narzędzia programistów
   enable_description: >-
     Odblokowuje zaawansowane narzędzia do sprawdzania i debugowania wewnętrznych
-    elementów interfejsu użytkownika Seelen. Nie jest przeznaczony do
+    elementów interfejsu użytkownika Podokonnik. Nie jest przeznaczony do
     regularnego użytku.
   icons: Ikony w pamięci podręcznej
   install_folder: Folder instalacyjny
@@ -121,7 +121,7 @@ devtools:
     widget_id: Identyfikator widgetu
 discord_banner:
   message: >-
-    Połącz się z innymi użytkownikami interfejsu Seelen, uzyskaj pomoc,
+    Połącz się z innymi użytkownikami interfejsu Podokonnik, uzyskaj pomoc,
     udostępniaj motywy i bądź na bieżąco z najnowszymi wiadomościami.
   title: Dołącz do naszej społeczności
 extras:
@@ -180,7 +180,7 @@ general:
     plugged: Podłączone lub ładowanie
   polling_interval: Interwał odpytywania systemu
   polling_interval_description: >-
-    Jak często (w sekundach) interfejs użytkownika Seelen sprawdza zasoby
+    Jak często (w sekundach) interfejs użytkownika Podokonnik sprawdza zasoby
     systemowe, takie jak procesor, pamięć RAM, sieć i aktywność dysku. Mniejsza
     liczba oznacza częstsze aktualizacje, ale nieco większe zużycie zasobów.
   saturday: Sobota
@@ -259,7 +259,7 @@ resources:
 review_request:
   not_now: Nie teraz
   sure: Jasne!
-  title: Podoba Ci się interfejs użytkownika Seelen?
+  title: Podoba Ci się interfejs użytkownika Podokonnik?
 save: Zastosuj
 save_and_restart: Zastosuj i uruchom ponownie
 search: Szukaj
@@ -268,7 +268,7 @@ security:
   perms:
     kill_processes: Wymuś zamknięcie aplikacji
     manage_app_windows: Kontroluj okna innych aplikacji
-    modify_configuration: Zmodyfikuj konfigurację interfejsu użytkownika Seelen
+    modify_configuration: Zmodyfikuj konfigurację interfejsu użytkownika Podokonnik
     open_file: Otwórz pliki
     run: Uruchamiaj programy
 see_more: Zobacz więcej
@@ -457,9 +457,9 @@ welcome:
     pozwala dostosować każdy szczegół do Twojego przepływu pracy i stylu.
   ok: Zacznijmy!
   review: >-
-    Jeśli lubisz korzystać z interfejsu użytkownika Seelen, rozważ pozostawienie
+    Jeśli lubisz korzystać z interfejsu użytkownika Podokonnik, rozważ pozostawienie
     recenzji w sklepie — Twoja opinia pomoże rozwijać i ulepszać projekt.
-  title: Witamy w interfejsie Seelen!
+  title: Witamy w interfejsie Podokonnik!
 widget:
   add_workspace_override: Zastąp w obszarze roboczym
   default_instance: Domyślna instancja

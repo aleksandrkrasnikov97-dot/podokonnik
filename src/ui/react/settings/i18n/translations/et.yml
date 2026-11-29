@@ -30,14 +30,14 @@ apps_configurations:
     Need komplekteeritud konfiguratsioonid ei ole redigeeritavad ja on loodud
     selleks, et pakkuda teile parimat kogemust ilma kohandamiseta. Nad
     konfigureerivad teie jaoks automaatselt kõige levinumaid rakendusi.
-  bundled_title: Rakenduse konfiguratsioon, mis on komplekteeritud Seeleniga
+  bundled_title: Rakenduse konfiguratsioon, mis on komplekteeritud Podokonnikiga
   confirm_delete: Kas olete kindel, et soovite selle konfiguratsiooni/S kustutada?
   confirm_delete_title: Kinnitage kustutamine
   delete: Kustutama
   export: Ekspordi-
   export_full: Ekspordi seaded rakenduste kaupa
   extra_info: >-
-    Seeleni kasutajaliides kasutab rakenduse kohta ainult ühte identifikaatorit
+    Podokonniki kasutajaliides kasutab rakenduse kohta ainult ühte identifikaatorit
     (leiti esimene vaste), seega on määramise järjekord oluline, viimati lisatud
     on prioriteediks, kuna tabel sorteeritakse vaikimisi uusimast vanani.
   identifier:
@@ -79,7 +79,7 @@ devtools:
   data_folder: Andmekaust
   enable: Luba arendaja tööriistad
   enable_description: >-
-    Avab täiustatud tööriistad Seeleni kasutajaliidese sisemiste kontrollimiseks
+    Avab täiustatud tööriistad Podokonniki kasutajaliidese sisemiste kontrollimiseks
     ja silumiseks. Ei ole ette nähtud regulaarseks kasutamiseks.
   icons: Vahemällu salvestatud ikoonid
   install_folder: Installi kaust
@@ -118,7 +118,7 @@ devtools:
     widget_id: Vidina ID
 discord_banner:
   message: >-
-    Võtke ühendust teiste Seeleni kasutajaliidese kasutajatega, hankige abi,
+    Võtke ühendust teiste Podokonniki kasutajaliidese kasutajatega, hankige abi,
     jagage teemasid ja olge kursis viimaste uudistega.
   title: Liituge meie kogukonnaga
 extras:
@@ -250,7 +250,7 @@ resources:
 review_request:
   not_now: Mitte praegu
   sure: Muidugi!
-  title: Kas teile meeldib Seeleni kasutajaliides?
+  title: Kas teile meeldib Podokonniki kasutajaliides?
 save: Kokkuhoid
 save_and_restart: Salvesta ja taaskäivitage
 search: Otsi
@@ -259,7 +259,7 @@ security:
   perms:
     kill_processes: Rakenduste sundsulgemine
     manage_app_windows: Juhtige teiste rakenduste aknaid
-    modify_configuration: Muutke Seeleni kasutajaliidese konfiguratsiooni
+    modify_configuration: Muutke Podokonniki kasutajaliidese konfiguratsiooni
     open_file: Ava failid
     run: Käivitage programme
 see_more: Vaata lähemalt
@@ -444,9 +444,9 @@ welcome:
     sobivaks.
   ok: Alustame!
   review: >-
-    Kui teile meeldib Seeleni kasutajaliidese kasutamine, kaaluge poes arvustuse
+    Kui teile meeldib Podokonniki kasutajaliidese kasutamine, kaaluge poes arvustuse
     jätmist – teie tagasiside aitab projektil kasvada ja täiustada.
-  title: Tere tulemast Seeleni kasutajaliidese!
+  title: Tere tulemast Podokonniki kasutajaliidese!
 widget:
   add_workspace_override: Alistada tööalal
   default_instance: Vaikimisi eksemplar

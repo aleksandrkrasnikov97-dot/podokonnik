@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive フォルダを開く
   open_user_folder: ユーザーフォルダを開く
 seelen_options:
-  open_installation_folder: SeelenUI 設定フォルダを開く
-  open_log_folder: SeelenUI ログフォルダを開く
-  title: SeelenUI フォルダ
+  open_installation_folder: Podokonnik 設定フォルダを開く
+  open_log_folder: Podokonnik ログフォルダを開く
+  title: Podokonnik フォルダ

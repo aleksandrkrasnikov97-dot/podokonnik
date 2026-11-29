@@ -16,6 +16,6 @@ profile:
   open_onedrive: Avaa OneDrive-hakemisto
   open_user_folder: Avaa käyttäjähakemisto
 seelen_options:
-  open_installation_folder: Avaa Seelen-asetuskansio
-  open_log_folder: Avaa Seelen-lokikansio
-  title: Seelen-hakemistot
+  open_installation_folder: Avaa Podokonnik-asetuskansio
+  open_log_folder: Avaa Podokonnik-lokikansio
+  title: Podokonnik-hakemistot

@@ -16,6 +16,6 @@ profile:
   open_onedrive: Opnaðu OneDrive möppuna
   open_user_folder: Opnaðu notendaskrá
 seelen_options:
-  open_installation_folder: Opnaðu Seelen stillingamöppuna
-  open_log_folder: Opnaðu Seelen log möppu
-  title: Seelen möppur
+  open_installation_folder: Opnaðu Podokonnik stillingamöppuna
+  open_log_folder: Opnaðu Podokonnik log möppu
+  title: Podokonnik möppur

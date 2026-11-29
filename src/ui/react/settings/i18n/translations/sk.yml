@@ -30,14 +30,14 @@ apps_configurations:
     Tieto zviazané konfigurácie nie sú upraviteľné a sú navrhnuté tak, aby vám
     poskytli najlepší zážitok bez prispôsobenia. Automaticky nakonfigurujú pre
     vás najbežnejšie aplikácie.
-  bundled_title: Aplikácia konfigurácia zviazaná s Seelen
+  bundled_title: Aplikácia konfigurácia zviazaná s Podokonnik
   confirm_delete: Ste si istí, že chcete túto konfiguráciu vymazať?
   confirm_delete_title: Potvrďte odstránenie
   delete: Vymazať
   export: Export
   export_full: Export nastavení podľa aplikácie
   extra_info: >-
-    Používateľské rozhranie Seelen používa iba jeden identifikátor na aplikáciu
+    Používateľské rozhranie Podokonnik používa iba jeden identifikátor na aplikáciu
     (prvá nájdená zhoda), takže poradie, v akom sú špecifikované, je dôležité.
     Najnovšie pridané budú mať prioritu, pretože tabuľka je predvolene zoradená
     od najnovšieho po staré.
@@ -82,7 +82,7 @@ devtools:
   enable: Povoľte vývojárskym nástrojom
   enable_description: >-
     Odomkne pokročilé nástroje na kontrolu a ladenie vnútorných častí
-    používateľského rozhrania Seelen. Nie je určené na pravidelné používanie.
+    používateľského rozhrania Podokonnik. Nie je určené na pravidelné používanie.
   icons: Ikony vo vyrovnávacej pamäti
   install_folder: Inštalačný priečinok
   load: Naložiť
@@ -121,7 +121,7 @@ devtools:
     widget_id: ID miniaplikácie
 discord_banner:
   message: >-
-    Spojte sa s ostatnými používateľmi používateľského rozhrania Seelen,
+    Spojte sa s ostatnými používateľmi používateľského rozhrania Podokonnik,
     získajte pomoc, zdieľajte témy a buďte informovaní o najnovších správach.
   title: Pripojte sa k našej komunite
 extras:
@@ -174,7 +174,7 @@ general:
     plugged: Zapojené alebo nabíjanie
   polling_interval: Interval dotazovania systému
   polling_interval_description: >-
-    Ako často (v sekundách) používateľské rozhranie Seelen kontroluje systémové
+    Ako často (v sekundách) používateľské rozhranie Podokonnik kontroluje systémové
     zdroje, ako je CPU, RAM, sieť a aktivita disku. Menší počet znamená
     častejšie aktualizácie, ale o niečo vyššie využitie zdrojov.
   saturday: sobota
@@ -232,7 +232,7 @@ resources:
   affected_widgets: Ovplyvnené widgety
   app_outdated: >-
     Tento zdroj si na správne fungovanie vyžaduje novšiu verziu používateľského
-    rozhrania Seelen.
+    rozhrania Podokonnik.
   coming_soon: Už čoskoro
   corrupted_wallpaper: >-
     Nepodarilo sa extrahovať miniatúru – poškodený alebo nepodporovaný formát
@@ -247,7 +247,7 @@ resources:
   open_folder: Otvorenie priečinka so zdrojmi
   outdated: >-
     Tento zdroj bol navrhnutý pre staršiu verziu používateľského rozhrania
-    Seelen a nemusí fungovať správne.
+    Podokonnik a nemusí fungovať správne.
   see_on_website: Pozri na webovej stránke
   update_now: Aktualizovať
   updates_available: Dostupné aktualizácie
@@ -255,7 +255,7 @@ resources:
 review_request:
   not_now: Teraz nie
   sure: Jasné!
-  title: Páči sa vám používateľské rozhranie Seelen?
+  title: Páči sa vám používateľské rozhranie Podokonnik?
 save: Uložiť
 save_and_restart: Uložiť a reštartovať
 search: Hľadať
@@ -264,7 +264,7 @@ security:
   perms:
     kill_processes: Vynútiť zatvorenie aplikácií
     manage_app_windows: Ovládajte okná iných aplikácií
-    modify_configuration: Upravte konfiguráciu používateľského rozhrania Seelen
+    modify_configuration: Upravte konfiguráciu používateľského rozhrania Podokonnik
     open_file: Otvorte súbory
     run: Spúšťajte programy
 see_more: Pozri viac
@@ -452,9 +452,9 @@ welcome:
     pracovnému postupu a štýlu.
   ok: Začnime!
   review: >-
-    Ak radi používate používateľské rozhranie Seelen, zvážte zanechanie recenzie
+    Ak radi používate používateľské rozhranie Podokonnik, zvážte zanechanie recenzie
     v obchode – vaša spätná väzba pomáha projektu rásť a zlepšovať sa.
-  title: Vitajte v používateľskom rozhraní Seelen!
+  title: Vitajte v používateľskom rozhraní Podokonnik!
 widget:
   add_workspace_override: Prepísať v pracovnom priestore
   default_instance: Predvolená inštancia

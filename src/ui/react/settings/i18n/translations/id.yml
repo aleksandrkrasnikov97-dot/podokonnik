@@ -30,7 +30,7 @@ apps_configurations:
     Konfigurasi yang dibundel ini tidak dapat diedit dan dirancang untuk memberi
     Anda pengalaman terbaik tanpa kustomisasi. Mereka secara otomatis
     mengonfigurasi aplikasi yang paling umum untuk Anda.
-  bundled_title: Aplikasi Config dibundel dengan Seelen
+  bundled_title: Aplikasi Config dibundel dengan Podokonnik
   confirm_delete: Anda yakin ingin menghapus konfigurasi ini?
   confirm_delete_title: Konfirmasi hapus
   delete: Menghapus

@@ -5,7 +5,7 @@
     matchingStrategy: Regex
   options:
     - unmanage
-- name: Seelen
+- name: Podokonnik
   identifier:
     id: seelen-ui.exe
     kind: Exe

@@ -21,7 +21,7 @@ resource:
   added: Dodano nowy zasób
   download_failed_body: >-
     Coś poszło nie tak podczas pobierania zasobu, zgłoś to zespołowi deweloperów
-    Seelen.
+    Podokonnik.
   download_failed_title: Pobieranie zasobów nie powiodło się
   downloading: Pobieranie zasobów...
   downloading_body: Może to potrwać kilka sekund, nie zamykaj okna.
@@ -42,18 +42,18 @@ runtime:
     Może się to zdarzyć, jeśli pliki zostały zmodyfikowane, uszkodzone lub
     instalacja jest niekompletna.
 
-    Ze względów bezpieczeństwa interfejs użytkownika Seelen nie może być
+    Ze względów bezpieczeństwa interfejs użytkownika Podokonnik nie może być
     kontynuowany.
 
     Zainstaluj go ponownie z oficjalnej strony internetowej.
   files_integrity_title: Alert zabezpieczeń — sprawdzenie integralności plików nie powiodło się
   not_found: Nie znaleziono środowiska uruchomieniowego WebView2
   not_found_description: >-
-    Interfejs użytkownika Seelen wymaga środowiska uruchomieniowego Webview2.
+    Interfejs użytkownika Podokonnik wymaga środowiska uruchomieniowego Webview2.
     Zainstaluj go.
   outdated: Środowisko wykonawcze WebView2 jest nieaktualne
   outdated_description: >-
-    Interfejs użytkownika Seelen wymaga środowiska uruchomieniowego Webview2
+    Interfejs użytkownika Podokonnik wymaga środowiska uruchomieniowego Webview2
     %{min_version} lub nowszego. Zaktualizuj je i spróbuj ponownie.
 service:
   not_running: Usługa Podokonnik nie działa prawidłowo
@@ -81,7 +81,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     sterować oknami innych aplikacji (fokus, zamykanie, minimalizowanie,
     przesuwanie)
-  perm_modify_configuration: zmodyfikuj konfigurację interfejsu użytkownika Seelen
+  perm_modify_configuration: zmodyfikuj konfigurację interfejsu użytkownika Podokonnik
   perm_open_file: otwarte pliki
   perm_run: uruchamiać programy
   request_description: |-

@@ -47,7 +47,7 @@ runtime:
   not_found_description: Podokonnik вақти Webview2-ро талаб мекунад. Лутфан онро насб кунед.
   outdated: WebView2 Runtime кӯҳна шудааст
   outdated_description: >-
-    UI Seelen Webview2 Runtime %{min_version} ё навтарро талаб мекунад. Лутфан
+    Podokonnik Webview2 Runtime %{min_version} ё навтарро талаб мекунад. Лутфан
     онро навсозӣ кунед.
 service:
   not_running: Podokonnik Service кор намекунад

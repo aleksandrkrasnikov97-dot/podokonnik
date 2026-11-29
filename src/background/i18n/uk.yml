@@ -17,7 +17,7 @@ resource:
   added: Додано новий ресурс
   download_failed_body: >-
     Під час завантаження ресурсу сталася помилка, будь ласка, повідомте про неї
-    команді розробників Seelen.
+    команді розробників Підвіконня.
   download_failed_title: Не вдалося завантажити ресурс
   downloading: Завантаження активів...
   downloading_body: Це може зайняти кілька секунд, будь ласка, не закривайте вікно.
@@ -44,14 +44,14 @@ runtime:
   files_integrity_title: Сповіщення системи безпеки – не вдалося перевірити цілісність файлів
   not_found: WebView2 Runtime не знайдено
   not_found_description: >-
-    Інтерфейс користувача Seelen потребує Webview2 Runtime. Будь ласка,
+    Інтерфейс користувача Підвіконня потребує Webview2 Runtime. Будь ласка,
     встановіть його.
   outdated: WebView2 Runtime застаріла
   outdated_description: >-
-    Інтерфейс користувача Seelen вимагає Webview2 Runtime %{min_version} або
+    Інтерфейс користувача Підвіконня вимагає Webview2 Runtime %{min_version} або
     новішої версії. Будь ласка, оновіть його.
 service:
-  not_running: Служба інтерфейсу користувача Seelen не працює
+  not_running: Служба інтерфейсу користувача Підвіконня не працює
   not_running_description: >-
     Підвіконня Service (slu-service) — це залежність/помічник для належної роботи
     програми.
@@ -74,7 +74,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: примусове закриття програм
   perm_manage_app_windows: керувати вікнами інших програм (фокусувати, закривати, згортати, переміщати)
-  perm_modify_configuration: змінити конфігурацію інтерфейсу користувача Seelen
+  perm_modify_configuration: змінити конфігурацію інтерфейсу користувача Підвіконня
   perm_open_file: відкритих файлів
   perm_run: запускати програми
   request_description: |-

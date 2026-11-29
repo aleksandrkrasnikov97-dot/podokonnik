@@ -16,6 +16,6 @@ profile:
   open_onedrive: OneDrive лавлахыг нээнэ үү
   open_user_folder: Хэрэглэгчийн лавлахыг нээх
 seelen_options:
-  open_installation_folder: Seelen тохиргооны хавтсыг нээнэ үү
-  open_log_folder: Seelen бүртгэлийн хавтсыг нээнэ үү
-  title: Seelen лавлахууд
+  open_installation_folder: Podokonnik тохиргооны хавтсыг нээнэ үү
+  open_log_folder: Podokonnik бүртгэлийн хавтсыг нээнэ үү
+  title: Podokonnik лавлахууд

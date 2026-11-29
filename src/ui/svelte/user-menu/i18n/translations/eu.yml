@@ -16,6 +16,6 @@ profile:
   open_onedrive: Ireki OneDrive direktorioa
   open_user_folder: Ireki erabiltzailearen direktorioa
 seelen_options:
-  open_installation_folder: Ireki Seelen ezarpenen karpeta
-  open_log_folder: Ireki Seelen erregistro-karpeta
-  title: Seelen direktorioak
+  open_installation_folder: Ireki Podokonnik ezarpenen karpeta
+  open_log_folder: Ireki Podokonnik erregistro-karpeta
+  title: Podokonnik direktorioak

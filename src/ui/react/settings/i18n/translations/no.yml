@@ -30,14 +30,14 @@ apps_configurations:
     Disse samlede konfigurasjonene er ikke redigerbare og er designet for å gi
     deg den beste opplevelsen uten tilpasning. De konfigurerer automatisk de
     vanligste applikasjonene for deg.
-  bundled_title: App Config samlet med Seelen
+  bundled_title: App Config samlet med Podokonnik
   confirm_delete: Er du sikker på at du vil slette denne konfigurasjonen/S?
   confirm_delete_title: Bekreft slett
   delete: Slett
   export: Eksport
   export_full: Eksportinnstillinger etter søknad
   extra_info: >-
-    Seelen-brukergrensesnittet bruker kun én identifikator per app (første treff
+    Podokonnik-brukergrensesnittet bruker kun én identifikator per app (første treff
     funnet), så rekkefølgen i hvordan spesifikasjonene er viktig, det siste lagt
     til vil bli prioritert, da merk at tabellen er sortert som standard fra
     nyeste til gammel.

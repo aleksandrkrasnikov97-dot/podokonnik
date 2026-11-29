@@ -30,7 +30,7 @@ apps_configurations:
     Bu paketlənmiş konfiqurasiya düzəliş deyil və özelleştirme olmadan ən yaxşı
     təcrübəni təmin etmək üçün hazırlanmışdır. Avtomatik olaraq sizin üçün ən
     çox yayılmış tətbiqləri konfiqurasiya edirlər.
-  bundled_title: App Config Seelen ilə birləşdirilmişdir
+  bundled_title: App Config Podokonnik ilə birləşdirilmişdir
   confirm_delete: Bu konfiqurasiya / s silmək istədiyinizə əminsiniz?
   confirm_delete_title: Silmək təsdiqləyin
   delete: Silmək

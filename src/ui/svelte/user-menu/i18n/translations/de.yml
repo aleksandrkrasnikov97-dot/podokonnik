@@ -16,6 +16,6 @@ profile:
   open_onedrive: Öffnen Sie das OneDrive-Verzeichnis
   open_user_folder: Benutzerverzeichnis öffnen
 seelen_options:
-  open_installation_folder: Öffnen Sie den Seelen-Einstellungsordner
-  open_log_folder: Öffnen Sie den Seelen-Protokollordner
-  title: Seelen-Verzeichnisse
+  open_installation_folder: Öffnen Sie den Podokonnik-Einstellungsordner
+  open_log_folder: Öffnen Sie den Podokonnik-Protokollordner
+  title: Podokonnik-Verzeichnisse

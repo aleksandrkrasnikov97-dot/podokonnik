@@ -279,7 +279,7 @@ shortcuts:
     widgetarna eller omtilldela den dubbla nyckelbindningen för att lösa.
   enable: Aktivera inbyggda genvägssystem
   enable_tooltip: >-
-    Inaktivera om du kommer att implementera ditt eget genvägssystem med Seelen
+    Inaktivera om du kommer att implementera ditt eget genvägssystem med Podokonnik
     UI -klienten
   labels:
     create_new_workspace: Skapa en ny arbetsyta

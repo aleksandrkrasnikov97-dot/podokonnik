@@ -16,6 +16,6 @@ profile:
   open_onedrive: Apri la directory di OneDrive
   open_user_folder: Apri la directory utente
 seelen_options:
-  open_installation_folder: Apri la cartella delle impostazioni di Seelen
-  open_log_folder: Apri la cartella di registro di Seelen
-  title: Directory Seelen
+  open_installation_folder: Apri la cartella delle impostazioni di Podokonnik
+  open_log_folder: Apri la cartella di registro di Podokonnik
+  title: Directory Podokonnik

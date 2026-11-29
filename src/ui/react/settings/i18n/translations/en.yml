@@ -534,6 +534,7 @@ podokonnik:
     widget_window_manager: Windows arrange themselves in tiles.
     wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
     cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
+    music: A playlist for every season, your own files and internet radio.
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
@@ -562,6 +563,9 @@ podokonnik:
     cursors: Cursors
     cursors_d: Mouse look and trail
     cursors_w: cursor mouse pointer trail size arrow
+    music: Music
+    music_d: Playlists and radio
+    music_w: music radio tracks sound songs player sleep timer
   more_title: More
   nav:
     about: About
@@ -716,3 +720,53 @@ podokonnik:
     cat_mac: Mac-like
     cat_animated: Animated
     cat_glass: Glass
+  mus:
+    play: Play
+    prev: Previous
+    next: Next
+    repeat: Repeat playlist
+    repeat_d: On — after the last track the playlist starts again; off — music stops
+    'off': Music is off
+    off_d: Press to turn on
+    volume: Volume
+    follow: Change with the season
+    follow_d: The winter playlist plays in winter, the spring one in spring, and so on
+    pause_fs: Pause in fullscreen
+    pause_fs_d: Music and radio pause and continue from the same place
+    radio: Internet radio
+    radio_off: Radio is off
+    radio_off_d: Pick a station — music plays without downloading
+    radio_on_d: Radio is playing
+    stop: Turn off
+    own: Your station
+    own_d: Link to a radio stream (mp3 or aac)
+    play_btn: Play
+    sleep: Sleep timer
+    sleep_d: Music and radio turn off by themselves
+    sleep_left: Turns off in {{n}} min
+    sl_0: 'No'
+    sl_15: 15 min
+    sl_30: 30 min
+    sl_60: 1 hour
+    sl_90: 1.5 hours
+    playlists: Playlists
+    pl_0: Winter
+    pl_1: Spring
+    pl_2: Summer
+    pl_3: Autumn
+    pl_4: My music
+    add_files: Add files
+    add_folder: Add folder
+    empty: Nothing here yet
+    empty_d: Add your tracks with the buttons above
+    not_downloaded: downloads when played
+    remove: Remove from list
+    credit: Music by Kevin MacLeod (incompetech.com), CC BY 4.0. Downloaded once.
+    st_playing: Playing
+    st_paused: Paused — a window is fullscreen
+    st_downloading: Downloading…
+    st_download_failed: Download failed — check your internet
+    st_radio: Radio
+    st_radio_error: Station is not responding — retrying
+    st_error: Couldn't play
+    st_empty: The playlist is empty

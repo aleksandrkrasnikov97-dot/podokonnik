@@ -1,0 +1,191 @@
+// Подоконник: «Музыка» как в 5.x — проигрыватель, подборки по сезонам, своя музыка, радио, таймер сна.
+import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
+import type { PodokonnikMusicSettings, PodokonnikMusicState } from "@seelen-ui/lib/types";
+import { Icon } from "libs/ui/react/components/Icon/index.tsx";
+import { Button, Input } from "antd";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+
+import cs from "./index.module.css";
+
+const act = (action: string, index = 0) => invoke(SeelenCommand.PodokonnikMusicAction, { action, index });
+
+export function MusicPage() {
+  const { t } = useTranslation();
+  const [st, setSt] = useState<PodokonnikMusicState | null>(null);
+  const [vol, setVol] = useState<number | null>(null);
+  const [url, setUrl] = useState("");
+
+  useEffect(() => {
+    invoke(SeelenCommand.PodokonnikMusicGet).then((s) => {
+      setSt(s);
+      setUrl(s.settings.radioUrl);
+    });
+    const un = subscribe(SeelenEvent.PodokonnikMusicChanged, ({ payload }) => setSt(payload));
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+
+  if (!st) return null;
+  const s = st.settings;
+  const patch = (p: Partial<PodokonnikMusicSettings>) => {
+    const settings = { ...s, ...p };
+    setSt({ ...st, settings });
+    invoke(SeelenCommand.PodokonnikMusicSet, { settings });
+  };
+
+  const playing = s.radioOn || s.on;
+  const sub = st.status
+    ? t(`podokonnik.mus.st_${st.status}`, { defaultValue: "" })
+    : playing
+    ? ""
+    : t("podokonnik.mus.off_d");
+
+  return (
+    <>
+      <div className={cs.player}>
+        <button className={cs.play} aria-pressed={playing} onClick={() => act("toggle")} title={t("podokonnik.mus.play")}>
+          <Icon iconName={playing ? "TbPlayerPauseFilled" : "TbPlayerPlayFilled"} />
+        </button>
+        <div className={cs.now}>
+          <b>{st.title || t("podokonnik.mus.off")}</b>
+          <small>{sub || " "}</small>
+        </div>
+        <Button onClick={() => act("prev")} title={t("podokonnik.mus.prev")}>
+          <Icon iconName="TbPlayerSkipBackFilled" />
+        </Button>
+        <Button onClick={() => act("next")}>
+          <Icon iconName="TbPlayerSkipForwardFilled" /> {t("podokonnik.mus.next")}
+        </Button>
+        <Button
+          type={s.repeat ? "primary" : "default"}
+          onClick={() => patch({ repeat: !s.repeat })}
+          title={t("podokonnik.mus.repeat_d")}
+        >
+          <Icon iconName="TbRepeat" /> {t("podokonnik.mus.repeat")}
+        </Button>
+      </div>
+
+      <PkGroup>
+        <PkRow title={t("podokonnik.mus.volume")}>
+          <PkRange
+            value={vol ?? s.volume}
+            onChange={setVol}
+            onChangeComplete={(volume) => {
+              setVol(null);
+              patch({ volume });
+            }}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.mus.follow")} desc={t("podokonnik.mus.follow_d")}>
+          <PkSwitch value={s.followSeason} onChange={(followSeason) => patch({ followSeason })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.mus.pause_fs")} desc={t("podokonnik.mus.pause_fs_d")}>
+          <PkSwitch value={s.pauseFullscreen} onChange={(pauseFullscreen) => patch({ pauseFullscreen })} />
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.mus.radio")}</PkH2>
+      <PkGroup>
+        <PkRow
+          title={s.radioOn ? st.title : t("podokonnik.mus.radio_off")}
+          desc={s.radioOn
+            ? (st.status === "radio_error" ? t("podokonnik.mus.st_radio_error") : t("podokonnik.mus.radio_on_d"))
+            : t("podokonnik.mus.radio_off_d")}
+        >
+          {s.radioOn && <Button onClick={() => act("stop")}>{t("podokonnik.mus.stop")}</Button>}
+        </PkRow>
+        <PkRow title={t("podokonnik.mus.own")} desc={t("podokonnik.mus.own_d")}>
+          <div className={cs.url}>
+            <Input value={url} placeholder="https://…" onChange={(e) => setUrl((e.target as HTMLInputElement).value)} />
+            <Button
+              disabled={!/^https?:\/\/\S+$/i.test(url.trim())}
+              onClick={async () => {
+                await invoke(SeelenCommand.PodokonnikMusicSet, { settings: { ...s, radioUrl: url.trim() } });
+                act("radio", -1);
+              }}
+            >
+              {t("podokonnik.mus.play_btn")}
+            </Button>
+          </div>
+        </PkRow>
+        <PkRow
+          title={t("podokonnik.mus.sleep")}
+          desc={st.sleepLeft > 0 ? t("podokonnik.mus.sleep_left", { n: st.sleepLeft }) : t("podokonnik.mus.sleep_d")}
+        >
+          <PkSeg
+            value={s.sleepMin}
+            options={[0, 15, 30, 60, 90].map((v) => ({ value: v, label: t(`podokonnik.mus.sl_${v}`) }))}
+            onChange={(sleepMin) => patch({ sleepMin })}
+          />
+        </PkRow>
+      </PkGroup>
+      <div className={cs.stations}>
+        {st.stations.map((x, i) => (
+          <button
+            key={i}
+            className={cs.station}
+            aria-pressed={s.radioOn && s.radioStation === i}
+            onClick={() => (s.radioOn && s.radioStation === i ? act("stop") : act("radio", i))}
+          >
+            <Icon iconName={s.radioOn && s.radioStation === i ? "TbPlayerPauseFilled" : "TbRadio"} />
+            <span>
+              <b>{x.name}</b>
+              <small>{x.desc}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <PkH2>{t("podokonnik.mus.playlists")}</PkH2>
+      <div className={cs.tabs}>
+        {[0, 1, 2, 3, 4].map((pl) => (
+          <button key={pl} aria-pressed={s.playlist === pl} onClick={() => act("playlist", pl)}>
+            {t(`podokonnik.mus.pl_${pl}`)}
+            {pl === st.season && pl < 4 ? " ·" : ""}
+          </button>
+        ))}
+      </div>
+      {s.playlist === 4 && (
+        <div className={cs.myActions}>
+          <Button onClick={() => act("add_files")}>
+            <Icon iconName="TbPlus" /> {t("podokonnik.mus.add_files")}
+          </Button>
+          <Button onClick={() => act("add_folder")}>
+            <Icon iconName="TbFolderPlus" /> {t("podokonnik.mus.add_folder")}
+          </Button>
+          <small>mp3, wav, wma, m4a, aac, ogg, flac</small>
+        </div>
+      )}
+      <PkGroup>
+        {st.tracks.length === 0 && <PkRow title={t("podokonnik.mus.empty")} desc={t("podokonnik.mus.empty_d")} />}
+        {st.tracks.map((tr, i) => {
+          const cur = s.on && !s.radioOn && s.track === i;
+          return (
+            <div key={i} className={cs.track} data-current={cur ? "" : undefined} onClick={() => act("track", i)}>
+              <span className={cs.num}>{cur ? <Icon iconName="TbVolume" /> : i + 1}</span>
+              <span className={cs.tname}>{tr.name}</span>
+              {!tr.ready && s.playlist < 4 && <small>{t("podokonnik.mus.not_downloaded")}</small>}
+              {s.playlist === 4 && (
+                <button
+                  className={cs.remove}
+                  title={t("podokonnik.mus.remove")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    act("remove", i);
+                  }}
+                >
+                  <Icon iconName="TbX" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </PkGroup>
+      {s.playlist < 4 && <p className={cs.credit}>{t("podokonnik.mus.credit")}</p>}
+    </>
+  );
+}

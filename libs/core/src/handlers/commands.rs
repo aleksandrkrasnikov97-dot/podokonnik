@@ -756,6 +756,15 @@ slu_commands_declaration! {
         podokonnik_wallpapers_folder(),
     PodokonnikGetWall = podokonnik_get_wall() -> PodokonnikWallSettings,
     PodokonnikGetCursors = podokonnik_get_cursors() -> PodokonnikCursorState,
+    PodokonnikMusicGet = podokonnik_music_get() -> PodokonnikMusicState,
+    PodokonnikMusicSet =
+        @fallible()
+        podokonnik_music_set(settings: PodokonnikMusicSettings),
+    PodokonnikMusicAction =
+        @async()
+        @fallible()
+        podokonnik_music_action(action: String, index: i32),
+    PodokonnikPlayerReport = podokonnik_player_report(state: String),
     PodokonnikSetCursors =
         @async()
         @fallible()

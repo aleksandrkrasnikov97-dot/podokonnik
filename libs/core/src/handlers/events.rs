@@ -162,6 +162,11 @@ slu_events_declaration! {
     // Shortcuts
     ShortcutsPaused(bool) as "shortcuts::paused",
 
+    // Подоконник: музыка
+    PodokonnikMusicChanged(PodokonnikMusicState) as "podokonnik::music-changed",
+    @queued()
+    PodokonnikPlayer(PodokonnikPlayerCommand) as "podokonnik::player",
+
     // Widget debug info
     WidgetDebugInfoChanged(Vec<WidgetDebugInfo>) as "widget::debug-info-changed",
 }

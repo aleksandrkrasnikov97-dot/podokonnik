@@ -126,3 +126,104 @@ pub struct PodokonnikCursorState {
     /// размер указателя 1..15, как в параметрах Windows
     pub size: i32,
 }
+
+/// Подоконник: музыка и радио (как в 5.x).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikMusicSettings {
+    /// музыка играет
+    pub on: bool,
+    /// громкость 0..100
+    pub volume: i32,
+    /// подборка меняется вместе с сезоном
+    pub follow_season: bool,
+    /// 0..3 — подборка сезона, 4 — своя музыка
+    pub playlist: i32,
+    /// номер мелодии в подборке
+    pub track: i32,
+    /// после последней мелодии — сначала
+    pub repeat: bool,
+    /// пауза, пока окно на весь экран
+    pub pause_fullscreen: bool,
+    /// радио играет
+    pub radio_on: bool,
+    /// станция (-1 — своя ссылка)
+    pub radio_station: i32,
+    /// своя ссылка на поток
+    pub radio_url: String,
+    /// таймер сна, минуты (0 — нет)
+    pub sleep_min: i32,
+    /// своя музыка — пути к файлам
+    pub my_music: Vec<String>,
+}
+
+impl Default for PodokonnikMusicSettings {
+    fn default() -> Self {
+        Self {
+            on: false,
+            volume: 50,
+            follow_season: true,
+            playlist: 0,
+            track: 0,
+            repeat: true,
+            pause_fullscreen: true,
+            radio_on: false,
+            radio_station: 0,
+            radio_url: String::new(),
+            sleep_min: 0,
+            my_music: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikTrack {
+    pub name: String,
+    /// файл уже есть (встроенные скачиваются по очереди)
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikStation {
+    pub name: String,
+    pub desc: String,
+}
+
+/// что играет — для страницы «Музыка»
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikMusicState {
+    pub settings: PodokonnikMusicSettings,
+    /// название того, что играет ("" — ничего)
+    pub title: String,
+    /// «играет», «на паузе», «скачивается…», «радио: ошибка» …
+    pub status: String,
+    /// мелодии выбранной подборки
+    pub tracks: Vec<PodokonnikTrack>,
+    pub stations: Vec<PodokonnikStation>,
+    /// сколько минут до таймера сна (0 — нет)
+    pub sleep_left: i32,
+    /// время года сейчас
+    pub season: i32,
+}
+
+/// команда скрытому проигрывателю
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikPlayerCommand {
+    /// play | stop | pause | resume | volume
+    pub action: String,
+    /// что играть: пути к файлам или ссылки (по очереди, если не отвечает)
+    pub urls: Vec<String>,
+    /// поток радио (не кончается)
+    pub stream: bool,
+    /// 0..1
+    pub volume: f32,
+}

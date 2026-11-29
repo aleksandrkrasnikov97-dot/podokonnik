@@ -4,6 +4,7 @@
 //! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
 
 pub mod cursors;
+pub mod music;
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
@@ -40,6 +41,7 @@ pub fn start() {
     tokio::spawn(wallpapers::import_from_5x());
     wall_seasons::start();
     cursors::start();
+    music::start();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -90,6 +92,22 @@ impl crate::tauri_handlers::Handlers {
         let mut s = FX_SETTINGS.lock().clone();
         s.cursor_px = cursors::size_px();
         Self::podokonnik_set_fx(s)
+    }
+
+    pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {
+        music::state()
+    }
+
+    pub fn podokonnik_music_set(settings: seelen_core::state::PodokonnikMusicSettings) -> Result<()> {
+        music::set(settings)
+    }
+
+    pub async fn podokonnik_music_action(action: String, index: i32) -> Result<()> {
+        music::action(&action, index).await
+    }
+
+    pub fn podokonnik_player_report(state: String) {
+        music::report(&state)
     }
 
     pub fn podokonnik_get_wall() -> seelen_core::state::PodokonnikWallSettings {

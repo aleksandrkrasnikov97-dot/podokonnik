@@ -119,7 +119,7 @@ devtools:
     widget_id: વિજેટ ID
 discord_banner:
   message: >-
-    અન્ય Seelen UI વપરાશકર્તાઓ સાથે કનેક્ટ થાઓ, મદદ મેળવો, થીમ્સ શેર કરો અને
+    અન્ય Podokonnik વપરાશકર્તાઓ સાથે કનેક્ટ થાઓ, મદદ મેળવો, થીમ્સ શેર કરો અને
     નવીનતમ સમાચાર સાથે અદ્યતન રહો.
   title: અમારા સમુદાયમાં જોડાઓ
 extras:
@@ -249,7 +249,7 @@ resources:
 review_request:
   not_now: અત્યારે નહિ
   sure: ચોક્કસ!
-  title: Seelen UI માણી રહ્યાં છો?
+  title: Podokonnik માણી રહ્યાં છો?
 save: સાચવો
 save_and_restart: સાચવો અને ફરીથી પ્રારંભ કરો
 search: શોધો
@@ -260,7 +260,7 @@ security:
   perms:
     kill_processes: અરજીઓને દબાણ કરો
     manage_app_windows: અન્ય એપ્લિકેશનોની વિન્ડો નિયંત્રિત કરો
-    modify_configuration: Seelen UI રૂપરેખાંકન સંશોધિત કરો
+    modify_configuration: Podokonnik રૂપરેખાંકન સંશોધિત કરો
     open_file: ફાઇલો ખોલો
     run: કાર્યક્રમો ચલાવો
 see_more: વધુ જુઓ
@@ -444,9 +444,9 @@ welcome:
     કસ્ટમાઇઝ કરવાની મંજૂરી આપે છે.
   ok: ચાલો શરૂ કરીએ!
   review: >-
-    જો તમને Seelen UI નો ઉપયોગ કરવાનો આનંદ આવે, તો સ્ટોર પર સમીક્ષા કરવાનું
+    જો તમને Podokonnik નો ઉપયોગ કરવાનો આનંદ આવે, તો સ્ટોર પર સમીક્ષા કરવાનું
     વિચારો — તમારો પ્રતિસાદ પ્રોજેક્ટને વધવા અને સુધારવામાં મદદ કરે છે.
-  title: Seelen UI માં આપનું સ્વાગત છે!
+  title: Podokonnik માં આપનું સ્વાગત છે!
 widget:
   add_workspace_override: વર્કસ્પેસ પર ઓવરરાઇડ કરો
   default_instance: ડિફૉલ્ટ ઇન્સ્ટન્સ

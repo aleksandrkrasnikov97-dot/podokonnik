@@ -231,7 +231,7 @@ reset_to_default: Tetapkan semula ke nilai lalai
 resources:
   affected_widgets: Widget Terjejas
   app_outdated: >-
-    Sumber ini memerlukan versi Seelen UI yang lebih baru untuk berfungsi dengan
+    Sumber ini memerlukan versi Podokonnik yang lebih baru untuk berfungsi dengan
     baik.
   coming_soon: Akan Datang
   corrupted_wallpaper: Gagal mengeluarkan lakaran kecil - format video rosak atau tidak disokong
@@ -244,7 +244,7 @@ resources:
   modified: Diubah suai
   open_folder: Buka Folder Sumber
   outdated: >-
-    Sumber ini direka untuk versi lama Seelen UI dan mungkin tidak berfungsi
+    Sumber ini direka untuk versi lama Podokonnik dan mungkin tidak berfungsi
     dengan baik.
   see_on_website: Lihat di laman web
   update_now: Kemas kini
@@ -282,7 +282,7 @@ shortcuts:
   enable: Dayakan sistem pintasan terbina dalam
   enable_tooltip: >-
     Lumpuhkan jika anda akan melaksanakan sistem pintasan anda sendiri
-    menggunakan pelanggan Seelen UI
+    menggunakan pelanggan Podokonnik
   labels:
     create_new_workspace: Buat ruang kerja baru
     create_new_workspace_row: Buat Baris Ruang Kerja Baharu

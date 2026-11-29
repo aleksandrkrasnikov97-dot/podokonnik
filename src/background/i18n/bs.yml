@@ -8,7 +8,7 @@ cancel: Otkazati
 done: Gotov
 elevated:
   description: >-
-    Seelen UI radi sa administratorskim privilegijama.
+    Podokonnik radi sa administratorskim privilegijama.
 
     Ovo ne dodaje niti poboljšava nijednu funkciju i može predstavljati
     sigurnosni rizik.
@@ -41,20 +41,20 @@ runtime:
     Ovo se može dogoditi ako su datoteke izmijenjene, oštećene ili instalacija
     nije dovršena.
 
-    Iz sigurnosnih razloga, Seelen UI ne može nastaviti.
+    Iz sigurnosnih razloga, Podokonnik ne može nastaviti.
 
     Ponovo ga instalirajte sa službene web stranice.
   files_integrity_title: Sigurnosno upozorenje - provjera integriteta datoteka nije uspjela
   not_found: WebView2 Runtime nije pronađeno
-  not_found_description: Seelen UI zahtijeva Webview2 Runtime. Molimo instalirajte ga.
+  not_found_description: Podokonnik zahtijeva Webview2 Runtime. Molimo instalirajte ga.
   outdated: WebView2 Runtime je zastarjelo
   outdated_description: >-
-    Seelen UI zahtijeva Webview2 Runtime %{min_version} ili noviju. Ažurirajte
+    Podokonnik zahtijeva Webview2 Runtime %{min_version} ili noviju. Ažurirajte
     ga.
 service:
-  not_running: Seelen UI usluga ne radi
+  not_running: Podokonnik usluga ne radi
   not_running_description: >-
-    Seelen UI Service (slu-service) je zavisnost/pomoćnik za pravilno
+    Podokonnik Service (slu-service) je zavisnost/pomoćnik za pravilno
     funkcioniranje aplikacije.
   not_running_ok: Pokreni servis
 shortcut:
@@ -77,7 +77,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     kontrolirati prozore drugih aplikacija (fokusiranje, zatvaranje,
     minimiziranje, pomicanje)
-  perm_modify_configuration: modificirati Seelen UI konfiguraciju
+  perm_modify_configuration: modificirati Podokonnik konfiguraciju
   perm_open_file: otvorite fajlove
   perm_run: pokrenuti programe
   request_description: |-

@@ -37,7 +37,7 @@ apps_configurations:
   export: Exportieren
   export_full: Einstellungen nach Anwendung exportieren
   extra_info: >-
-    Seelen UI Verwenden Sie nur einen Kenner pro App (zuerst übereinstimmend
+    Podokonnik Verwenden Sie nur einen Kenner pro App (zuerst übereinstimmend
     gefunden). Die Reihenfolge, in der spezifisch ist, ist wichtig. Die neueste
     hinzugefügte zusätzliche wird priorisiert, da die Tabelle standardmäßig von
     der neuesten nach alt sortiert wird.
@@ -180,7 +180,7 @@ general:
     plugged: Verstopft oder aufgeladen
   polling_interval: Systemabfrageintervall
   polling_interval_description: >-
-    Wie oft (in Sekunden) prüft Seelen UI Systemressourcen wie CPU, RAM,
+    Wie oft (in Sekunden) prüft Podokonnik Systemressourcen wie CPU, RAM,
     Netzwerk und Festplattenaktivität? Eine kleinere Zahl bedeutet häufigere
     Updates, aber eine etwas höhere Ressourcennutzung.
   saturday: Samstag
@@ -237,7 +237,7 @@ reset_to_default: Zurücksetzen auf den Standardwert
 resources:
   affected_widgets: Betroffene Widgets
   app_outdated: >-
-    Diese Ressource erfordert eine neuere Version von Seelen UI, um richtig zu
+    Diese Ressource erfordert eine neuere Version von Podokonnik, um richtig zu
     funktionieren.
   coming_soon: Demnächst erhältlich
   corrupted_wallpaper: >-
@@ -252,7 +252,7 @@ resources:
   modified: Geändert
   open_folder: Ressourcenordner öffnen
   outdated: >-
-    Diese Ressource wurde für eine ältere Version von Seelen UI entwickelt und
+    Diese Ressource wurde für eine ältere Version von Podokonnik entwickelt und
     funktioniert möglicherweise nicht richtig.
   see_on_website: Siehe auf der Website
   update_now: Aktualisieren
@@ -289,7 +289,7 @@ shortcuts:
     Schlüsselbindung neu zu, um sie aufzulösen.
   enable: Aktivieren Sie ein integriertes Verknüpfungssystem
   enable_tooltip: >-
-    Deaktivieren Sie, wenn Sie Ihr eigenes Verknüpfungssystem mit dem Seelen UI
+    Deaktivieren Sie, wenn Sie Ihr eigenes Verknüpfungssystem mit dem Podokonnik
     -Client implementieren
   labels:
     create_new_workspace: Erstellen Sie einen neuen Arbeitsbereich
@@ -452,7 +452,7 @@ weg:
 welcome:
   give_a_review: Geben Sie eine Bewertung ab
   message: >-
-    Seelen UI ist eine kostenlose Open-Source-Desktopumgebung für Windows. Hier
+    Podokonnik ist eine kostenlose Open-Source-Desktopumgebung für Windows. Hier
     haben Sie die volle Kontrolle über das Aussehen und Verhalten Ihres Desktops
     und können jedes Detail an Ihren Arbeitsablauf und Stil anpassen.
   ok: Fangen wir an!
@@ -460,7 +460,7 @@ welcome:
     Wenn Ihnen die Nutzung der Seelen-Benutzeroberfläche Spaß macht, denken Sie
     darüber nach, eine Bewertung im Store abzugeben – Ihr Feedback trägt dazu
     bei, dass das Projekt wächst und sich verbessert.
-  title: Willkommen bei Seelen UI!
+  title: Willkommen bei Podokonnik!
 widget:
   add_workspace_override: Überschreiben Sie einen Arbeitsbereich
   default_instance: Standardinstanz

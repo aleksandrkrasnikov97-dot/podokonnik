@@ -8,7 +8,7 @@ cancel: Cancelar
 done: Concluída
 elevated:
   description: >-
-    O Seelen UI está a ser executado com privilégios de administrador.
+    O Podokonnik está a ser executado com privilégios de administrador.
 
     Isto não acrescenta nem melhora nenhum recurso e pode representar um risco
     de segurança.
@@ -39,7 +39,7 @@ runtime:
     Isso pode acontecer se os arquivos forem modificados, corrompidos ou se a
     instalação estiver incompleta.
 
-    Por motivos de segurança, o Seelen UI não pode continuar.
+    Por motivos de segurança, o Podokonnik não pode continuar.
 
     Por favor, reinstale-o no site oficial.
   files_integrity_title: Alerta de segurança - Falha na verificação de integridade dos arquivos
@@ -52,7 +52,7 @@ runtime:
 service:
   not_running: Serviço de interface do usuário de Seelen não está sendo executado
   not_running_description: >-
-    O Serviço Seelen UI (SLU-Service) é uma dependência/auxiliar para o
+    O Serviço Podokonnik (SLU-Service) é uma dependência/auxiliar para o
     aplicativo funcionar corretamente.
   not_running_ok: Start Service
 shortcut:

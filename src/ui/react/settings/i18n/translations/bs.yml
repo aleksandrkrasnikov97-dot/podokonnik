@@ -37,7 +37,7 @@ apps_configurations:
   export: Izvoz
   export_full: Izvoz postavki po nanosu
   extra_info: >-
-    Seelen UI Koristite samo jedan identifikator po aplikaciji (prvo pronađeno),
+    Podokonnik Koristite samo jedan identifikator po aplikaciji (prvo pronađeno),
     tako da je narudžba u tome kako je specifično, najnoviji dodani bit će
     prioritet, jer je u priopćenju tablica po zadanim postavkama sortirana iz
     posljednjeg.
@@ -82,7 +82,7 @@ devtools:
   enable: Omogućite alate za programere
   enable_description: >-
     Otključava napredne alate za inspekciju i otklanjanje grešaka u
-    unutrašnjosti Seelen UI. Nije predviđeno za redovnu upotrebu.
+    unutrašnjosti Podokonnik. Nije predviđeno za redovnu upotrebu.
   icons: Keširane ikone
   install_folder: Instalacijska mapa
   load: Opteretiti
@@ -120,7 +120,7 @@ devtools:
     widget_id: ID vidžeta
 discord_banner:
   message: >-
-    Povežite se s drugim Seelen UI korisnicima, dobijte pomoć, dijelite teme i
+    Povežite se s drugim Podokonnik korisnicima, dobijte pomoć, dijelite teme i
     budite u toku s najnovijim vijestima.
   title: Pridružite se našoj zajednici
 extras:
@@ -173,7 +173,7 @@ general:
     plugged: Uključen ili punjenje
   polling_interval: Sistemski interval anketiranja
   polling_interval_description: >-
-    Koliko često (u sekundama) Seelen UI provjerava sistemske resurse kao što su
+    Koliko često (u sekundama) Podokonnik provjerava sistemske resurse kao što su
     CPU, RAM, mreža i aktivnost diska. Manji broj znači češće ažuriranje, ali
     nešto veću upotrebu resursa.
   saturday: Subota
@@ -259,7 +259,7 @@ security:
   perms:
     kill_processes: Prisilno zatvorite aplikacije
     manage_app_windows: Kontrolirajte prozore drugih aplikacija
-    modify_configuration: Izmijenite Seelen UI konfiguraciju
+    modify_configuration: Izmijenite Podokonnik konfiguraciju
     open_file: Otvorite fajlove
     run: Pokreni programe
 see_more: Pogledajte više
@@ -443,7 +443,7 @@ weg:
 welcome:
   give_a_review: Dajte recenziju
   message: >-
-    Seelen UI je besplatno desktop okruženje otvorenog koda za Windows. Ovdje
+    Podokonnik je besplatno desktop okruženje otvorenog koda za Windows. Ovdje
     imate potpunu kontrolu nad načinom na koji vaš desktop izgleda i kako se
     ponaša, što vam omogućava da prilagodite svaki detalj kako bi odgovarao
     vašem toku rada i stilu.
@@ -452,7 +452,7 @@ welcome:
     Ako uživate u korišćenju Seelen korisničkog sučelja, razmislite o tome da
     ostavite recenziju o trgovini - vaše povratne informacije pomažu da se
     projekt razvija i poboljšava.
-  title: Dobrodošli u Seelen UI!
+  title: Dobrodošli u Podokonnik!
 widget:
   add_workspace_override: Nadjačavanje na radnom prostoru
   default_instance: Zadana instanca

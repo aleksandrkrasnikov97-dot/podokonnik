@@ -41,7 +41,7 @@ runtime:
     עדכן אותו.
 service:
   not_running: שירות ממשק המשתמש של Seelen לא פועל
-  not_running_description: Seelen UI Service (slu-service) הוא תלות/עוזר כדי שהאפליקציה תפעל כראוי.
+  not_running_description: Podokonnik Service (slu-service) הוא תלות/עוזר כדי שהאפליקציה תפעל כראוי.
   not_running_ok: התחל שירות
 shortcut:
   conflicts:

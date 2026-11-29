@@ -37,7 +37,7 @@ apps_configurations:
   export: Uitvoer
   export_full: Uitvoerinstellings volgens aansoek
   extra_info: >-
-    Seelen UI gebruik slegs een identifiseerder per app (eerste wedstryd
+    Podokonnik gebruik slegs een identifiseerder per app (eerste wedstryd
     gevind), dus die volgorde in hoe dit gespesifiseer is, is belangrik, die
     nuutste bygevoeg sal geprioritiseer word, aangesien die tabel standaard van
     die nuutste na oud gesorteer is.
@@ -120,7 +120,7 @@ devtools:
     widget_id: Widget ID
 discord_banner:
   message: >-
-    Maak kontak met ander Seelen UI-gebruikers, kry hulp, deel temas en bly op
+    Maak kontak met ander Podokonnik-gebruikers, kry hulp, deel temas en bly op
     hoogte van die jongste nuus.
   title: Sluit aan by ons gemeenskap
 extras:
@@ -173,7 +173,7 @@ general:
     plugged: Ingeprop of laai
   polling_interval: Stelselpeilingsinterval
   polling_interval_description: >-
-    Hoe gereeld (in sekondes) Seelen UI stelselhulpbronne soos SVE, RAM, netwerk
+    Hoe gereeld (in sekondes) Podokonnik stelselhulpbronne soos SVE, RAM, netwerk
     en skyfaktiwiteit nagaan. 'n Kleiner getal beteken meer gereelde
     opdaterings, maar effens hoër hulpbrongebruik.
   saturday: Saterdag
@@ -230,7 +230,7 @@ reset_to_default: Stel weer in standaardwaarde
 resources:
   affected_widgets: Geaffekteerde widgets
   app_outdated: >-
-    Hierdie hulpbron vereis dat 'n nuwer weergawe van Seelen UI behoorlik moet
+    Hierdie hulpbron vereis dat 'n nuwer weergawe van Podokonnik behoorlik moet
     werk.
   coming_soon: Binnekort
   corrupted_wallpaper: Kon nie kleinkiekie onttrek nie - korrupte of ongesteunde videoformaat
@@ -243,7 +243,7 @@ resources:
   modified: Gewysig
   open_folder: Open Resource Folder
   outdated: >-
-    Hierdie hulpbron is ontwerp vir 'n ouer weergawe van Seelen UI en werk
+    Hierdie hulpbron is ontwerp vir 'n ouer weergawe van Podokonnik en werk
     moontlik nie behoorlik nie.
   see_on_website: Sien op webwerf
   update_now: Dateer op
@@ -252,7 +252,7 @@ resources:
 review_request:
   not_now: Nie nou nie
   sure: Sekerlik!
-  title: Geniet jy van Seelen UI?
+  title: Geniet jy van Podokonnik?
 save: Red
 save_and_restart: Stoor en herbegin
 search: Soek
@@ -261,7 +261,7 @@ security:
   perms:
     kill_processes: Forseer geslote aansoeke
     manage_app_windows: Beheer die vensters van ander toepassings
-    modify_configuration: Verander die Seelen UI-konfigurasie
+    modify_configuration: Verander die Podokonnik-konfigurasie
     open_file: Maak lêers oop
     run: Begin programme
 see_more: Sien meer
@@ -280,7 +280,7 @@ shortcuts:
     los.
   enable: Aktiveer ingeboude kortpadstelsel
   enable_tooltip: >-
-    Deaktiveer as u u eie kortpadstelsel met behulp van die Seelen UI -kliënt
+    Deaktiveer as u u eie kortpadstelsel met behulp van die Podokonnik -kliënt
     implementeer
   labels:
     create_new_workspace: Skep nuwe werkruimte
@@ -441,14 +441,14 @@ weg:
 welcome:
   give_a_review: Gee 'n resensie
   message: >-
-    Seelen UI is 'n gratis en oopbron lessenaaromgewing vir Windows. Hier het jy
+    Podokonnik is 'n gratis en oopbron lessenaaromgewing vir Windows. Hier het jy
     volle beheer oor hoe jou lessenaar lyk en optree, sodat jy elke detail kan
     aanpas om by jou werkvloei en styl te pas.
   ok: Kom ons begin!
   review: >-
-    As jy daarvan hou om Seelen UI te gebruik, oorweeg dit om 'n resensie in die
+    As jy daarvan hou om Podokonnik te gebruik, oorweeg dit om 'n resensie in die
     winkel te gee - jou terugvoer help die projek om te groei en te verbeter.
-  title: Welkom by Seelen UI!
+  title: Welkom by Podokonnik!
 widget:
   add_workspace_override: Ignoreer op 'n werkspasie
   default_instance: Verstek instansie

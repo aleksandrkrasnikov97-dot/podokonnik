@@ -37,7 +37,7 @@ apps_configurations:
   export: Exportar
   export_full: Exportar ajustes por aplicación
   extra_info: >-
-    Seelen UI utiliza sólo un identificador por aplicación (primera coincidencia
+    Podokonnik utiliza sólo un identificador por aplicación (primera coincidencia
     encontrada) por lo que el orden en que se especifican es importante, el
     último añadido tendrá prioridad, como nota la tabla se ordena por defecto de
     más reciente a más antiguo.
@@ -121,7 +121,7 @@ devtools:
     widget_id: ID del widget
 discord_banner:
   message: >-
-    Conéctese con otros usuarios de Seelen UI, obtenga ayuda, comparta temas y
+    Conéctese con otros usuarios de Podokonnik, obtenga ayuda, comparta temas y
     manténgase actualizado con las últimas noticias.
   title: Únase a nuestra comunidad
 extras:
@@ -180,7 +180,7 @@ general:
     plugged: Enchufado o carga
   polling_interval: Intervalo de sondeo del sistema
   polling_interval_description: >-
-    Con qué frecuencia (en segundos) Seelen UI verifica los recursos del sistema
+    Con qué frecuencia (en segundos) Podokonnik verifica los recursos del sistema
     como la CPU, la RAM, la red y la actividad del disco. Un número menor
     significa actualizaciones más frecuentes, pero un uso de recursos
     ligeramente mayor.
@@ -238,7 +238,7 @@ reset_to_default: Restablecer valor por defecto
 resources:
   affected_widgets: Widgets afectados
   app_outdated: >-
-    Este recurso requiere una versión más reciente de Seelen UI para funcionar
+    Este recurso requiere una versión más reciente de Podokonnik para funcionar
     correctamente.
   coming_soon: Muy pronto
   corrupted_wallpaper: 'No se pudo extraer la miniatura: formato de video dañado o no compatible'
@@ -251,7 +251,7 @@ resources:
   modified: Modificado
   open_folder: Abrir carpeta de recursos
   outdated: >-
-    Este recurso fue diseñado para una versión anterior de Seelen UI y podría no
+    Este recurso fue diseñado para una versión anterior de Podokonnik y podría no
     funcionar correctamente.
   see_on_website: Ver en el sitio web
   update_now: Actualizar
@@ -289,7 +289,7 @@ shortcuts:
   enable: Habilitar el sistema de accesos directos integrados
   enable_tooltip: >-
     Deshabilite si implementa su propio sistema de atajos utilizando el cliente
-    Seelen UI
+    Podokonnik
   labels:
     create_new_workspace: Crea un nuevo espacio de trabajo
     create_new_workspace_row: Crear nueva fila de espacio de trabajo
@@ -455,13 +455,13 @@ weg:
 welcome:
   give_a_review: Dar una reseña
   message: >-
-    Seelen UI es un entorno de escritorio gratuito y de código abierto para
+    Podokonnik es un entorno de escritorio gratuito y de código abierto para
     Windows. Aquí tienes control total sobre el aspecto y el comportamiento de
     tu escritorio, lo que te permite personalizar cada detalle para que coincida
     con tu flujo de trabajo y estilo.
   ok: ¡Empecemos!
   review: >-
-    Si le gusta usar Seelen UI, considere dejar una reseña en la tienda; sus
+    Si le gusta usar Podokonnik, considere dejar una reseña en la tienda; sus
     comentarios ayudan a que el proyecto crezca y mejore.
   title: ¡Bienvenido a la interfaz de usuario de Seelen!
 widget:

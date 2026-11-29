@@ -8,7 +8,7 @@ cancel: Ikkanċella
 done: Magħmul
 elevated:
   description: >-
-    Seelen UI qed taħdem bi privileġġi ta' amministratur.
+    Podokonnik qed taħdem bi privileġġi ta' amministratur.
 
     Dan ma jżid jew itejjeb l-ebda karatteristika, u jista' joħloq riskju
     għas-sigurtà.
@@ -40,20 +40,20 @@ runtime:
     Dan jista 'jiġri jekk il-fajls ġew modifikati, korrotta, jew
     l-installazzjoni ma tkunx kompluta.
 
-    Għal raġunijiet ta' sigurtà, Seelen UI ma tistax tkompli.
+    Għal raġunijiet ta' sigurtà, Podokonnik ma tistax tkompli.
 
     Jekk jogħġbok installa mill-ġdid mill-websajt uffiċjali.
   files_integrity_title: Twissija tas-Sigurtà - Iċċekkjar tal-Integrità tal-Fajls Fallit
   not_found: WebView2 Runtime ma nstabx
-  not_found_description: Seelen UI teħtieġ Webview2 Runtime. Jekk jogħġbok installah.
+  not_found_description: Podokonnik teħtieġ Webview2 Runtime. Jekk jogħġbok installah.
   outdated: WebView2 Runtime skadut
   outdated_description: >-
-    Seelen UI teħtieġ Webview2 Runtime %{min_version} jew ogħla. Jekk jogħġbok
+    Podokonnik teħtieġ Webview2 Runtime %{min_version} jew ogħla. Jekk jogħġbok
     aġġornaha.
 service:
-  not_running: Is-Servizz ta' Seelen UI mhux qed jaħdem
+  not_running: Is-Servizz ta' Podokonnik mhux qed jaħdem
   not_running_description: >-
-    Seelen UI Service (slu-service) huwa dipendenza/helper biex l-app taħdem
+    Podokonnik Service (slu-service) huwa dipendenza/helper biex l-app taħdem
     sew.
   not_running_ok: Ibda s-servizz
 shortcut:
@@ -78,7 +78,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     tikkontrolla t-twieqi ta 'applikazzjonijiet oħra (tiffoka, tagħlaq,
     timminimizza, timxi)
-  perm_modify_configuration: timmodifika l-konfigurazzjoni ta 'Seelen UI
+  perm_modify_configuration: timmodifika l-konfigurazzjoni ta 'Podokonnik
   perm_open_file: fajls miftuħa
   perm_run: imexxu programmi
   request_description: |-

@@ -20,5 +20,5 @@ run_as_admin: Yönetici olarak çalıştır
 uninstall: Kaldır
 unpin: Sabitlemeyi kaldır
 web_search: Web'de arama yapmak için Enter'a basın
-welcome_message: Seelen UI uygulama menüsüne hoş geldiniz.
+welcome_message: Podokonnik uygulama menüsüne hoş geldiniz.
 welcome_message2: Bu sekmede favori uygulamalarınızı sabitleyebilirsiniz.

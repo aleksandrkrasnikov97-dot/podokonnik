@@ -80,7 +80,7 @@ devtools:
   data_folder: Datu mape
   enable: Iespējot izstrādātāju rīkus
   enable_description: >-
-    Atbloķē uzlabotus rīkus Seelen UI iekšējo ierīču pārbaudei un atkļūdošanai.
+    Atbloķē uzlabotus rīkus Podokonnik iekšējo ierīču pārbaudei un atkļūdošanai.
     Nav paredzēts regulārai lietošanai.
   icons: Kešatmiņā saglabātās ikonas
   install_folder: Instalēšanas mape
@@ -119,7 +119,7 @@ devtools:
     widget_id: "Logrīka\_ID"
 discord_banner:
   message: >-
-    Sazinieties ar citiem Seelen UI lietotājiem, saņemiet palīdzību, kopīgojiet
+    Sazinieties ar citiem Podokonnik lietotājiem, saņemiet palīdzību, kopīgojiet
     motīvus un esiet informēts par jaunākajām ziņām.
   title: Pievienojieties mūsu kopienai
 extras:
@@ -174,7 +174,7 @@ general:
     plugged: Pievienots vai uzlādēts
   polling_interval: Sistēmas aptaujas intervāls
   polling_interval_description: >-
-    Cik bieži (sekundēs) Seelen UI pārbauda sistēmas resursus, piemēram, CPU,
+    Cik bieži (sekundēs) Podokonnik pārbauda sistēmas resursus, piemēram, CPU,
     RAM, tīkla un diska darbību. Mazāks skaitlis nozīmē biežākus atjauninājumus,
     bet nedaudz lielāku resursu izmantošanu.
   saturday: sestdiena
@@ -230,7 +230,7 @@ reset_configurations: Atiestatīt konfigurācijas
 reset_to_default: Atiestatīt noklusējuma vērtību
 resources:
   affected_widgets: Ietekmētie logrīki
-  app_outdated: Lai šis resurss darbotos pareizi, nepieciešama jaunāka Seelen UI versija.
+  app_outdated: Lai šis resurss darbotos pareizi, nepieciešama jaunāka Podokonnik versija.
   coming_soon: Drīzumā
   corrupted_wallpaper: "Neizdevās izvilkt sīktēlu\_— bojāts vai neatbalstīts video formāts"
   delete: Dzēst resursu
@@ -242,7 +242,7 @@ resources:
   modified: Pārveidots
   open_folder: Atvērt resursu mapi
   outdated: >-
-    Šis resurss ir izstrādāts vecākai Seelen UI versijai un var nedarboties
+    Šis resurss ir izstrādāts vecākai Podokonnik versijai un var nedarboties
     pareizi.
   see_on_website: Skatīt vietnē
   update_now: Atjaunināt
@@ -251,7 +251,7 @@ resources:
 review_request:
   not_now: Ne tagad
   sure: Protams!
-  title: Vai jums patīk Seelen UI?
+  title: Vai jums patīk Podokonnik?
 save: Ietaupīt
 save_and_restart: Saglabāt un restartēt
 search: Meklēt
@@ -260,7 +260,7 @@ security:
   perms:
     kill_processes: Piespiedu kārtā aizvērt lietojumprogrammas
     manage_app_windows: Kontrolējiet citu lietojumprogrammu logus
-    modify_configuration: Mainiet Seelen UI konfigurāciju
+    modify_configuration: Mainiet Podokonnik konfigurāciju
     open_file: Atveriet failus
     run: Palaist programmas
 see_more: Skatīt vairāk
@@ -279,7 +279,7 @@ shortcuts:
     saistīšanu, lai to atrisinātu.
   enable: Iespējot iebūvēto saīsņu sistēmu
   enable_tooltip: >-
-    Atspējot, ja jūs ieviesīsit savu saīsņu sistēmu, izmantojot Seelen UI
+    Atspējot, ja jūs ieviesīsit savu saīsņu sistēmu, izmantojot Podokonnik
     klientu
   labels:
     create_new_workspace: Izveidojiet jaunu darbvietu
@@ -442,12 +442,12 @@ weg:
 welcome:
   give_a_review: Sniedziet atsauksmi
   message: >-
-    Seelen UI ir bezmaksas atvērtā koda darbvirsmas vide operētājsistēmai
+    Podokonnik ir bezmaksas atvērtā koda darbvirsmas vide operētājsistēmai
     Windows. Šeit jums ir pilnīga kontrole pār jūsu darbvirsmas izskatu un
     darbību, ļaujot pielāgot katru detaļu, lai tā atbilstu jūsu darbplūsmai un
     stilam.
   ok: Sāksim!
-  review: "Ja jums patīk izmantot Seelen UI, apsveriet iespēju atstāt atsauksmi par veikalu\_— jūsu atsauksmes palīdz projektam augt un uzlaboties."
+  review: "Ja jums patīk izmantot Podokonnik, apsveriet iespēju atstāt atsauksmi par veikalu\_— jūsu atsauksmes palīdz projektam augt un uzlaboties."
   title: Laipni lūdzam Seelen lietotāja saskarnē!
 widget:
   add_workspace_override: Ignorēšana darbvietā

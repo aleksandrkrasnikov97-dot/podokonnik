@@ -171,7 +171,7 @@ general:
     plugged: Ühendatud või laadimine
   polling_interval: Süsteemi küsitlusintervall
   polling_interval_description: >-
-    Kui sageli (sekundites) Seelen UI kontrollib süsteemiressursse, nagu
+    Kui sageli (sekundites) Podokonnik kontrollib süsteemiressursse, nagu
     protsessor, RAM, võrk ja ketta aktiivsus. Väiksem arv tähendab sagedasemaid
     uuendusi, kuid veidi suuremat ressursikasutust.
   saturday: laupäeval
@@ -227,7 +227,7 @@ reset_configurations: Lähtestage konfiguratsioonid
 reset_to_default: Nullida vaikimisi väärtus
 resources:
   affected_widgets: Mõjutatud vidinad
-  app_outdated: Selle ressursi korralikuks kasutamiseks on vaja Seelen UI uuemat versiooni.
+  app_outdated: Selle ressursi korralikuks kasutamiseks on vaja Podokonnik uuemat versiooni.
   coming_soon: Varsti
   corrupted_wallpaper: >-
     Pisipildi ekstraktimine ebaõnnestus – videovorming on rikutud või seda ei
@@ -241,7 +241,7 @@ resources:
   modified: Muudetud
   open_folder: Avage ressursside kaust
   outdated: >-
-    See ressurss on loodud Seelen UI vanema versiooni jaoks ja see ei pruugi
+    See ressurss on loodud Podokonnik vanema versiooni jaoks ja see ei pruugi
     korralikult töötada.
   see_on_website: Vaata kodulehelt
   update_now: Värskenda
@@ -438,7 +438,7 @@ weg:
 welcome:
   give_a_review: Andke ülevaade
   message: >-
-    Seelen UI on tasuta ja avatud lähtekoodiga töölauakeskkond Windowsi jaoks.
+    Podokonnik on tasuta ja avatud lähtekoodiga töölauakeskkond Windowsi jaoks.
     Siin on teil täielik kontroll selle üle, kuidas teie töölaud välja näeb ja
     käitub, võimaldades teil kohandada iga detaili oma töövoo ja stiiliga
     sobivaks.

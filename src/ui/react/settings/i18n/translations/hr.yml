@@ -37,7 +37,7 @@ apps_configurations:
   export: Izvoz
   export_full: Postavke izvoza putem aplikacije
   extra_info: >-
-    Seelen UI koristi samo jedan identifikator po aplikaciji (prvo pronađeno
+    Podokonnik koristi samo jedan identifikator po aplikaciji (prvo pronađeno
     podudaranje) tako da je redoslijed u načinu na koji su specificirani važan,
     najnovije dodano će imati prioritet, imajte na umu da je tablica sortirana
     prema zadanim postavkama od najnovijeg prema starom.
@@ -120,7 +120,7 @@ devtools:
     widget_id: ID widgeta
 discord_banner:
   message: >-
-    Povežite se s drugim korisnicima Seelen UI, potražite pomoć, dijelite teme i
+    Povežite se s drugim korisnicima Podokonnik, potražite pomoć, dijelite teme i
     ostanite u tijeku s najnovijim vijestima.
   title: Pridružite se našoj zajednici
 extras:
@@ -175,7 +175,7 @@ general:
     plugged: Priključeno ili punjenje
   polling_interval: Interval prozivanja sustava
   polling_interval_description: >-
-    Koliko često (u sekundama) Seelen UI provjerava sistemske resurse kao što su
+    Koliko često (u sekundama) Podokonnik provjerava sistemske resurse kao što su
     CPU, RAM, mreža i aktivnost diska. Manji broj znači češća ažuriranja, ali
     malo veću upotrebu resursa.
   saturday: subota
@@ -284,7 +284,7 @@ shortcuts:
   enable: Omogući ugrađeni sustav prečaca
   enable_tooltip: >-
     Onemogući ako ćete implementirati vlastiti sustav prečaca pomoću klijenta
-    Seelen UI
+    Podokonnik
   labels:
     create_new_workspace: Stvorite novi radni prostor
     create_new_workspace_row: Stvorite novi redak radnog prostora
@@ -444,15 +444,15 @@ weg:
 welcome:
   give_a_review: Dajte recenziju
   message: >-
-    Seelen UI je besplatno desktop okruženje otvorenog koda za Windows. Ovdje
+    Podokonnik je besplatno desktop okruženje otvorenog koda za Windows. Ovdje
     imate potpunu kontrolu nad izgledom i ponašanjem vaše radne površine, što
     vam omogućuje da prilagodite svaki detalj kako bi odgovarao vašem tijeku
     rada i stilu.
   ok: Počnimo!
   review: >-
-    Ako volite koristiti Seelen UI, razmislite o tome da ostavite recenziju u
+    Ako volite koristiti Podokonnik, razmislite o tome da ostavite recenziju u
     trgovini - vaše povratne informacije pomažu razvoju i poboljšanju projekta.
-  title: Dobro došli u Seelen UI!
+  title: Dobro došli u Podokonnik!
 widget:
   add_workspace_override: Nadjačavanje na radnom prostoru
   default_instance: Zadana instanca

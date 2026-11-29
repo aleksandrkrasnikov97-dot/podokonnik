@@ -36,7 +36,7 @@ apps_configurations:
   export: ወደ ውጭ ይላኩ
   export_full: ቅንብሮችን በመላክ በትግበራ
   extra_info: >-
-    Seelen UI በአንድ መተግበሪያ አንድ መለያ ብቻ ነው የሚጠቀመው (የመጀመሪያው ግጥሚያ ተገኝቷል) ስለዚህ እንዴት
+    Podokonnik በአንድ መተግበሪያ አንድ መለያ ብቻ ነው የሚጠቀመው (የመጀመሪያው ግጥሚያ ተገኝቷል) ስለዚህ እንዴት
     እንደሚገለጹ ቅደም ተከተላቸው አስፈላጊ ነው፣ የቅርብ ጊዜዎቹ የተጨመሩት ቅድሚያ ይሰጣቸዋል፣ ምክንያቱም ሰንጠረዡ ከቅርቡ
     ወደ አሮጌው በነባሪ የተደረደረ ነው።
   identifier:
@@ -77,7 +77,7 @@ devtools:
   data_folder: የውሂብ አቃፊ
   enable: የገንቢ መሳሪያዎችን ያንቁ
   enable_description: >-
-    Seelen UI ውስጣዊ ነገሮችን ለመመርመር እና ለማረም የላቁ መሳሪያዎችን ይከፍታል። ለመደበኛ አገልግሎት የታሰበ
+    Podokonnik ውስጣዊ ነገሮችን ለመመርመር እና ለማረም የላቁ መሳሪያዎችን ይከፍታል። ለመደበኛ አገልግሎት የታሰበ
     አይደለም።
   icons: የተሸጎጡ አዶዎች
   install_folder: የመጫን አቃፊ
@@ -112,7 +112,7 @@ devtools:
     widget_id: መግብር መታወቂያ
 discord_banner:
   message: >-
-    ከሌሎች የSeelen UI ተጠቃሚዎች ጋር ይገናኙ፣ እገዛ ያግኙ፣ ገጽታዎችን ያጋሩ እና በቅርብ ዜናዎች እንደተዘመኑ
+    ከሌሎች የPodokonnik ተጠቃሚዎች ጋር ይገናኙ፣ እገዛ ያግኙ፣ ገጽታዎችን ያጋሩ እና በቅርብ ዜናዎች እንደተዘመኑ
     ይቆዩ።
   title: ማህበረሰባችንን ይቀላቀሉ
 extras:
@@ -164,7 +164,7 @@ general:
     plugged: ተሰኪ ወይም መሙላት
   polling_interval: የስርዓት ምርጫ ክፍተት
   polling_interval_description: >-
-    Seelen UI እንደ ሲፒዩ፣ RAM፣ አውታረ መረብ እና የዲስክ እንቅስቃሴ ያሉ የስርዓት ሀብቶችን ምን ያህል ጊዜ
+    Podokonnik እንደ ሲፒዩ፣ RAM፣ አውታረ መረብ እና የዲስክ እንቅስቃሴ ያሉ የስርዓት ሀብቶችን ምን ያህል ጊዜ
     (በሴኮንዶች ውስጥ) ይፈትሻል። አነስ ያለ ቁጥር ብዙ ተደጋጋሚ ዝመናዎች ማለት ነው፣ ነገር ግን ትንሽ ከፍ ያለ የሃብት
     አጠቃቀም ማለት ነው።
   saturday: ቅዳሜ
@@ -238,7 +238,7 @@ resources:
 review_request:
   not_now: አሁን አይደለም
   sure: በእርግጠኝነት!
-  title: በ Seelen UI እየተዝናኑ ነው?
+  title: በ Podokonnik እየተዝናኑ ነው?
 save: አስቀምጥ
 save_and_restart: አስቀምጥ & እንደገና ያስጀምሩ
 search: ፈልግ
@@ -247,7 +247,7 @@ security:
   perms:
     kill_processes: መተግበሪያዎችን መዝጋትን አስገድድ
     manage_app_windows: የሌሎች መተግበሪያዎችን መስኮቶች ይቆጣጠሩ
-    modify_configuration: የ Seelen UI ውቅረትን ያሻሽሉ።
+    modify_configuration: የ Podokonnik ውቅረትን ያሻሽሉ።
     open_file: ፋይሎችን ክፈት
     run: ፕሮግራሞችን አሂድ
 see_more: ተጨማሪ ይመልከቱ
@@ -422,14 +422,14 @@ weg:
 welcome:
   give_a_review: ግምገማ ስጥ
   message: >-
-    Seelen UI ለዊንዶውስ ነፃ እና ክፍት ምንጭ ዴስክቶፕ አካባቢ ነው። እዚህ ዴስክቶፕዎ እንዴት እንደሚመስል እና
+    Podokonnik ለዊንዶውስ ነፃ እና ክፍት ምንጭ ዴስክቶፕ አካባቢ ነው። እዚህ ዴስክቶፕዎ እንዴት እንደሚመስል እና
     ባህሪው ላይ ሙሉ ቁጥጥር አለዎት፣ ይህም እያንዳንዱን ዝርዝር ከስራ ሂደትዎ እና ዘይቤዎ ጋር ለማዛመድ እንዲያበጁ
     ያስችልዎታል።
   ok: እንጀምር!
   review: >-
-    Seelen UIን መጠቀም ከወደዱ፣ በመደብሩ ላይ ግምገማ ለመተው ያስቡበት — የእርስዎ አስተያየት ፕሮጀክቱ እንዲያድግ
+    Podokonnikን መጠቀም ከወደዱ፣ በመደብሩ ላይ ግምገማ ለመተው ያስቡበት — የእርስዎ አስተያየት ፕሮጀክቱ እንዲያድግ
     እና እንዲሻሻል ይረዳል።
-  title: ወደ Seelen UI እንኳን በደህና መጡ!
+  title: ወደ Podokonnik እንኳን በደህና መጡ!
 widget:
   add_workspace_override: የስራ ቦታን ይሽሩ
   default_instance: ነባሪ ምሳሌ

@@ -8,7 +8,7 @@ cancel: يلغي
 done: منتهي
 elevated:
   description: |-
-    تعمل واجهة Seelen UI بامتيازات المسؤول.
+    تعمل واجهة Podokonnik بامتيازات المسؤول.
     وهذا لا يضيف أو يحسن أي ميزات، وقد يشكل خطرًا أمنيًا.
     للحصول على أمان أفضل، يرجى إعادة تشغيله دون الحصول على أذونات المسؤول.
   title: التشغيل كمسؤول
@@ -31,7 +31,7 @@ runtime:
   files_integrity: |-
     لم نتمكن من التحقق من سلامة ملفات التطبيق.
     يمكن أن يحدث هذا في حالة تعديل الملفات أو تلفها أو عدم اكتمال التثبيت.
-    لأسباب أمنية، لا يمكن لـ Seelen UI الاستمرار.
+    لأسباب أمنية، لا يمكن لـ Podokonnik الاستمرار.
     يرجى إعادة تثبيته من الموقع الرسمي.
   files_integrity_title: تنبيه أمني - فشل التحقق من سلامة الملفات
   not_found: لم يتم العثور على وقت تشغيل WebView2
@@ -41,8 +41,8 @@ runtime:
     تتطلب واجهة مستخدم Seelen وقت تشغيل Webview2 %{min_version} أو أعلى. يرجى
     تحديثه.
 service:
-  not_running: خدمة Seelen UI لا تعمل
-  not_running_description: تعتبر خدمة Seelen UI (خدمة slu) بمثابة تبعية/مساعد للتطبيق للعمل بشكل صحيح.
+  not_running: خدمة Podokonnik لا تعمل
+  not_running_description: تعتبر خدمة Podokonnik (خدمة slu) بمثابة تبعية/مساعد للتطبيق للعمل بشكل صحيح.
   not_running_ok: ابدأ الخدمة
 shortcut:
   conflicts:
@@ -62,7 +62,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: فرض إغلاق التطبيقات
   perm_manage_app_windows: التحكم في نوافذ التطبيقات الأخرى (التركيز، الإغلاق، التصغير، النقل)
-  perm_modify_configuration: تعديل تكوين Seelen UI
+  perm_modify_configuration: تعديل تكوين Podokonnik
   perm_open_file: فتح الملفات
   perm_run: تشغيل البرامج
   request_description: |-

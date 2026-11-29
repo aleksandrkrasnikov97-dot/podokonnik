@@ -37,7 +37,7 @@ apps_configurations:
   export: Eksport
   export_full: Eksporter indstillinger efter program
   extra_info: >-
-    Seelen UI bruger kun én identifikator pr. app (første match fundet), så
+    Podokonnik bruger kun én identifikator pr. app (første match fundet), så
     rækkefølgen i, hvordan de specificeres, er vigtig, det senest tilføjede vil
     blive prioriteret, da bemærk, at tabellen er sorteret som standard fra
     seneste til gammel.
@@ -119,7 +119,7 @@ devtools:
     widget_id: Widget ID
 discord_banner:
   message: >-
-    Få forbindelse til andre Seelen UI-brugere, få hjælp, del temaer, og hold
+    Få forbindelse til andre Podokonnik-brugere, få hjælp, del temaer, og hold
     dig opdateret med de seneste nyheder.
   title: Tilmeld dig vores fællesskab
 extras:
@@ -172,7 +172,7 @@ general:
     plugged: Tilsluttet eller opladning
   polling_interval: System polling interval
   polling_interval_description: >-
-    Hvor ofte (i sekunder) Seelen UI kontrollerer systemressourcer som CPU, RAM,
+    Hvor ofte (i sekunder) Podokonnik kontrollerer systemressourcer som CPU, RAM,
     netværk og diskaktivitet. Et mindre antal betyder hyppigere opdateringer,
     men lidt højere ressourceforbrug.
   saturday: lørdag
@@ -228,7 +228,7 @@ reset_configurations: Nulstil konfigurationer
 reset_to_default: Nulstil til standardværdi
 resources:
   affected_widgets: Berørte widgets
-  app_outdated: Denne ressource kræver en nyere version af Seelen UI for at fungere korrekt.
+  app_outdated: Denne ressource kræver en nyere version af Podokonnik for at fungere korrekt.
   coming_soon: Kommer snart
   corrupted_wallpaper: >-
     Kunne ikke udtrække miniaturebilledet - beskadiget eller ikke-understøttet
@@ -242,7 +242,7 @@ resources:
   modified: Ændret
   open_folder: Åbn ressourcemappen
   outdated: >-
-    Denne ressource er designet til en ældre version af Seelen UI og fungerer
+    Denne ressource er designet til en ældre version af Podokonnik og fungerer
     muligvis ikke korrekt.
   see_on_website: Se på hjemmesiden
   update_now: Opdatering
@@ -251,7 +251,7 @@ resources:
 review_request:
   not_now: Ikke nu
   sure: Sikker!
-  title: Nyder du Seelen UI?
+  title: Nyder du Podokonnik?
 save: Gemme
 save_and_restart: Gem & genstart
 search: Søge
@@ -260,7 +260,7 @@ security:
   perms:
     kill_processes: Tving lukkede ansøgninger
     manage_app_windows: Styr vinduerne i andre programmer
-    modify_configuration: Rediger Seelen UI-konfigurationen
+    modify_configuration: Rediger Podokonnik-konfigurationen
     open_file: Åbn filer
     run: Kør programmer
 see_more: Se mere
@@ -279,7 +279,7 @@ shortcuts:
   enable: Aktivér det indbyggede genvejssystem
   enable_tooltip: >-
     Deaktiver, hvis du vil implementere dit eget genvejssystem ved hjælp af
-    Seelen UI Client
+    Podokonnik Client
   labels:
     create_new_workspace: Opret et nyt arbejdsområde
     create_new_workspace_row: Opret ny arbejdsområderække
@@ -439,14 +439,14 @@ weg:
 welcome:
   give_a_review: Giv en anmeldelse
   message: >-
-    Seelen UI er et gratis og open source-skrivebordsmiljø til Windows. Her har
+    Podokonnik er et gratis og open source-skrivebordsmiljø til Windows. Her har
     du fuld kontrol over, hvordan dit skrivebord ser ud og opfører sig, så du
     kan tilpasse hver eneste detalje, så den matcher din arbejdsgang og stil.
   ok: Lad os starte!
   review: >-
-    Hvis du kan lide at bruge Seelen UI, kan du overveje at skrive en anmeldelse
+    Hvis du kan lide at bruge Podokonnik, kan du overveje at skrive en anmeldelse
     i butikken – din feedback hjælper projektet med at vokse og forbedre.
-  title: Velkommen til Seelen UI!
+  title: Velkommen til Podokonnik!
 widget:
   add_workspace_override: Tilsidesæt på et arbejdsområde
   default_instance: Standardinstans

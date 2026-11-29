@@ -8,7 +8,7 @@ cancel: Hlikihla
 done: Usulile
 elevated:
   description: >-
-    I-Seelen UI isebenza ngamalungelo omlawuli.
+    I-Podokonnik isebenza ngamalungelo omlawuli.
 
     Lokhu akungezi noma akuthuthukisi noma yiziphi izici, futhi kungase kudale
     ingcuphe yezokuphepha.
@@ -42,20 +42,20 @@ runtime:
     Lokhu kungenzeka uma amafayela aye ashintshwa, wonakala, noma ukufakwa
     kungaphelele.
 
-    Ngenxa yezizathu zokuphepha, i-Seelen UI ayikwazi ukuqhubeka.
+    Ngenxa yezizathu zokuphepha, i-Podokonnik ayikwazi ukuqhubeka.
 
     Sicela uyifake kabusha kusuka kuwebhusayithi esemthethweni.
   files_integrity_title: Isexwayiso Sokuphepha - Ukuhlola Ubuqotho Kwamafayela Kwehlulekile
   not_found: Isikhathi sokusebenza se-WebView2 asitholakali
-  not_found_description: I-Seelen UI idinga isikhathi sokusebenza se-Webview2. Sicela uyifake.
+  not_found_description: I-Podokonnik idinga isikhathi sokusebenza se-Webview2. Sicela uyifake.
   outdated: I-WebView2 Runtime isiphelelwe yisikhathi
   outdated_description: >-
-    I-Seelen UI idinga isikhathi sokusebenza se-Webview2 %{min_version} noma
+    I-Podokonnik idinga isikhathi sokusebenza se-Webview2 %{min_version} noma
     ngaphezulu. Sicela uyibuyekeze.
 service:
-  not_running: Isevisi ye-Seelen UI ayisebenzi
+  not_running: Isevisi ye-Podokonnik ayisebenzi
   not_running_description: >-
-    Isevisi ye-Seelen UI (slu-service) incike/umsizi ukuze uhlelo lokusebenza
+    Isevisi ye-Podokonnik (slu-service) incike/umsizi ukuze uhlelo lokusebenza
     lusebenze kahle.
   not_running_ok: Qala isevisi
 shortcut:
@@ -78,7 +78,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     lawula amawindi ezinye izinhlelo zokusebenza (gxila, vala, nciphisa,
     hambisa)
-  perm_modify_configuration: lungisa ukucushwa kwe-Seelen UI
+  perm_modify_configuration: lungisa ukucushwa kwe-Podokonnik
   perm_open_file: vula amafayela
   perm_run: sebenzisa izinhlelo
   request_description: |-

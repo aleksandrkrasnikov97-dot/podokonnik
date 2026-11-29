@@ -37,7 +37,7 @@ apps_configurations:
   export: Dışa Aktar
   export_full: Ayarları uygulamaya göre dışa aktar
   extra_info: >-
-    Seelen UI, uygulama başına yalnızca bir tanımlayıcı kullanır (ilk eşleşme
+    Podokonnik, uygulama başına yalnızca bir tanımlayıcı kullanır (ilk eşleşme
     bulundu), bu nedenle nasıl belirlendiği sırası önemlidir. Tablonun
     varsayılan olarak en yeniden eskiye doğru sıralandığını unutmayın, en son
     eklenenlere öncelik verilecektir.
@@ -80,7 +80,7 @@ devtools:
   data_folder: Veri Klasörü
   enable: Geliştirici Araçlarını Etkinleştir
   enable_description: >-
-    Seelen UI dahili bileşenlerini incelemek ve hata ayıklamak için gelişmiş
+    Podokonnik dahili bileşenlerini incelemek ve hata ayıklamak için gelişmiş
     araçların kilidini açar. Düzenli kullanım için tasarlanmamıştır.
   icons: Önbelleğe Alınmış Simgeler
   install_folder: Kurulum Klasörü
@@ -119,7 +119,7 @@ devtools:
     widget_id: Widget kimliği
 discord_banner:
   message: >-
-    Diğer Seelen UI kullanıcılarıyla bağlantı kurun, yardım alın, temaları
+    Diğer Podokonnik kullanıcılarıyla bağlantı kurun, yardım alın, temaları
     paylaşın ve en son haberlerle güncel kalın.
   title: Topluluğumuza katılın
 extras:
@@ -173,7 +173,7 @@ general:
     plugged: Tıkalı veya şarj
   polling_interval: Sistem yoklama aralığı
   polling_interval_description: >-
-    Seelen UI'nin CPU, RAM, ağ ve disk etkinliği gibi sistem kaynaklarını ne
+    Podokonnik'nin CPU, RAM, ağ ve disk etkinliği gibi sistem kaynaklarını ne
     sıklıkta (saniye cinsinden) kontrol ettiği. Daha küçük bir sayı, daha sık
     güncelleme ancak biraz daha yüksek kaynak kullanımı anlamına gelir.
   saturday: Cumartesi
@@ -230,7 +230,7 @@ reset_to_default: Varsayılan değere sıfırla
 resources:
   affected_widgets: Etkilenen Widget'lar
   app_outdated: >-
-    Bu kaynağın düzgün çalışması için Seelen UI'nin daha yeni bir sürümü
+    Bu kaynağın düzgün çalışması için Podokonnik'nin daha yeni bir sürümü
     gerekir.
   coming_soon: Yakında gelecek
   corrupted_wallpaper: Küçük resim çıkarılamadı - bozuk veya desteklenmeyen video biçimi
@@ -243,7 +243,7 @@ resources:
   modified: Değiştirildi
   open_folder: Kaynak klasörünü aç
   outdated: >-
-    Bu kaynak Seelen UI'nin eski bir sürümü için tasarlanmıştır ve düzgün
+    Bu kaynak Podokonnik'nin eski bir sürümü için tasarlanmıştır ve düzgün
     çalışmayabilir.
   see_on_website: Web sitesinde gör
   update_now: Güncelleme
@@ -280,7 +280,7 @@ shortcuts:
     atayın.
   enable: Dahili kısayol sistemini etkinleştirin
   enable_tooltip: >-
-    Seelen UI istemcisini kullanarak kendi kısayol sisteminizi uygulayacaksanız
+    Podokonnik istemcisini kullanarak kendi kısayol sisteminizi uygulayacaksanız
     devre dışı bırakın
   labels:
     create_new_workspace: Yeni çalışma alanı oluşturun
@@ -443,7 +443,7 @@ weg:
 welcome:
   give_a_review: Yorum Yapın
   message: >-
-    Seelen UI, Windows için ücretsiz ve açık kaynaklı bir masaüstü ortamıdır.
+    Podokonnik, Windows için ücretsiz ve açık kaynaklı bir masaüstü ortamıdır.
     Burada masaüstünüzün nasıl görüneceği ve nasıl davranacağı üzerinde tam
     kontrole sahip olursunuz; böylece her ayrıntıyı iş akışınıza ve stilinize
     uyacak şekilde özelleştirebilirsiniz.

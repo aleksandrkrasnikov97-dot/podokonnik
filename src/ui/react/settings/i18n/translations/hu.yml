@@ -37,7 +37,7 @@ apps_configurations:
   export: Export
   export_full: Beállítások exportálása alkalmazásonként
   extra_info: >-
-    A Seelen UI alkalmazásonként csak egy azonosítót használ (az első egyezés
+    A Podokonnik alkalmazásonként csak egy azonosítót használ (az első egyezés
     található), ezért fontos a sorrend, a legutolsó hozzáadott lesz prioritás,
     mivel a táblázat alapértelmezés szerint a legújabbtól a régiig van rendezve.
   identifier:
@@ -80,7 +80,7 @@ devtools:
   data_folder: Adatmappa
   enable: Engedélyezze a fejlesztői eszközöket
   enable_description: >-
-    Feloldja a fejlett eszközöket a Seelen UI belső részeinek vizsgálatához és
+    Feloldja a fejlett eszközöket a Podokonnik belső részeinek vizsgálatához és
     hibakereséséhez. Nem rendszeres használatra készült.
   icons: Gyorsítótárazott ikonok
   install_folder: Telepítési mappa
@@ -120,7 +120,7 @@ devtools:
     widget_id: Widget azonosító
 discord_banner:
   message: >-
-    Lépjen kapcsolatba más Seelen UI-felhasználókkal, kérjen segítséget, osszon
+    Lépjen kapcsolatba más Podokonnik-felhasználókkal, kérjen segítséget, osszon
     meg témákat, és maradjon naprakész a legfrissebb hírekről.
   title: Csatlakozz közösségünkhöz
 extras:
@@ -178,7 +178,7 @@ general:
     plugged: Bedugva vagy töltés
   polling_interval: Rendszerlekérdezési intervallum
   polling_interval_description: >-
-    Milyen gyakran (másodpercben) ellenőrzi a Seelen UI a rendszererőforrásokat,
+    Milyen gyakran (másodpercben) ellenőrzi a Podokonnik a rendszererőforrásokat,
     például a CPU-t, a RAM-ot, a hálózatot és a lemeztevékenységet. A kisebb
     szám gyakoribb frissítéseket jelent, de valamivel nagyobb
     erőforrás-felhasználást.
@@ -235,7 +235,7 @@ reset_configurations: Állítsa vissza a konfigurációkat
 reset_to_default: Alapértelmezett értékre visszaállítása
 resources:
   affected_widgets: Érintett widgetek
-  app_outdated: Ez az erőforrás a Seelen UI újabb verzióját igényli a megfelelő működéshez.
+  app_outdated: Ez az erőforrás a Podokonnik újabb verzióját igényli a megfelelő működéshez.
   coming_soon: Hamarosan
   corrupted_wallpaper: Nem sikerült a miniatűr kibontása – sérült vagy nem támogatott videóformátum
   delete: Az erőforrás törlése
@@ -247,7 +247,7 @@ resources:
   modified: Módosított
   open_folder: Nyissa meg az erőforrás mappát
   outdated: >-
-    Ez az erőforrás a Seelen UI régebbi verziójához készült, és előfordulhat,
+    Ez az erőforrás a Podokonnik régebbi verziójához készült, és előfordulhat,
     hogy nem működik megfelelően.
   see_on_website: Lásd a weboldalon
   update_now: Frissítés
@@ -265,7 +265,7 @@ security:
   perms:
     kill_processes: Alkalmazások kényszerített bezárása
     manage_app_windows: Más alkalmazások ablakainak vezérlése
-    modify_configuration: Módosítsa a Seelen UI konfigurációját
+    modify_configuration: Módosítsa a Podokonnik konfigurációját
     open_file: Nyissa meg a fájlokat
     run: Futtasson programokat
 see_more: Lásd még
@@ -284,7 +284,7 @@ shortcuts:
     kulcs-összerendelést a megoldáshoz.
   enable: Engedélyezze a beépített parancsikonok rendszerét
   enable_tooltip: >-
-    Tiltsa le, ha a Seelen UI kliens segítségével megvalósítja saját
+    Tiltsa le, ha a Podokonnik kliens segítségével megvalósítja saját
     parancsikonjait
   labels:
     create_new_workspace: Hozzon létre új munkaterületet
@@ -447,15 +447,15 @@ weg:
 welcome:
   give_a_review: Adj véleményt
   message: >-
-    A Seelen UI egy ingyenes és nyílt forráskódú asztali környezet Windowshoz.
+    A Podokonnik egy ingyenes és nyílt forráskódú asztali környezet Windowshoz.
     Itt teljes mértékben irányíthatja az asztali számítógép megjelenését és
     viselkedését, így minden részletet személyre szabhat a munkafolyamatának és
     stílusának megfelelően.
   ok: Kezdjük!
   review: >-
-    Ha szívesen használja a Seelen UI-t, fontolja meg, hogy véleményt írjon az
+    Ha szívesen használja a Podokonnik-t, fontolja meg, hogy véleményt írjon az
     áruházban – visszajelzése segíti a projekt növekedését és fejlődését.
-  title: Üdvözöljük a Seelen UI-n!
+  title: Üdvözöljük a Podokonnik-n!
 widget:
   add_workspace_override: Felülbírálás munkaterületen
   default_instance: Alapértelmezett példány

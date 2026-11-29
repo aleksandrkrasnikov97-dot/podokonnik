@@ -40,7 +40,7 @@ runtime:
     Tämä voi tapahtua, jos tiedostoja on muokattu, vioittunut tai asennus on
     epätäydellinen.
 
-    Turvallisuussyistä Seelen UI ei voi jatkaa.
+    Turvallisuussyistä Podokonnik ei voi jatkaa.
 
     Asenna se uudelleen viralliselta verkkosivustolta.
   files_integrity_title: Suojaushälytys – Tiedostojen eheyden tarkistus epäonnistui
@@ -51,9 +51,9 @@ runtime:
     Seelen-käyttöliittymä vaatii Webview2 Runtime %{min_version} tai uudemman.
     Päivitä se.
 service:
-  not_running: Seelen UI -palvelu ei ole käynnissä
+  not_running: Podokonnik -palvelu ei ole käynnissä
   not_running_description: >-
-    Seelen UI Service (slu-service) on riippuvuus/apuohjelma, jonka avulla
+    Podokonnik Service (slu-service) on riippuvuus/apuohjelma, jonka avulla
     sovellus toimii oikein.
   not_running_ok: Aloita palvelu
 shortcut:
@@ -76,7 +76,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: pakottaa sulkemaan sovellukset
   perm_manage_app_windows: hallita muiden sovellusten ikkunoita (tarkenna, sulje, pienennä, siirrä)
-  perm_modify_configuration: muokata Seelen UI -kokoonpanoa
+  perm_modify_configuration: muokata Podokonnik -kokoonpanoa
   perm_open_file: avaa tiedostoja
   perm_run: ajaa ohjelmia
   request_description: |-

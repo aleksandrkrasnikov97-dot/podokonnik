@@ -37,7 +37,7 @@ apps_configurations:
   export: Export
   export_full: Exportul setărilor în funcție de aplicație
   extra_info: >-
-    Seelen UI folosește un singur identificator pe aplicație (prima potrivire
+    Podokonnik folosește un singur identificator pe aplicație (prima potrivire
     găsită), astfel încât ordinea în modul în care este specificată este
     importantă, cea mai recentă adăugată va fi prioritară, deoarece notă tabelul
     este sortat în mod implicit de la cel mai recent la vechi.
@@ -121,7 +121,7 @@ devtools:
     widget_id: ID widget
 discord_banner:
   message: >-
-    Conectați-vă cu alți utilizatori Seelen UI, obțineți ajutor, partajați teme
+    Conectați-vă cu alți utilizatori Podokonnik, obțineți ajutor, partajați teme
     și fiți la curent cu cele mai recente știri.
   title: Alăturați-vă comunității noastre
 extras:
@@ -178,7 +178,7 @@ general:
     plugged: Conectat sau încărcat
   polling_interval: Interval de interogare a sistemului
   polling_interval_description: >-
-    Cât de des (în secunde) Seelen UI verifică resursele sistemului, cum ar fi
+    Cât de des (în secunde) Podokonnik verifică resursele sistemului, cum ar fi
     CPU, RAM, rețea și activitatea discului. Un număr mai mic înseamnă
     actualizări mai frecvente, dar o utilizare ușor mai mare a resurselor.
   saturday: sâmbătă
@@ -235,7 +235,7 @@ reset_to_default: Resetare la valoarea implicită
 resources:
   affected_widgets: Widgeturi afectate
   app_outdated: >-
-    Această resursă necesită o versiune mai recentă a Seelen UI pentru a
+    Această resursă necesită o versiune mai recentă a Podokonnik pentru a
     funcționa corect.
   coming_soon: În curând
   corrupted_wallpaper: Nu s-a extras miniatura - format video corupt sau neacceptat
@@ -248,7 +248,7 @@ resources:
   modified: Modificat
   open_folder: Deschideți folderul de resurse
   outdated: >-
-    Această resursă a fost proiectată pentru o versiune mai veche a Seelen UI și
+    Această resursă a fost proiectată pentru o versiune mai veche a Podokonnik și
     este posibil să nu funcționeze corect.
   see_on_website: Vezi pe site
   update_now: Actualizare
@@ -257,7 +257,7 @@ resources:
 review_request:
   not_now: Nu acum
   sure: Sigur!
-  title: Vă bucurați de Seelen UI?
+  title: Vă bucurați de Podokonnik?
 save: Salvați
 save_and_restart: Salvați și reporniți
 search: Căutare
@@ -266,7 +266,7 @@ security:
   perms:
     kill_processes: Forțați închiderea aplicațiilor
     manage_app_windows: Controlați ferestrele altor aplicații
-    modify_configuration: Modificați configurația Seelen UI
+    modify_configuration: Modificați configurația Podokonnik
     open_file: Deschideți fișierele
     run: Rulați programe
 see_more: A se vedea mai mult
@@ -446,16 +446,16 @@ weg:
 welcome:
   give_a_review: Dă o recenzie
   message: >-
-    Seelen UI este un mediu desktop gratuit și open source pentru Windows. Aici
+    Podokonnik este un mediu desktop gratuit și open source pentru Windows. Aici
     aveți control deplin asupra modului în care arată și se comportă desktopul,
     permițându-vă să personalizați fiecare detaliu pentru a se potrivi cu fluxul
     și stilul dvs. de lucru.
   ok: Să începem!
   review: >-
-    Dacă vă place să utilizați Seelen UI, luați în considerare să lăsați o
+    Dacă vă place să utilizați Podokonnik, luați în considerare să lăsați o
     recenzie în magazin - feedbackul dvs. ajută proiectul să crească și să se
     îmbunătățească.
-  title: Bun venit la Seelen UI!
+  title: Bun venit la Podokonnik!
 widget:
   add_workspace_override: Ignorați pe un spațiu de lucru
   default_instance: Instanță implicită

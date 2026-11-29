@@ -449,15 +449,15 @@ weg:
 welcome:
   give_a_review: Fes una ressenya
   message: >-
-    Seelen UI és un entorn d'escriptori gratuït i de codi obert per a Windows.
+    Podokonnik és un entorn d'escriptori gratuït i de codi obert per a Windows.
     Aquí teniu un control total sobre com es veu i es comporta el vostre
     escriptori, cosa que us permet personalitzar tots els detalls perquè
     coincideixin amb el vostre flux de treball i estil.
   ok: Comencem!
   review: >-
-    Si us agrada utilitzar Seelen UI, penseu a deixar una ressenya a la botiga:
+    Si us agrada utilitzar Podokonnik, penseu a deixar una ressenya a la botiga:
     els vostres comentaris ajuden el projecte a créixer i millorar.
-  title: Benvingut a Seelen UI!
+  title: Benvingut a Podokonnik!
 widget:
   add_workspace_override: Anul·lació en un espai de treball
   default_instance: Instància per defecte

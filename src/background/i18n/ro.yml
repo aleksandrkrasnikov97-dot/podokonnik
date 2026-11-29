@@ -8,7 +8,7 @@ cancel: Anula
 done: Făcut
 elevated:
   description: >-
-    Seelen UI rulează cu privilegii de administrator.
+    Podokonnik rulează cu privilegii de administrator.
 
     Acest lucru nu adaugă sau îmbunătățește nicio caracteristică și poate
     prezenta un risc de securitate.
@@ -41,20 +41,20 @@ runtime:
     Acest lucru se poate întâmpla dacă fișierele au fost modificate, corupte sau
     instalarea este incompletă.
 
-    Din motive de securitate, Seelen UI nu poate continua.
+    Din motive de securitate, Podokonnik nu poate continua.
 
     Vă rugăm să-l reinstalați de pe site-ul oficial.
   files_integrity_title: Alertă de securitate - Verificarea integrității fișierelor a eșuat
   not_found: WebView2 Runtime nu a fost găsit
-  not_found_description: Seelen UI necesită Webview2 Runtime. Vă rugăm să o instalați.
+  not_found_description: Podokonnik necesită Webview2 Runtime. Vă rugăm să o instalați.
   outdated: WebView2 Runtime depășit
   outdated_description: >-
-    Seelen UI necesită Webview2 Runtime %{min_version} sau mai mare. Vă rugăm să
+    Podokonnik necesită Webview2 Runtime %{min_version} sau mai mare. Vă rugăm să
     o actualizați.
 service:
-  not_running: Serviciul Seelen UI nu rulează
+  not_running: Serviciul Podokonnik nu rulează
   not_running_description: >-
-    Seelen UI Service (serviciul slu) este o dependență/ajutor pentru ca
+    Podokonnik Service (serviciul slu) este o dependență/ajutor pentru ca
     aplicația să funcționeze corect.
   not_running_ok: Începeți serviciul
 shortcut:
@@ -79,7 +79,7 @@ widget_permissions:
   perm_manage_app_windows: >-
     controlați ferestrele altor aplicații (focalizare, închidere, minimizare,
     mutare)
-  perm_modify_configuration: modificați configurația Seelen UI
+  perm_modify_configuration: modificați configurația Podokonnik
   perm_open_file: deschide fișiere
   perm_run: rulați programe
   request_description: |-

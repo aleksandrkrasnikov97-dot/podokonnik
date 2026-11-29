@@ -37,7 +37,7 @@ apps_configurations:
   export: Dhoofin
   export_full: Dejinta Dhoofinta Codsiga
   extra_info: >-
-    Seelen UI waxay isticmaashaa hal aqoonsi oo app kasta ah (ciyaartii ugu
+    Podokonnik waxay isticmaashaa hal aqoonsi oo app kasta ah (ciyaartii ugu
     horaysay ee la helay) markaa siday u kala horreeyaan sida loo cayimay ayaa
     muhiim ah, waxa ugu dambeeya ee lagu daray ayaa la kala hormarin doonaa,
     sida la ogsoon yahay in miiska si caadi ah loo soocay kii u dambeeyay ilaa
@@ -83,7 +83,7 @@ devtools:
   enable: U oggolow qalabka horumarinta
   enable_description: >-
     Waxay furaysaa aaladaha horumarsan ee lagu baadho laguna saxayo gudaha
-    Seelen UI. Looguma talagalin isticmaalka joogtada ah.
+    Podokonnik. Looguma talagalin isticmaalka joogtada ah.
   icons: Astaamaha kaydsan
   install_folder: Xeerka rakibaadda
   load: Xammuul
@@ -121,7 +121,7 @@ devtools:
     widget_id: Aqoonsiga widget
 discord_banner:
   message: >-
-    Ku xidh isticmaalayaasha kale ee Seelen UI, hel caawimo, wadaag mawduucyada,
+    Ku xidh isticmaalayaasha kale ee Podokonnik, hel caawimo, wadaag mawduucyada,
     oo la soco wararkii ugu dambeeyay
   title: Ku Soo Biir Bulshadeena
 extras:
@@ -177,7 +177,7 @@ general:
     plugged: Xirxiran ama ku dallac
   polling_interval: Inta u dhaxaysa nidaamka cod bixinta
   polling_interval_description: >-
-    Intee jeer (ilbiriqsi gudahood) Seelen UI waxay hubisaa ilaha nidaamka sida
+    Intee jeer (ilbiriqsi gudahood) Podokonnik waxay hubisaa ilaha nidaamka sida
     CPU, RAM, network, iyo dhaqdhaqaaqa diskka. Nambar ka yar macnaheedu waa
     cusbooneysiin badan oo soo noqnoqda, laakiin isticmaalka kheyraadka wax yar
     ka sarreeya.
@@ -260,7 +260,7 @@ resources:
 review_request:
   not_now: Hadda maaha
   sure: Hubaal!
-  title: Ku raaxaysiga Seelen UI?
+  title: Ku raaxaysiga Podokonnik?
 save: Badbaadin
 save_and_restart: Badbaadin & Dib u bilow
 search: Raadi
@@ -269,7 +269,7 @@ security:
   perms:
     kill_processes: Ku qasbo xirida codsiyada
     manage_app_windows: Xakamee daaqadaha codsiyada kale
-    modify_configuration: Wax ka beddel qaabeynta Seelen UI
+    modify_configuration: Wax ka beddel qaabeynta Podokonnik
     open_file: Fur faylasha
     run: Ku socodsii barnaamijyada
 see_more: Arag in dheeraad ah
@@ -449,16 +449,16 @@ weg:
 welcome:
   give_a_review: Dib u eegis sii
   message: >-
-    Seelen UI waa goob desktop il bilaash ah oo furan oo loogu talagalay
+    Podokonnik waa goob desktop il bilaash ah oo furan oo loogu talagalay
     Windows. Halkan waxa aad si buuxda gacanta ugu haysaa sida uu desktop-kaagu
     u eg yahay una dhaqmo, taas oo kuu ogolaanaysa in aad habayso tafaasiil
     kasta si uu u waafajiyo socodka shaqadaada iyo qaabkaaga.
   ok: Aan bilowno!
   review: >-
-    Haddii aad ku raaxaysato isticmaalka Seelen UI, tixgeli inaad dib u eegis
+    Haddii aad ku raaxaysato isticmaalka Podokonnik, tixgeli inaad dib u eegis
     kaga tagto dukaanka - jawaab celintaadu waxay caawisaa mashruuca inuu koro
     oo horumaro.
-  title: Ku soo dhawoow Seelen UI!
+  title: Ku soo dhawoow Podokonnik!
 widget:
   add_workspace_override: Ka gudub goobta shaqada
   default_instance: Tusaale ahaan

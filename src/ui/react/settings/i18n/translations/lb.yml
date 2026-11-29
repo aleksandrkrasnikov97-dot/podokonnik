@@ -81,7 +81,7 @@ devtools:
   data_folder: Etabond Dossier
   enable: Aktivéiert Entwéckler Tools
   enable_description: >-
-    Spär fortgeschratt Tools fir Inspektioun an Debugging Seelen UI Interns. Net
+    Spär fortgeschratt Tools fir Inspektioun an Debugging Podokonnik Interns. Net
     fir regelméisseg Gebrauch geduecht.
   icons: Cache Ikonen
   install_folder: Installatioun Dossier
@@ -120,7 +120,7 @@ devtools:
     widget_id: Widget ID
 discord_banner:
   message: >-
-    Connectéiert mat anere Seelen UI Benotzer, kritt Hëllef, deelt Themen a
+    Connectéiert mat anere Podokonnik Benotzer, kritt Hëllef, deelt Themen a
     bleift um neisten Neiegkeeten.
   title: Maacht mat bei eiser Gemeinschaft
 extras:
@@ -174,7 +174,7 @@ general:
     plugged: Ugeschloss oder opluede
   polling_interval: System Ëmfro Intervall
   polling_interval_description: >-
-    Wéi dacks (a Sekonnen) Seelen UI iwwerpréift Systemressourcen wéi CPU, RAM,
+    Wéi dacks (a Sekonnen) Podokonnik iwwerpréift Systemressourcen wéi CPU, RAM,
     Netzwierk an Diskaktivitéit. Eng méi kleng Zuel bedeit méi heefeg Updates,
     awer e bësse méi héich Ressourceverbrauch.
   saturday: Samschdeg
@@ -251,7 +251,7 @@ resources:
 review_request:
   not_now: Net elo
   sure: Sécher!
-  title: Genéisst Seelen UI?
+  title: Genéisst Podokonnik?
 save: Spuerwäit
 save_and_restart: Spuert & nei starten
 search: Sichen
@@ -260,7 +260,7 @@ security:
   perms:
     kill_processes: Force zoumaachen Uwendungen
     manage_app_windows: Kontrolléiert d'Fënstere vun aneren Uwendungen
-    modify_configuration: Änneren d'Seelen UI Konfiguratioun
+    modify_configuration: Änneren d'Podokonnik Konfiguratioun
     open_file: Dateien opmaachen
     run: Programmer lafen
 see_more: Méi gesinn
@@ -442,15 +442,15 @@ weg:
 welcome:
   give_a_review: Gëff eng Iwwerpréiwung
   message: >-
-    Seelen UI ass e gratis an Open Source Desktop-Ëmfeld fir Windows. Hei hutt
+    Podokonnik ass e gratis an Open Source Desktop-Ëmfeld fir Windows. Hei hutt
     Dir voll Kontroll iwwer wéi Ären Desktop ausgesäit a behuelen, wat Iech
     erlaabt all Detail ze personaliséieren fir Äre Workflow a Stil ze passen.
   ok: Loosst eis ufänken!
   review: >-
-    Wann Dir genéisst Seelen UI ze benotzen, betruecht eng Iwwerpréiwung am
+    Wann Dir genéisst Podokonnik ze benotzen, betruecht eng Iwwerpréiwung am
     Geschäft ze loossen - Äre Feedback hëlleft de Projet ze wuessen a
     verbesseren.
-  title: Wëllkomm op Seelen UI!
+  title: Wëllkomm op Podokonnik!
 widget:
   add_workspace_override: Iwwerschreiden op engem Aarbechtsberäich
   default_instance: Standard Instanz

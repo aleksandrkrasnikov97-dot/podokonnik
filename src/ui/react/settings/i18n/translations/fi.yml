@@ -176,7 +176,7 @@ general:
     plugged: Kytketty tai lataus
   polling_interval: Järjestelmän äänestysväli
   polling_interval_description: >-
-    Kuinka usein (sekunneissa) Seelen UI tarkistaa järjestelmäresurssit, kuten
+    Kuinka usein (sekunneissa) Podokonnik tarkistaa järjestelmäresurssit, kuten
     suorittimen, RAM-muistin, verkon ja levytoiminnan. Pienempi luku tarkoittaa
     useammin päivityksiä, mutta hieman suurempaa resurssien käyttöä.
   saturday: lauantai
@@ -232,7 +232,7 @@ reset_configurations: Palauta asetukset
 reset_to_default: Nollaa oletusarvoon
 resources:
   affected_widgets: Asianomaiset widgetit
-  app_outdated: Tämä resurssi vaatii uudemman version Seelen UI:sta toimiakseen oikein.
+  app_outdated: Tämä resurssi vaatii uudemman version Podokonnik:sta toimiakseen oikein.
   coming_soon: Tulossa pian
   corrupted_wallpaper: >-
     Pikkukuvan purkaminen epäonnistui – videomuoto on vioittunut tai sitä ei
@@ -246,7 +246,7 @@ resources:
   modified: Muokattu
   open_folder: Avaa resurssikansio
   outdated: >-
-    Tämä resurssi on suunniteltu Seelen UI:n vanhemmalle versiolle, eikä se
+    Tämä resurssi on suunniteltu Podokonnik:n vanhemmalle versiolle, eikä se
     välttämättä toimi oikein.
   see_on_website: Katso nettisivuilta
   update_now: Päivittää
@@ -264,7 +264,7 @@ security:
   perms:
     kill_processes: Pakota sovellukset sulkemaan
     manage_app_windows: Hallitse muiden sovellusten ikkunoita
-    modify_configuration: Muokkaa Seelen UI -kokoonpanoa
+    modify_configuration: Muokkaa Podokonnik -kokoonpanoa
     open_file: Avaa tiedostot
     run: Suorita ohjelmia
 see_more: Katso lisää
@@ -283,7 +283,7 @@ shortcuts:
     uudelleen ratkaistaksesi.
   enable: Ota sisäänrakennettu pikakuvausjärjestelmä
   enable_tooltip: >-
-    Poista käytöstä, jos otat käyttöön omat pikakuvausjärjestelmäsi Seelen UI
+    Poista käytöstä, jos otat käyttöön omat pikakuvausjärjestelmäsi Podokonnik
     -asiakkaan avulla
   labels:
     create_new_workspace: Luo uusi työtila
@@ -442,7 +442,7 @@ weg:
 welcome:
   give_a_review: Anna arvostelu
   message: >-
-    Seelen UI on ilmainen ja avoimen lähdekoodin työpöytäympäristö Windowsille.
+    Podokonnik on ilmainen ja avoimen lähdekoodin työpöytäympäristö Windowsille.
     Täällä voit hallita täysin sitä, miten työpöytäsi näyttää ja käyttäytyy,
     joten voit mukauttaa jokaisen yksityiskohdan työnkulkusi ja tyylisi
     mukaiseksi.

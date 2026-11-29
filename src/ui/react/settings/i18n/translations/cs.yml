@@ -282,7 +282,7 @@ shortcuts:
   enable: Povolení vestavěného systému zkratek
   enable_tooltip: >-
     Zakázat, pokud budete implementovat vlastní systém zkratek pomocí klienta
-    Seelen UI.
+    Podokonnik.
   labels:
     create_new_workspace: Vytvoření nového pracovního prostoru
     create_new_workspace_row: Vytvořit nový řádek pracovního prostoru
@@ -442,13 +442,13 @@ weg:
 welcome:
   give_a_review: Dejte recenzi
   message: >-
-    Seelen UI je bezplatné a open source desktopové prostředí pro Windows. Zde
+    Podokonnik je bezplatné a open source desktopové prostředí pro Windows. Zde
     máte plnou kontrolu nad tím, jak váš desktop vypadá a chová se, což vám
     umožňuje přizpůsobit každý detail tak, aby odpovídal vašemu pracovnímu
     postupu a stylu.
   ok: Začněme!
   review: >-
-    Pokud rádi používáte Seelen UI, zvažte zanechání recenze v obchodě – vaše
+    Pokud rádi používáte Podokonnik, zvažte zanechání recenze v obchodě – vaše
     zpětná vazba pomáhá projektu růst a zlepšovat se.
   title: Vítejte v uživatelském rozhraní Seelen!
 widget:

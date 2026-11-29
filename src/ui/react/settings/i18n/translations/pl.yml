@@ -236,7 +236,7 @@ reset_configurations: Zresetuj konfiguracje
 reset_to_default: Przywróć wartość domyślną
 resources:
   affected_widgets: Dotknięte widżety
-  app_outdated: Ten zasób wymaga nowszej wersji Seelen UI do poprawnego działania.
+  app_outdated: Ten zasób wymaga nowszej wersji Podokonnik do poprawnego działania.
   coming_soon: Już wkrótce
   corrupted_wallpaper: >-
     Nie udało się wyodrębnić miniatury — uszkodzony lub nieobsługiwany format
@@ -250,7 +250,7 @@ resources:
   modified: Zmodyfikowany
   open_folder: Otwórz folder zasobów
   outdated: >-
-    Ten zasób został zaprojektowany dla starszej wersji Seelen UI i może nie
+    Ten zasób został zaprojektowany dla starszej wersji Podokonnik i może nie
     działać poprawnie.
   see_on_website: Zobacz na stronie internetowej
   update_now: Aktualizacja
@@ -288,7 +288,7 @@ shortcuts:
   enable: Włącz wbudowany system skrótów
   enable_tooltip: >-
     Wyłącz, jeśli zaimplementujesz własny system skrótów za pomocą klienta
-    Seelen UI
+    Podokonnik
   labels:
     create_new_workspace: Utwórz nowy obszar roboczy
     create_new_workspace_row: Utwórz nowy wiersz obszaru roboczego
@@ -452,7 +452,7 @@ weg:
 welcome:
   give_a_review: Wystaw recenzję
   message: >-
-    Seelen UI to bezpłatne środowisko graficzne typu open source dla systemu
+    Podokonnik to bezpłatne środowisko graficzne typu open source dla systemu
     Windows. Tutaj masz pełną kontrolę nad wyglądem i zachowaniem pulpitu, co
     pozwala dostosować każdy szczegół do Twojego przepływu pracy i stylu.
   ok: Zacznijmy!

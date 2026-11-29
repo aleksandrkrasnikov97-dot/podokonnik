@@ -8,7 +8,7 @@ cancel: Kansellere
 done: Ferdig
 elevated:
   description: >-
-    Seelen UI kjører med administratorrettigheter.
+    Podokonnik kjører med administratorrettigheter.
 
     Dette legger ikke til eller forbedrer noen funksjoner, og det kan utgjøre en
     sikkerhetsrisiko.
@@ -39,20 +39,20 @@ runtime:
     Dette kan skje hvis filene ble endret, ødelagt eller installasjonen er
     ufullstendig.
 
-    Av sikkerhetsgrunner kan ikke Seelen UI fortsette.
+    Av sikkerhetsgrunner kan ikke Podokonnik fortsette.
 
     Installer den på nytt fra den offisielle nettsiden.
   files_integrity_title: Sikkerhetsvarsel - Kontroll av filers integritet mislyktes
   not_found: WebView2 Runtime ikke funnet
-  not_found_description: Seelen UI krever Webview2 Runtime. Vennligst installer den.
+  not_found_description: Podokonnik krever Webview2 Runtime. Vennligst installer den.
   outdated: WebView2 Runtime utdatert
   outdated_description: >-
-    Seelen UI krever Webview2 Runtime %{min_version} eller høyere. Vennligst
+    Podokonnik krever Webview2 Runtime %{min_version} eller høyere. Vennligst
     oppdater den.
 service:
-  not_running: Seelen UI Service kjører ikke
+  not_running: Podokonnik Service kjører ikke
   not_running_description: >-
-    Seelen UI Service (slu-service) er en avhengighet/hjelper for at appen skal
+    Podokonnik Service (slu-service) er en avhengighet/hjelper for at appen skal
     fungere skikkelig.
   not_running_ok: Start tjenesten
 shortcut:
@@ -75,7 +75,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: tvinge lukkede søknader
   perm_manage_app_windows: kontroller vinduene til andre applikasjoner (fokus, lukk, minimer, flytt)
-  perm_modify_configuration: endre Seelen UI-konfigurasjonen
+  perm_modify_configuration: endre Podokonnik-konfigurasjonen
   perm_open_file: åpne filer
   perm_run: kjøre programmer
   request_description: |-

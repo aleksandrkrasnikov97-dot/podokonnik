@@ -8,7 +8,7 @@ cancel: Ghairi
 done: Imekamilika
 elevated:
   description: >-
-    Seelen UI inaendeshwa na haki za msimamizi.
+    Podokonnik inaendeshwa na haki za msimamizi.
 
     Hii haiongezi au kuboresha vipengele vyovyote, na inaweza kuleta hatari ya
     usalama.
@@ -39,20 +39,20 @@ runtime:
     Hii inaweza kutokea ikiwa faili zilirekebishwa, kupotoshwa, au usakinishaji
     haujakamilika.
 
-    Kwa sababu za usalama, Seelen UI haiwezi kuendelea.
+    Kwa sababu za usalama, Podokonnik haiwezi kuendelea.
 
     Tafadhali isakinishe upya kutoka kwa tovuti rasmi.
   files_integrity_title: Tahadhari ya Usalama - Ukaguzi wa Uadilifu wa Faili Umeshindwa
   not_found: Muda wa utekelezaji wa WebView2 haujapatikana
-  not_found_description: Seelen UI inahitaji Webview2 Runtime. Tafadhali isakinishe.
+  not_found_description: Podokonnik inahitaji Webview2 Runtime. Tafadhali isakinishe.
   outdated: WebView2 Runtime imepitwa na wakati
   outdated_description: >-
-    Seelen UI inahitaji Webview2 Runtime %{min_version} au toleo jipya zaidi.
+    Podokonnik inahitaji Webview2 Runtime %{min_version} au toleo jipya zaidi.
     Tafadhali isasishe.
 service:
-  not_running: Huduma ya Seelen UI haifanyi kazi
+  not_running: Huduma ya Podokonnik haifanyi kazi
   not_running_description: >-
-    Seelen UI Service (slu-service) ni tegemezi/msaidizi kwa programu kufanya
+    Podokonnik Service (slu-service) ni tegemezi/msaidizi kwa programu kufanya
     kazi vizuri.
   not_running_ok: Anza huduma
 shortcut:
@@ -75,7 +75,7 @@ widget_liveness:
 widget_permissions:
   perm_kill_processes: lazimisha maombi ya kufunga
   perm_manage_app_windows: kudhibiti madirisha ya programu zingine (zingatia, funga, punguza, songa)
-  perm_modify_configuration: rekebisha usanidi wa Seelen UI
+  perm_modify_configuration: rekebisha usanidi wa Podokonnik
   perm_open_file: fungua faili
   perm_run: endesha programu
   request_description: |-

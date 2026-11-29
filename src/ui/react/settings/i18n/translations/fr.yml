@@ -37,7 +37,7 @@ apps_configurations:
   export: Exporter
   export_full: Exporter les paramètres par application
   extra_info: >-
-    Seelen UI utilise un seul identifiant par application (premier correspondant
+    Podokonnik utilise un seul identifiant par application (premier correspondant
     trouvé), donc l'ordre dans lequel ils sont spécifiés est important, le
     dernier ajouté sera priorisée, car le tableau est trié par défaut du plus
     récent au plus ancien.
@@ -70,7 +70,7 @@ cancel: Annuler
 close: Fermer
 delete: Supprimer
 devtools:
-  app_folders: Dossiers de Seelen UI
+  app_folders: Dossiers de Podokonnik
   color_palette: Palette de couleurs
   color_palette_note: >-
     Ces couleurs s'adaptent automatiquement au mode clair/sombre : chaque nuance
@@ -117,7 +117,7 @@ devtools:
     widget_id: Identifiant du widget
 discord_banner:
   message: >-
-    Connectez-vous avec d'autres utilisateurs de Seelen UI, obtenez de l'aide,
+    Connectez-vous avec d'autres utilisateurs de Podokonnik, obtenez de l'aide,
     partagez des thèmes et restez informé des dernières nouvelles.
   title: Rejoignez notre communauté
 extras:
@@ -133,7 +133,7 @@ extras:
   discord_rpc: Présence riche en discorde
   discord_rpc_description: "Montrez à tout le monde que vous avez du style\_!"
   exit: Quitter
-  relaunch: Redémarrer Seelen UI
+  relaunch: Redémarrer Podokonnik
   streaming_mode: Mode diffusion
   streaming_mode_description: >-
     Remplace les informations sensibles (par exemple les e-mails) par des
@@ -175,7 +175,7 @@ general:
     plugged: Bouchée ou charge
   polling_interval: Intervalle d'interrogation du système
   polling_interval_description: >-
-    À quelle fréquence (en secondes) Seelen UI vérifie les ressources système
+    À quelle fréquence (en secondes) Podokonnik vérifie les ressources système
     telles que l'activité du processeur, de la RAM, du réseau et du disque. Un
     nombre plus petit signifie des mises à jour plus fréquentes, mais une
     utilisation des ressources légèrement plus élevée.
@@ -233,7 +233,7 @@ reset_to_default: Remise à la valeur par défaut
 resources:
   affected_widgets: Widgets concernés
   app_outdated: >-
-    Cette ressource nécessite une version plus récente de Seelen UI pour
+    Cette ressource nécessite une version plus récente de Podokonnik pour
     fonctionner correctement.
   coming_soon: À venir
   corrupted_wallpaper: "Échec de l'extraction de la vignette\_: format vidéo corrompu ou non pris en charge"
@@ -246,7 +246,7 @@ resources:
   modified: Modifié
   open_folder: Ouvrir le dossier des ressources
   outdated: >-
-    Cette ressource a été conçue pour une ancienne version de Seelen UI et peut
+    Cette ressource a été conçue pour une ancienne version de Podokonnik et peut
     ne pas fonctionner correctement.
   see_on_website: Voir sur le site
   update_now: Mise à jour
@@ -453,13 +453,13 @@ weg:
 welcome:
   give_a_review: Donner un avis
   message: >-
-    Seelen UI est un environnement de bureau gratuit et open source pour
+    Podokonnik est un environnement de bureau gratuit et open source pour
     Windows. Ici, vous avez un contrôle total sur l'apparence et le comportement
     de votre bureau, vous permettant de personnaliser chaque détail en fonction
     de votre flux de travail et de votre style.
   ok: "Commençons\_!"
   review: >-
-    Si vous aimez utiliser Seelen UI, pensez à laisser un avis sur la boutique :
+    Si vous aimez utiliser Podokonnik, pensez à laisser un avis sur la boutique :
     vos commentaires aident le projet à se développer et à s'améliorer.
   title: "Bienvenue dans l'interface utilisateur de Seelen\_!"
 widget:

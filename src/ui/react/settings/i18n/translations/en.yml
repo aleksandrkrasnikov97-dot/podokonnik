@@ -485,7 +485,7 @@ podokonnik:
     weather_d: Snow, petals, fluff or leaves fall over the desktop
     wind_d: Middle — calm, left and right — blows that way
     interact: Play with the mouse
-    interact_d: 'In winter: press a snowdrift to grab a snowball, release to throw. Right button throws it at the screen. A ball on a ball makes a snowman'
+    interact_d: 'Winter: press a snowdrift to grab a snowball, release to throw, right button throws it at the screen, a ball on a ball makes a snowman. Spring and summer: click a flower to scatter petals, grass rustles. Autumn: hold and drag through the leaves or swipe the mouse fast'
     snowmen: Snowmen appear by themselves
     snowmen_d: When a snowdrift gets thick
     dozer: Snowplow on the taskbar

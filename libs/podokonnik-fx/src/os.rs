@@ -852,7 +852,7 @@ pub fn run(shared: Arc<Shared>) {
                 h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
             });
             // хук мыши — только пока играть можно
-            let want_hook = set.interact && eng.season == crate::caps::SEA_WINTER;
+            let want_hook = set.interact; // зимой снежки, весной-летом цветы и трава, осенью листва
             if want_hook && mouse.is_null() {
                 mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
             } else if !want_hook && !mouse.is_null() {

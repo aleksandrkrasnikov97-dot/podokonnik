@@ -17,7 +17,7 @@ pub const T_RAIN: u8 = 5;
 pub const T_DROP: u8 = 6;
 pub const T_BIT: u8 = 7;
 
-const MAX_PARTICLES: usize = 5000;
+pub const MAX_PARTICLES: usize = 5000;
 const PI: f32 = std::f32::consts::PI;
 
 #[derive(Clone, Copy)]
@@ -153,6 +153,7 @@ pub struct Engine {
     pub hol: crate::holidays::Holidays,
     pub pet: crate::pet::Pet,
     pub sky: crate::sky::Sky,
+    pub nature: crate::nature::Nature,
 }
 
 impl Engine {
@@ -181,6 +182,7 @@ impl Engine {
             hol: crate::holidays::Holidays::new(),
             pet: crate::pet::Pet::default(),
             sky: crate::sky::Sky::default(),
+            nature: crate::nature::Nature::default(),
         }
     }
 
@@ -544,6 +546,7 @@ impl Engine {
         self.update_caps(dt);
         self.update_critters(dt, w);
         self.update_play(dt, w);
+        self.update_nature(dt, w);
         self.update_dozer(dt, w);
         self.update_holidays(dt, w);
         self.update_pet(dt, w);

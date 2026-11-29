@@ -11,6 +11,7 @@ pub mod atlas;
 pub mod holidays;
 pub mod pet;
 pub mod sky;
+pub mod nature;
 pub mod dozer;
 pub mod play;
 pub mod trail;

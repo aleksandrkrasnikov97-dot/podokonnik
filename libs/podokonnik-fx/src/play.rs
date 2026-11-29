@@ -192,8 +192,13 @@ impl Engine {
 
     /// левая кнопка нажата (экранные координаты); true — нажатие наше, дальше не пускать
     pub fn mouse_down(&mut self, x: i32, y: i32) -> bool {
-        if !self.set.interact || self.season != SEA_WINTER || self.play.held.is_some() {
+        if !self.set.interact || self.play.held.is_some() {
             return false;
+        }
+        if self.season != SEA_WINTER {
+            let mine = self.season_mouse_down(x, y);
+            self.play.swallow_l = mine;
+            return mine;
         }
         let (fx, fy) = (x as f32, y as f32);
         let id = if let Some(id) = self.ball_at_point(fx, fy) {
@@ -233,6 +238,7 @@ impl Engine {
             return false;
         }
         self.play.swallow_l = false;
+        self.nature.raking = false;
         let s = self.s;
         let v = self.play.held_v;
         if let Some(id) = self.play.held.take()

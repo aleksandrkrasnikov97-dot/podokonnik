@@ -16,7 +16,7 @@ use crate::{
     resources::cli as resources_cli,
     virtual_desktops::cli as vd_cli,
     widgets::{
-        cli as widget_cli, popups::cli as popups_cli, show_settings,
+        cli as widget_cli, popups::cli as popups_cli,
         task_switcher::cli as task_switcher_cli, wallpaper_manager::cli as wallpaper_cli,
         weg::cli as weg_cli, window_manager::cli as wm_cli,
     },
@@ -68,7 +68,8 @@ pub async fn handle_console_client() -> Result<()> {
 pub async fn process_app_command(cmd: AppCommand) -> Result<()> {
     match cmd {
         AppCommand::Settings => {
-            show_settings()?;
+            // повторный запуск (ярлык, «Пуск»): окно Подоконника, а не настройки панелей
+            crate::podokonnik::ui::open(None)?;
         }
         AppCommand::VirtualDesk(command) => {
             vd_cli::process(command)?;

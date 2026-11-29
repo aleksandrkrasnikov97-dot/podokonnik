@@ -6,6 +6,7 @@
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
+pub mod ui;
 pub mod update;
 
 use std::path::PathBuf;
@@ -36,6 +37,8 @@ pub fn start() {
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
+        // первый запуск — сразу привычное окно Подоконника
+        ui::open(None).log_error();
     }
 }
 
@@ -46,7 +49,29 @@ pub fn stop() {
     }
 }
 
+pub fn fx_settings() -> PodokonnikFxSettings {
+    FX_SETTINGS.lock().clone()
+}
+
+pub fn reset_fx_settings() -> Result<()> {
+    crate::tauri_handlers::Handlers::podokonnik_set_fx(PodokonnikFxSettings::default())
+}
+
+/// время года по календарю (как «по календарю» в эффектах)
+pub fn calendar_season() -> i32 {
+    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    podokonnik_fx::engine::auto_season(now.month() as i32)
+}
+
 impl crate::tauri_handlers::Handlers {
+    pub fn podokonnik_ui(msg: serde_json::Value) -> Result<()> {
+        ui::handle(msg)
+    }
+
+    pub fn podokonnik_open(page: Option<String>) -> Result<()> {
+        ui::open(page.as_deref())
+    }
+
     pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
         FX_SETTINGS.lock().clone()
     }
@@ -58,6 +83,7 @@ impl crate::tauri_handlers::Handlers {
             fx.apply(to_fx(&settings));
         }
         tray::sync(settings.enabled);
+        ui::push_state();
         Ok(())
     }
 }

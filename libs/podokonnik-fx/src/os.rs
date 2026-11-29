@@ -884,6 +884,7 @@ pub fn run(shared: Arc<Shared>) {
                     eng.set_windows(Vec::new(), &w);
                 }
                 eng.update(dt, &w);
+                shared.bolts.store(eng.sky.strikes, Ordering::Relaxed);
             }
 
             top_age += dt;

@@ -716,6 +716,17 @@ podokonnik:
     follow_d: Winter wallpapers in winter, spring ones in spring, and so on
     own: Your own wallpaper for each season
     own_d: Not chosen — the built-in video for that season is used
+    tod_tint: "Evening and night on wallpapers"
+    tod_tint_d: "Toward evening wallpapers get darker and bluer, warm light at sunset, stars at night, lightning flashes in a storm. Sunrise and sunset follow your city’s weather"
+    tod: "Wallpapers by time of day"
+    tod_d: "Your own wallpapers for morning, day, evening and night"
+    tod_own: "Wallpaper for each part of the day"
+    tod_own_d: "Not chosen — the previous part of the day’s wallpaper stays"
+    tod_none: "Don’t change"
+    t0: "Morning"
+    t1: "Day"
+    t2: "Evening"
+    t3: "Night"
     builtin_pick: Built-in
   cur:
     mouse: Following the mouse

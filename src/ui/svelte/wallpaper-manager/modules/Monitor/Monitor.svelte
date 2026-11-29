@@ -7,6 +7,7 @@
   import { extractAccentColorFromSrc } from "../accentExtractor.ts";
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { monitors } from "libs/ui/svelte/runes/monitors.svelte.ts";
+  import Tod from "../Tod/Tod.svelte";
 
   let { monitor, extended = false }: { monitor: PhysicalMonitor; extended?: boolean } = $props();
 
@@ -175,6 +176,8 @@
       />
     </div>
   {/if}
+
+  <Tod paused={gState.isPaused(monitor.id)} />
 </div>
 
 <style>

@@ -54,6 +54,8 @@ async fn geocode(city: &str) -> Result<(String, f64, f64)> {
 }
 
 struct Now {
+    /// восход и закат, минуты от полуночи (местное время города)
+    sun: Option<(i32, i32)>,
     code: i32,
     temp: f32,
     wind: f32,
@@ -63,11 +65,18 @@ struct Now {
 async fn forecast(lat: f64, lon: f64) -> Result<Now> {
     let url = format!(
         "https://api.open-meteo.com/v1/forecast?latitude={lat:.4}&longitude={lon:.4}\
-         &current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&forecast_days=1&timezone=auto"
+         &current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto"
     );
     let v: serde_json::Value = client()?.get(url).send().await?.error_for_status()?.json().await?;
     let c = &v["current"];
+    // «2026-11-29T06:12» → минуты
+    let mins = |k: &str| -> Option<i32> {
+        let t = v["daily"][k].get(0)?.as_str()?.split('T').nth(1)?;
+        let (h, m) = t.split_once(':')?;
+        Some(h.parse::<i32>().ok()? * 60 + m.get(..2).unwrap_or(m).parse::<i32>().ok()?)
+    };
     Ok(Now {
+        sun: mins("sunrise").zip(mins("sunset")),
         code: c["weather_code"].as_i64().ok_or("no weather_code")? as i32,
         temp: c["temperature_2m"].as_f64().unwrap_or(0.0) as f32,
         wind: c["wind_speed_10m"].as_f64().unwrap_or(0.0) as f32,
@@ -101,6 +110,9 @@ fn text(city: &str, n: &Now) -> String {
 }
 
 fn apply_now(n: Option<&Now>, msg: Option<String>) {
+    if let Some((r, st)) = n.and_then(|n| n.sun) {
+        super::wall_seasons::set_sun(r, st);
+    }
     super::patch_fx(|s| {
         match n {
             Some(n) => {

@@ -180,6 +180,8 @@ pub struct Shared {
     /// салют сейчас; «проверить полночь»
     pub fireworks: AtomicBool,
     pub ny_demo: AtomicBool,
+    /// сколько молний ударило (обои вспыхивают)
+    pub bolts: AtomicU32,
 }
 
 /// запущенные эффекты
@@ -225,6 +227,11 @@ impl Fx {
         self.shared.ny_demo.store(true, Ordering::SeqCst);
     }
 
+    /// счётчик ударов молнии — растёт с каждой молнией
+    pub fn bolts(&self) -> u32 {
+        self.shared.bolts.load(Ordering::Relaxed)
+    }
+
     pub fn stop(mut self) {
         self.shutdown();
     }
@@ -256,6 +263,7 @@ pub fn start(settings: FxSettings) -> Fx {
         dozer_now: AtomicBool::new(false),
         fireworks: AtomicBool::new(false),
         ny_demo: AtomicBool::new(false),
+        bolts: AtomicU32::new(0),
     });
     let sh = shared.clone();
     let thread = std::thread::Builder::new()

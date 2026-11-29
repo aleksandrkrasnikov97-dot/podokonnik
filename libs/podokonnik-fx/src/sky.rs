@@ -21,11 +21,13 @@ struct Bolt {
 pub struct Sky {
     bolts: Vec<Bolt>,
     next: f32,
+    /// сколько всего ударило молний
+    pub strikes: u32,
 }
 
 impl Default for Sky {
     fn default() -> Self {
-        Self { bolts: Vec::new(), next: 8.0 }
+        Self { bolts: Vec::new(), next: 8.0, strikes: 0 }
     }
 }
 
@@ -86,6 +88,7 @@ impl Engine {
             let drift = self.rng.range(-4.0, 4.0);
             self.branch(&mut b, x, m.t as f32 - 5.0 * s, y_end, 2.4 * s, 0, drift);
             self.sky.bolts.push(b);
+            self.sky.strikes = self.sky.strikes.wrapping_add(1);
             self.sky.next = self.rng.range(6.0, 20.0);
         }
     }

@@ -283,6 +283,42 @@ export function WallpapersPage() {
             ))}
           </div>
         )}
+        {ws && (
+          <PkRow title={t("podokonnik.wp.tod_tint")} desc={t("podokonnik.wp.tod_tint_d")}>
+            <PkSwitch value={ws.todTint} onChange={(todTint) => patchWallSeasons({ todTint })} />
+          </PkRow>
+        )}
+        {ws && (
+          <PkRow title={t("podokonnik.wp.tod")} desc={t("podokonnik.wp.tod_d")}>
+            <PkSwitch value={ws.followTod} onChange={(followTod) => patchWallSeasons({ followTod })} />
+          </PkRow>
+        )}
+        {ws?.followTod && (
+          <div className={cs.seasons}>
+            <div className={cs.seasonsTxt}>
+              <b>{t("podokonnik.wp.tod_own")}</b>
+              <small>{t("podokonnik.wp.tod_own_d")}</small>
+            </div>
+            {[0, 1, 2, 3].map((p) => (
+              <label key={p}>
+                <span>{t(`podokonnik.wp.t${p}`)}</span>
+                <Select
+                  value={ws.byTod[p] ?? ""}
+                  popupMatchSelectWidth={false}
+                  options={[
+                    { value: "", label: t("podokonnik.wp.tod_none") },
+                    ...allInstalled.map((x) => ({ value: x.installed!.id as string, label: x.title })),
+                  ]}
+                  onChange={(v: string) => {
+                    const byTod = [...ws.byTod];
+                    byTod[p] = v || null;
+                    patchWallSeasons({ byTod });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <PkRow title={t("podokonnik.wp.rotate")} desc={t("podokonnik.wp.rotate_d")}>
           <PkSeg
             value={rotation.value}

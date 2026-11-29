@@ -233,6 +233,30 @@ pub struct PodokonnikWallSettings {
     pub by_season: Vec<Option<String>>,
     /// для какого сезона обои уже поставлены (-1 — ещё ни для какого)
     pub applied_season: i32,
+    /// вечер, ночь и рассвет на обоях: синеватая ночь, тёплый закат, звёзды
+    pub tod_tint: bool,
+    /// свои обои на утро, день, вечер и ночь
+    pub follow_tod: bool,
+    pub by_tod: Vec<Option<String>>,
+    /// для какой части дня обои уже поставлены (-1 — ни для какой)
+    pub applied_tod: i32,
+    /// восход и закат, минуты от полуночи (по погоде, если она включена)
+    pub sun_rise: i32,
+    pub sun_set: i32,
+}
+
+/// Подоконник: слой времени суток поверх обоев
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikTod {
+    pub on: bool,
+    /// 0..1 — насколько ночь
+    pub night: f32,
+    /// 0..1 — закат или рассвет
+    pub warm: f32,
+    /// вспышка молнии
+    pub flash: bool,
 }
 
 impl Default for PodokonnikWallSettings {
@@ -241,6 +265,12 @@ impl Default for PodokonnikWallSettings {
             follow_season: false,
             by_season: vec![None, None, None, None],
             applied_season: -1,
+            tod_tint: false,
+            follow_tod: false,
+            by_tod: vec![None, None, None, None],
+            applied_tod: -1,
+            sun_rise: 390,
+            sun_set: 1110,
         }
     }
 }

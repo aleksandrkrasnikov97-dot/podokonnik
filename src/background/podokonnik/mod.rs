@@ -48,6 +48,18 @@ pub fn start() {
     music::start();
     hotkeys::sync(settings.hotkeys);
     weather::start();
+    // молния в грозу — вспышка на обоях
+    crate::get_tokio_handle().spawn(async {
+        let mut seen = 0u32;
+        loop {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            let n = FX.lock().as_ref().map(|f| f.bolts()).unwrap_or(seen);
+            if n != seen {
+                seen = n;
+                wall_seasons::flash();
+            }
+        }
+    });
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -182,6 +194,10 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
         FX_SETTINGS.lock().clone()
+    }
+
+    pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {
+        wall_seasons::tod()
     }
 
     pub async fn podokonnik_weather_city(city: String) -> Result<PodokonnikFxSettings> {

@@ -792,6 +792,7 @@ slu_commands_declaration! {
     PodokonnikSetWall =
         @fallible()
         podokonnik_set_wall(settings: PodokonnikWallSettings),
+    PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
     PodokonnikWeatherCity =
         @async()
         @fallible()

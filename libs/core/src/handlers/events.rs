@@ -164,6 +164,8 @@ slu_events_declaration! {
 
     // Подоконник: эффекты (погода обновилась и т. п.)
     PodokonnikFxChanged(PodokonnikFxSettings) as "podokonnik::fx-changed",
+    // Подоконник: вечер и ночь на обоях
+    PodokonnikTod(PodokonnikTod) as "podokonnik::tod",
     // Подоконник: музыка
     PodokonnikMusicChanged(PodokonnikMusicState) as "podokonnik::music-changed",
     @queued()

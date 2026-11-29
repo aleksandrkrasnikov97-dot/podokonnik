@@ -34,6 +34,10 @@ pub struct PodokonnikFxSettings {
     pub bg_only: bool,
     /// кадров в секунду
     pub fps: i32,
+    /// след за курсором: 0 нет, 1 как сезон, 2 искры, 3 радуга, 4 звёзды
+    pub cursor_trail: i32,
+    /// размер курсора Windows в пикселях
+    pub cursor_px: i32,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -52,6 +56,8 @@ impl Default for PodokonnikFxSettings {
             hide_maximized: false,
             bg_only: false,
             fps: 60,
+            cursor_trail: 0,
+            cursor_px: 32,
         }
     }
 }
@@ -94,4 +100,29 @@ impl Default for PodokonnikWallSettings {
             applied_season: -1,
         }
     }
+}
+
+/// Подоконник: курсоры мыши (наборы из каталога, курсор по сезону).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikCursorSettings {
+    /// курсор сам меняется по сезону
+    pub season: bool,
+    /// выбранный набор ("" — стандартный курсор Windows)
+    pub pack: String,
+}
+
+/// что сейчас с курсорами — для страницы «Курсоры»
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikCursorState {
+    pub settings: PodokonnikCursorSettings,
+    /// какой набор прописан в Windows сейчас
+    pub applied: String,
+    /// какой набор скачивается
+    pub loading: String,
+    /// размер указателя 1..15, как в параметрах Windows
+    pub size: i32,
 }

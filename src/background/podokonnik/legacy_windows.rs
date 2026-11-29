@@ -32,5 +32,7 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         hide_maximized: get("HideMaximized", 0) != 0,
         bg_only: get("BgOnly", 0) != 0,
         fps: fps as i32,
+        cursor_trail: get("CursorTrail", 0).min(4) as i32,
+        cursor_px: 32,
     })
 }

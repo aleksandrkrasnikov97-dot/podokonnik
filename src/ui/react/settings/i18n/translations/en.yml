@@ -533,6 +533,7 @@ podokonnik:
     widget_weg: 'App dock at the bottom of the screen: pinned and open windows.'
     widget_window_manager: Windows arrange themselves in tiles.
     wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
+    cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
@@ -558,6 +559,9 @@ podokonnik:
     wallpapers: Live wallpapers
     wallpapers_d: Videos and pictures on the desktop
     wallpapers_w: wallpaper background video picture desktop
+    cursors: Cursors
+    cursors_d: Mouse look and trail
+    cursors_w: cursor mouse pointer trail size arrow
   more_title: More
   nav:
     about: About
@@ -680,3 +684,35 @@ podokonnik:
     own: Your own wallpaper for each season
     own_d: Not chosen — the built-in video for that season is used
     builtin_pick: Built-in
+  cur:
+    mouse: Following the mouse
+    trail: Cursor trail
+    trail_d: Snowflakes, leaves, sparks or a rainbow follow the mouse
+    trail_0: None
+    trail_1: Season
+    trail_2: Sparks
+    trail_3: Rainbow
+    trail_4: Stars
+    season: Seasonal cursor
+    season_d: White in winter, pink in spring, yellow in summer, orange in autumn — changes by itself
+    size: Cursor size
+    size_d: 'As in Windows settings: from normal to huge'
+    px: px
+    std: Standard cursor
+    std_d: Bring back the cursor you had before Podokonnik
+    std_btn: Restore
+    now: 'Now: {{name}}'
+    loading: downloading…
+    packs: Cursor packs
+    for_season: for season
+    author: Author
+    license: License
+    fail: Couldn't download the cursors. Check your internet connection and try again
+    cat_simple: Simple
+    cat_neon: Neon
+    cat_cute: Cute
+    cat_retro: Retro
+    cat_pixel: Pixel
+    cat_mac: Mac-like
+    cat_animated: Animated
+    cat_glass: Glass

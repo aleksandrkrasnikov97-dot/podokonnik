@@ -755,6 +755,14 @@ slu_commands_declaration! {
         @fallible()
         podokonnik_wallpapers_folder(),
     PodokonnikGetWall = podokonnik_get_wall() -> PodokonnikWallSettings,
+    PodokonnikGetCursors = podokonnik_get_cursors() -> PodokonnikCursorState,
+    PodokonnikSetCursors =
+        @async()
+        @fallible()
+        podokonnik_set_cursors(settings: PodokonnikCursorSettings),
+    PodokonnikSetCursorSize =
+        @fallible()
+        podokonnik_set_cursor_size(size: i32),
     PodokonnikSetWall =
         @fallible()
         podokonnik_set_wall(settings: PodokonnikWallSettings),

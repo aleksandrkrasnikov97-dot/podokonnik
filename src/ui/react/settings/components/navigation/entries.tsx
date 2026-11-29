@@ -27,6 +27,7 @@ export function useMainEntries(): NavEntry[] {
     { key: "home", route: RoutePath.Home, label: t("podokonnik.menu.home"), desc: t("podokonnik.menu.home_d"), icon: <Icon iconName="TbHome" /> },
     { key: "effects", route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
     { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },
+    { key: "cursors", route: "/cursors", label: t("podokonnik.menu.cursors"), desc: t("podokonnik.menu.cursors_d"), icon: <Icon iconName="TbPointer" />, words: t("podokonnik.menu.cursors_w") },
     { key: "resources", route: RoutePath.Resource, label: t("podokonnik.menu.resources"), desc: t("podokonnik.menu.resources_d"), icon: <Icon iconName="TbFolders" />, words: t("podokonnik.menu.resources_w") },
     { key: "look", route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
   ];

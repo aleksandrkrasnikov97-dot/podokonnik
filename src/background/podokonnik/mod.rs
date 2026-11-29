@@ -3,6 +3,7 @@
 //! Эффекты рисует крейт `podokonnik-fx` в своём потоке и своём прозрачном окне; здесь — запуск при старте,
 //! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
 
+pub mod cursors;
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
@@ -29,6 +30,7 @@ static FX_SETTINGS: LazyLock<TracedMutex<PodokonnikFxSettings>> =
 
 /// запуск при старте приложения
 pub fn start() {
+    FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();
     let fx = podokonnik_fx::start(to_fx(&settings));
     *FX.lock() = Some(fx);
@@ -37,6 +39,7 @@ pub fn start() {
     update::start();
     tokio::spawn(wallpapers::import_from_5x());
     wall_seasons::start();
+    cursors::start();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -74,6 +77,21 @@ impl crate::tauri_handlers::Handlers {
         wallpapers::apply(&id)
     }
 
+    pub fn podokonnik_get_cursors() -> seelen_core::state::PodokonnikCursorState {
+        cursors::state()
+    }
+
+    pub async fn podokonnik_set_cursors(settings: seelen_core::state::PodokonnikCursorSettings) -> Result<()> {
+        cursors::set(settings).await
+    }
+
+    pub fn podokonnik_set_cursor_size(size: i32) -> Result<()> {
+        cursors::size_set(size)?;
+        let mut s = FX_SETTINGS.lock().clone();
+        s.cursor_px = cursors::size_px();
+        Self::podokonnik_set_fx(s)
+    }
+
     pub fn podokonnik_get_wall() -> seelen_core::state::PodokonnikWallSettings {
         wall_seasons::get()
     }
@@ -97,6 +115,8 @@ impl crate::tauri_handlers::Handlers {
             fx.apply(to_fx(&settings));
         }
         tray::sync(settings.enabled);
+        // время года могли сменить вручную — курсор по сезону подстроится
+        tauri::async_runtime::spawn(async { cursors::sync().await.log_error() });
         Ok(())
     }
 }

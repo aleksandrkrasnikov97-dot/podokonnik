@@ -38,20 +38,34 @@ export function PkSwitch({ value, onChange }: { value: boolean; onChange: (v: bo
 }
 
 export function PkRange(
-  { value, onChange, min = 0, max = 100, unit = "%" }: {
+  { value, onChange, onChangeComplete, min = 0, max = 100, unit = "%", format }: {
     value: number;
     onChange: (v: number) => void;
+    /** когда отпустили ползунок */
+    onChangeComplete?: (v: number) => void;
     min?: number;
     max?: number;
     unit?: string;
+    format?: (v: number) => ReactNode;
   },
 ) {
   return (
     <div className={cs.range}>
-      <Slider min={min} max={max} value={value} onChange={onChange} tooltip={{ open: false }} />
+      <Slider
+        min={min}
+        max={max}
+        value={value}
+        onChange={onChange}
+        onChangeComplete={onChangeComplete}
+        tooltip={{ open: false }}
+      />
       <output>
-        {value}
-        {unit}
+        {format ? format(value) : (
+          <>
+            {value}
+            {unit}
+          </>
+        )}
       </output>
     </div>
   );

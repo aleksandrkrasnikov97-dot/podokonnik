@@ -7,6 +7,7 @@
 pub mod caps;
 pub mod draw;
 pub mod engine;
+pub mod trail;
 #[cfg(windows)]
 mod os;
 
@@ -46,6 +47,10 @@ pub struct FxSettings {
     pub bg_only: bool,
     /// кадров в секунду
     pub fps: i32,
+    /// след за курсором: 0 нет, 1 как сезон, 2 искры, 3 радуга, 4 звёзды
+    pub cursor_trail: i32,
+    /// размер курсора Windows в пикселях (след выходит из-под стрелки)
+    pub cursor_px: i32,
 }
 
 impl Default for FxSettings {
@@ -64,6 +69,8 @@ impl Default for FxSettings {
             hide_maximized: false,
             bg_only: false,
             fps: 60,
+            cursor_trail: 0,
+            cursor_px: 32,
         }
     }
 }

@@ -729,7 +729,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             // кадр
-            let active = !covered && (set.enabled || eng.any_snow());
+            let active = !covered && (set.enabled || eng.any_snow() || eng.trail_busy(&w));
             if active || drew {
                 cv.clear_dirty();
                 cv.hole = match hole {

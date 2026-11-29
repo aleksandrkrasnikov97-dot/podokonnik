@@ -88,7 +88,7 @@ struct Critter {
     rel_x: f32,
 }
 
-pub struct Rng(u32);
+pub struct Rng(pub u32);
 impl Rng {
     #[inline]
     pub fn next(&mut self) -> u32 {
@@ -140,6 +140,7 @@ pub struct Engine {
     acc: f32,
     racc: f32,
     win_dt: f32,
+    pub trail: crate::trail::Trail,
 }
 
 impl Engine {
@@ -162,6 +163,7 @@ impl Engine {
             acc: 0.0,
             racc: 0.0,
             win_dt: 0.0,
+            trail: crate::trail::Trail::default(),
         }
     }
 
@@ -506,6 +508,14 @@ impl Engine {
         self.update_particles(dt, w);
         self.update_caps(dt);
         self.update_critters(dt, w);
+        let wind = self.base_wind();
+        let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
+        self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
+    }
+
+    /// след за курсором: есть что рисовать или мышь двигается
+    pub fn trail_busy(&self, w: &World) -> bool {
+        self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -1172,6 +1182,7 @@ impl Engine {
         self.draw_caps(cv, w);
         self.draw_particles(cv, w);
         self.draw_critters(cv, w);
+        self.trail.draw(cv, w.vx, w.vy, self.s);
     }
 
     fn draw_caps(&self, cv: &mut Canvas, w: &World) {

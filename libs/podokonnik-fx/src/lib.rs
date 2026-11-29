@@ -7,6 +7,7 @@
 pub mod caps;
 pub mod draw;
 pub mod engine;
+pub mod play;
 pub mod trail;
 #[cfg(windows)]
 mod os;
@@ -51,6 +52,10 @@ pub struct FxSettings {
     pub cursor_trail: i32,
     /// размер курсора Windows в пикселях (след выходит из-под стрелки)
     pub cursor_px: i32,
+    /// играть со снегом мышкой
+    pub interact: bool,
+    /// снеговики сами появляются на толстых сугробах
+    pub snowmen: bool,
 }
 
 impl Default for FxSettings {
@@ -71,6 +76,8 @@ impl Default for FxSettings {
             fps: 60,
             cursor_trail: 0,
             cursor_px: 32,
+            interact: false,
+            snowmen: true,
         }
     }
 }

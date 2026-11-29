@@ -1,0 +1,750 @@
+//! Игра со снегом мышкой и снеговики (как в Подоконнике 5.x):
+//! - нажали на сугроб — в руке снежок, он налипает, пока катишь его по снегу; отпустили — летит;
+//! - правая кнопка, пока держишь снежок, — бросок прямо в экран (снег размазывается по «стеклу»);
+//! - снежок, мягко упавший на другой, встаёт сверху — так лепится снеговик (лицо, руки и шапка — свои);
+//! - на толстых сугробах снеговики появляются сами.
+
+use crate::caps::{CW, Cap, SEA_WINTER, hash2, max_depth};
+use crate::draw::Canvas;
+use crate::engine::{Engine, P, T_CLUMP, World};
+
+const PI: f32 = std::f32::consts::PI;
+const MAX_BALLS: usize = 80;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum BallState {
+    Fly,
+    Held,
+    Rest,
+}
+
+#[derive(Clone)]
+pub struct Ball {
+    pub id: i32,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub r: f32,
+    pub state: BallState,
+    /// на каком окне лежит (если не на другом шаре)
+    pub cap: isize,
+    /// смещение по X от левого края окна или от нижнего шара
+    pub rel_x: f32,
+    /// на каком шаре лежит (-1 — на сугробе)
+    pub below: i32,
+    pub auto_man: bool,
+    pub dead: bool,
+    /// у нижнего шара: какое лицо, руки и шапка у снеговика
+    pub look: u32,
+}
+
+#[derive(Clone, Copy)]
+pub struct Splat {
+    x: f32,
+    y: f32,
+    r: f32,
+    age: f32,
+    seed: u32,
+}
+
+#[derive(Default)]
+pub struct Play {
+    pub balls: Vec<Ball>,
+    splats: Vec<Splat>,
+    next_id: i32,
+    held: Option<i32>,
+    held_v: (f32, f32),
+    held_prev: (i32, i32),
+    swallow_l: bool,
+    swallow_r: bool,
+}
+
+impl Play {
+    fn ball(&self, id: i32) -> Option<&Ball> {
+        self.balls.iter().find(|b| b.id == id && !b.dead)
+    }
+    fn ball_mut(&mut self, id: i32) -> Option<&mut Ball> {
+        self.balls.iter_mut().find(|b| b.id == id && !b.dead)
+    }
+    fn above(&self, id: i32) -> Option<i32> {
+        self.balls.iter().find(|b| !b.dead && b.state == BallState::Rest && b.below == id).map(|b| b.id)
+    }
+    fn new_ball(&mut self, x: f32, y: f32, r: f32, state: BallState) -> i32 {
+        if self.balls.len() >= MAX_BALLS {
+            // самый старый лежащий — растаял
+            if let Some(i) = self.balls.iter().position(|b| b.state == BallState::Rest && b.below < 0) {
+                let id = self.balls[i].id;
+                self.balls.retain(|b| b.id != id && b.below != id);
+            }
+        }
+        self.next_id += 1;
+        let id = self.next_id;
+        self.balls.push(Ball {
+            id,
+            x,
+            y,
+            vx: 0.0,
+            vy: 0.0,
+            r,
+            state,
+            cap: 0,
+            rel_x: 0.0,
+            below: -1,
+            auto_man: false,
+            dead: false,
+            look: (id as u32).wrapping_mul(2654435761),
+        });
+        id
+    }
+    fn add_splat(&mut self, x: f32, y: f32, r: f32, seed: u32) {
+        if self.splats.len() >= 30 {
+            self.splats.remove(0);
+        }
+        self.splats.push(Splat { x, y, r, age: 0.0, seed });
+    }
+    /// нужно ли кадры рисовать часто
+    pub fn busy(&self) -> bool {
+        self.held.is_some() || !self.splats.is_empty() || self.balls.iter().any(|b| b.state == BallState::Fly)
+    }
+    pub fn any(&self) -> bool {
+        !self.balls.is_empty() || !self.splats.is_empty()
+    }
+    /// перестали играть (выключили) — снежок из руки падает
+    pub fn release(&mut self) {
+        if let Some(id) = self.held.take()
+            && let Some(b) = self.ball_mut(id)
+        {
+            b.state = BallState::Fly;
+            b.vx = 0.0;
+            b.vy = 0.0;
+        }
+        self.swallow_l = false;
+        self.swallow_r = false;
+    }
+}
+
+fn cap_at_x<'a>(eng: &'a mut Engine, x: f32) -> Option<(&'a mut Cap, i32)> {
+    let hs: Vec<isize> = eng.wins.iter().map(|w| w.h).collect();
+    for h in hs {
+        let Some(c) = eng.caps.get(&h) else { continue };
+        if c.no_snow || x < c.r.l as f32 || x >= c.r.r as f32 {
+            continue;
+        }
+        let j = ((x - c.r.l as f32) / CW as f32) as i32;
+        if j < 0 || j >= c.n() || c.vis[j as usize] == 0 {
+            continue;
+        }
+        return eng.caps.get_mut(&h).map(|c| (c, j));
+    }
+    None
+}
+
+impl Engine {
+    fn snow_at(&mut self, x: f32, y: f32) -> bool {
+        let s = self.s;
+        cap_at_x(self, x).is_some_and(|(c, j)| {
+            c.d[j as usize] >= 1.5 * s && y >= c.surf_y(j) - 4.0 * s && y <= c.edge_y(j) + 2.0 * s
+        })
+    }
+
+    /// набрать снег из сугроба в точке — радиус снежка
+    fn scoop_at(&mut self, x: f32, y: f32) -> f32 {
+        let s = self.s;
+        let season = self.season;
+        let Some((c, j)) = cap_at_x(self, x) else { return 0.0 };
+        let (surf, edge) = (c.surf_y(j), c.edge_y(j));
+        if y < surf - 4.0 * s || y > edge + 2.0 * s || c.d[j as usize] < 1.5 * s {
+            return 0.0;
+        }
+        let rr = (7.0 * s) as i32;
+        let mut area = 0.0;
+        for k in (j - rr)..=(j + rr) {
+            if k < 0 || k >= c.n() || c.vis[k as usize] == 0 {
+                continue;
+            }
+            let fall = 1.0 - (k - j).abs() as f32 / (rr + 1) as f32;
+            let take = c.d[k as usize] * (fall * 1.6).clamp(0.0, 1.0);
+            c.d[k as usize] -= take;
+            area += take * CW as f32;
+        }
+        let md = max_depth(season, c.taskbar, s);
+        c.relax(j, md);
+        if area < 12.0 * s * s {
+            return 0.0;
+        }
+        (4.0 * s).max((area / PI).sqrt() * 1.15)
+    }
+
+    fn ball_at_point(&self, x: f32, y: f32) -> Option<i32> {
+        let s = self.s;
+        self.play
+            .balls
+            .iter()
+            .filter(|b| !b.dead && b.state == BallState::Rest)
+            .filter(|b| {
+                let (dx, dy) = (x - b.x, y - b.y);
+                dx * dx + dy * dy <= (b.r + 2.0 * s) * (b.r + 2.0 * s)
+            })
+            .min_by(|a, b| a.y.total_cmp(&b.y)) // верхний из стопки
+            .map(|b| b.id)
+    }
+
+    /// левая кнопка нажата (экранные координаты); true — нажатие наше, дальше не пускать
+    pub fn mouse_down(&mut self, x: i32, y: i32) -> bool {
+        if !self.set.interact || self.season != SEA_WINTER || self.play.held.is_some() {
+            return false;
+        }
+        let (fx, fy) = (x as f32, y as f32);
+        let id = if let Some(id) = self.ball_at_point(fx, fy) {
+            if let Some(b) = self.play.ball_mut(id) {
+                b.state = BallState::Held;
+                b.below = -1;
+                b.cap = 0;
+            }
+            // кто лежал сверху — падает
+            let mut up = self.play.above(id);
+            while let Some(u) = up {
+                if let Some(b) = self.play.ball_mut(u) {
+                    b.state = BallState::Fly;
+                    b.below = -1;
+                }
+                up = self.play.above(u);
+            }
+            id
+        } else if self.snow_at(fx, fy) {
+            let r = self.scoop_at(fx, fy);
+            if r <= 0.0 {
+                return false;
+            }
+            self.play.new_ball(fx, fy, r, BallState::Held)
+        } else {
+            return false;
+        };
+        self.play.held = Some(id);
+        self.play.held_v = (0.0, 0.0);
+        self.play.held_prev = (x, y);
+        self.play.swallow_l = true;
+        true
+    }
+
+    pub fn mouse_up(&mut self, x: i32, y: i32) -> bool {
+        if !self.play.swallow_l {
+            return false;
+        }
+        self.play.swallow_l = false;
+        let s = self.s;
+        let v = self.play.held_v;
+        if let Some(id) = self.play.held.take()
+            && let Some(b) = self.play.ball_mut(id)
+        {
+            b.state = BallState::Fly;
+            b.x = x as f32;
+            b.y = y as f32;
+            b.vx = v.0.clamp(-2600.0 * s, 2600.0 * s);
+            b.vy = v.1.clamp(-2600.0 * s, 2600.0 * s);
+        }
+        true
+    }
+
+    /// правая кнопка со снежком в руке — бросок в экран
+    pub fn right_down(&mut self, x: i32, y: i32) -> bool {
+        let Some(id) = self.play.held else { return false };
+        let s = self.s;
+        let r = self.play.ball(id).map(|b| b.r).unwrap_or(6.0 * s);
+        let seed = self.rng.next();
+        self.play.add_splat(x as f32, y as f32, (14.0 * s).max(r * 1.8), seed);
+        if let Some(b) = self.play.ball_mut(id) {
+            b.dead = true;
+        }
+        self.play.held = None;
+        self.play.swallow_r = true;
+        true
+    }
+
+    pub fn right_up(&mut self) -> bool {
+        std::mem::take(&mut self.play.swallow_r)
+    }
+
+    fn burst_ball(&mut self, b: &Ball) {
+        let s = self.s;
+        let n = ((b.r / s) * 1.6).clamp(4.0, 18.0) as i32;
+        for _ in 0..n {
+            if self.parts.len() >= 5000 {
+                break;
+            }
+            let a = self.rng.range(PI * 1.05, PI * 1.95);
+            let sp = self.rng.range(60.0, 220.0) * s;
+            let r = self.rng.range(1.0, 2.6) * s;
+            let p = P {
+                x: b.x + self.rng.range(-b.r, b.r) * 0.6,
+                y: b.y + self.rng.range(-b.r, b.r) * 0.6,
+                r,
+                vx: a.cos() * sp + b.vx * 0.2,
+                vy: a.sin() * sp,
+                a: 1.0,
+                clump: true,
+                kind: T_CLUMP,
+                ..Default::default()
+            };
+            self.parts.push(p);
+        }
+    }
+
+    pub fn update_play(&mut self, dt: f32, w: &World) {
+        if !self.set.interact && self.play.held.is_some() {
+            self.play.release();
+        }
+        let s = self.s;
+        let season = self.season;
+        if season != SEA_WINTER {
+            if !self.play.balls.is_empty() {
+                self.play.balls.clear();
+                self.play.held = None;
+            }
+        }
+        // в руке: следует за курсором и налипает
+        if let Some(id) = self.play.held {
+            let pt = w.cursor;
+            let d = dt.max(0.001);
+            let iv = ((pt.0 - self.play.held_prev.0) as f32 / d, (pt.1 - self.play.held_prev.1) as f32 / d);
+            let hv = self.play.held_v;
+            self.play.held_v = (hv.0 * 0.45 + iv.0 * 0.55, hv.1 * 0.45 + iv.1 * 0.55);
+            self.play.held_prev = pt;
+            let (hx, hy, hr) = match self.play.ball(id) {
+                Some(b) => (pt.0 as f32, pt.1 as f32, b.r),
+                None => {
+                    self.play.held = None;
+                    (0.0, 0.0, 0.0)
+                }
+            };
+            if self.play.held.is_some() {
+                let mut grow = 0.0;
+                let hs: Vec<isize> = self.wins.iter().map(|w| w.h).collect();
+                for h in hs {
+                    let Some(c) = self.caps.get_mut(&h) else { continue };
+                    if c.no_snow || hx + hr < c.r.l as f32 || hx - hr >= c.r.r as f32 {
+                        continue;
+                    }
+                    let j0 = (((hx - hr - c.r.l as f32) / CW as f32) as i32).max(0);
+                    let j1 = (((hx + hr - c.r.l as f32) / CW as f32) as i32).min(c.n() - 1);
+                    for j in j0..=j1 {
+                        if c.vis[j as usize] == 0 || c.d[j as usize] <= 0.3 {
+                            continue;
+                        }
+                        let surf = c.edge_y(j) - c.d[j as usize];
+                        let bottom = hy + hr;
+                        if bottom > surf && hy < c.edge_y(j) {
+                            let take = c.d[j as usize].min((bottom - surf) * 0.35);
+                            c.d[j as usize] -= take;
+                            grow += take * CW as f32;
+                        }
+                    }
+                }
+                if let Some(b) = self.play.ball_mut(id) {
+                    b.x = hx;
+                    b.y = hy;
+                    if grow > 0.0 {
+                        b.r = (30.0 * s).min((b.r * b.r + grow / PI * 0.9).sqrt());
+                    }
+                }
+            }
+        }
+
+        // лежащие: пересчитать позицию снизу вверх
+        let mut balls = std::mem::take(&mut self.play.balls);
+        for b in balls.iter_mut() {
+            if b.dead || b.state != BallState::Rest || b.below >= 0 {
+                continue;
+            }
+            let Some(c) = self.caps.get(&b.cap) else {
+                b.state = BallState::Fly;
+                b.vx = 0.0;
+                b.vy = 0.0;
+                continue;
+            };
+            b.x = c.r.l as f32 + b.rel_x;
+            let j = (b.rel_x / CW as f32) as i32;
+            if j < 0 || j >= c.n() {
+                b.state = BallState::Fly;
+                continue;
+            }
+            b.y = c.surf_y(j) - b.r * 0.8;
+        }
+        for _ in 0..6 {
+            for i in 0..balls.len() {
+                if balls[i].dead || balls[i].state != BallState::Rest || balls[i].below < 0 {
+                    continue;
+                }
+                let below = balls[i].below;
+                match balls.iter().find(|d| d.id == below && !d.dead && d.state == BallState::Rest) {
+                    Some(d) => {
+                        let (dx, dy, dr) = (d.x, d.y, d.r);
+                        balls[i].x = dx + balls[i].rel_x;
+                        balls[i].y = dy - dr - balls[i].r * 0.78;
+                    }
+                    None => {
+                        balls[i].state = BallState::Fly;
+                        balls[i].below = -1;
+                        balls[i].vx = 0.0;
+                        balls[i].vy = 0.0;
+                    }
+                }
+            }
+        }
+
+        // тает, если снегопад выключен
+        if !self.set.enabled {
+            for b in balls.iter_mut() {
+                if b.dead || b.state == BallState::Held {
+                    continue;
+                }
+                b.r -= 0.3 * s * dt;
+                if b.r < 1.5 * s {
+                    b.dead = true;
+                }
+            }
+        }
+
+        // летящие
+        let bottom = (w.vy + w.h) as f32;
+        let mut bursts: Vec<Ball> = Vec::new();
+        let mut splats: Vec<(f32, f32, f32)> = Vec::new();
+        for bi in 0..balls.len() {
+            if balls[bi].dead || balls[bi].state != BallState::Fly {
+                continue;
+            }
+            let y0 = balls[bi].y;
+            {
+                let b = &mut balls[bi];
+                b.vy += 950.0 * s * dt;
+                b.vx *= 1.0 - 0.25 * dt;
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+            }
+            let b = balls[bi].clone();
+            let speed_ok = b.vy < 650.0 * s && b.vx.abs() < 380.0 * s;
+            let (l, rr) = (w.vx as f32 + b.r, (w.vx + w.w) as f32 - b.r);
+            if b.x < l || b.x > rr {
+                if b.vx.abs() > 700.0 * s {
+                    let sx = if b.x < l { w.vx as f32 + b.r * 0.6 } else { (w.vx + w.w) as f32 - b.r * 0.6 };
+                    splats.push((sx, b.y, b.r * 1.5 + 4.0 * s));
+                    balls[bi].dead = true;
+                    continue;
+                }
+                balls[bi].x = b.x.clamp(l, rr);
+                balls[bi].vx = -b.vx * 0.45;
+            }
+            if b.y - b.r > bottom {
+                balls[bi].dead = true;
+                continue;
+            }
+            // на другой лежащий шар
+            if b.vy > 0.0 {
+                let hit = balls.iter().find(|o| {
+                    !o.dead && o.state == BallState::Rest && o.id != b.id && {
+                        let (dx, dy) = (b.x - o.x, b.y - o.y);
+                        let r2 = (b.r + o.r) * 0.92;
+                        dx * dx + dy * dy < r2 * r2 && b.y < o.y
+                    }
+                });
+                if let Some(o) = hit {
+                    let oid = o.id;
+                    if speed_ok {
+                        // на верх стопки
+                        let mut top = oid;
+                        while let Some(a) = balls.iter().find(|x| !x.dead && x.state == BallState::Rest && x.below == top) {
+                            top = a.id;
+                        }
+                        let (tx, tr) = balls.iter().find(|x| x.id == top).map(|t| (t.x, t.r)).unwrap_or((b.x, b.r));
+                        let mut base = oid;
+                        while let Some(d) = balls.iter().find(|x| x.id == base).map(|x| x.below).filter(|&d| d >= 0) {
+                            base = d;
+                        }
+                        let look = self.rng.next() ^ (b.id as u32).wrapping_mul(40503);
+                        let bm = &mut balls[bi];
+                        bm.state = BallState::Rest;
+                        bm.below = top;
+                        bm.rel_x = (b.x - tx).clamp(-tr * 0.5, tr * 0.5) * 0.25;
+                        bm.vx = 0.0;
+                        bm.vy = 0.0;
+                        // шар положили на стопку — получился новый снеговик
+                        if let Some(bb) = balls.iter_mut().find(|x| x.id == base) {
+                            bb.look = look;
+                        }
+                    } else {
+                        bursts.push(b.clone());
+                        balls[bi].dead = true;
+                    }
+                    continue;
+                }
+            }
+            // на сугроб
+            if b.vy > 0.0
+                && let Some((c, j)) = cap_at_x(self, b.x)
+            {
+                let surf = c.surf_y(j);
+                let (b0, b1) = (y0 + b.r * 0.8, b.y + b.r * 0.8);
+                if b0 <= surf + 1.0 && b1 > surf {
+                    if speed_ok {
+                        let bm = &mut balls[bi];
+                        bm.state = BallState::Rest;
+                        bm.cap = c.h;
+                        bm.rel_x = b.x - c.r.l as f32;
+                        bm.below = -1;
+                        bm.vx = 0.0;
+                        bm.vy = 0.0;
+                    } else {
+                        let md = max_depth(season, c.taskbar, s);
+                        c.deposit(j, PI * b.r * b.r * 0.35 / CW as f32, md);
+                        bursts.push(b.clone());
+                        balls[bi].dead = true;
+                    }
+                }
+            }
+        }
+        balls.retain(|b| !b.dead);
+        self.play.balls = balls;
+        for b in bursts {
+            self.burst_ball(&b);
+        }
+        for (x, y, r) in splats {
+            let seed = self.rng.next();
+            self.play.add_splat(x, y, r, seed);
+        }
+        for sp in self.play.splats.iter_mut() {
+            sp.age += dt;
+        }
+        self.play.splats.retain(|sp| sp.age <= 9.0);
+
+        if season == SEA_WINTER && self.set.snowmen && self.set.enabled {
+            self.auto_snowmen(dt);
+        }
+    }
+
+    /// на толстом сугробе снеговик появляется сам
+    fn auto_snowmen(&mut self, dt: f32) {
+        let s = self.s;
+        let hs: Vec<isize> = self.wins.iter().map(|w| w.h).collect();
+        for h in hs {
+            let (visn, avg, md, n, left) = {
+                let Some(c) = self.caps.get(&h) else { continue };
+                if c.no_snow {
+                    continue;
+                }
+                let md = max_depth(SEA_WINTER, c.taskbar, s);
+                let mut sum = 0.0;
+                let mut visn = 0;
+                for j in 0..c.n() as usize {
+                    if c.vis[j] != 0 {
+                        sum += c.d[j];
+                        visn += 1;
+                    }
+                }
+                (visn, if visn > 0 { sum / visn as f32 } else { 0.0 }, md, c.n(), c.r.l)
+            };
+            let width = visn as f32 * CW as f32;
+            let max_men = if width > 900.0 * s { 2 } else { 1 };
+            let men = self.play.balls.iter().filter(|b| !b.dead && b.state == BallState::Rest && b.below < 0 && b.cap == h && b.auto_man).count();
+            if !(width > 170.0 * s && avg > 0.72 * md && men < max_men) {
+                continue;
+            }
+            let ready = {
+                let Some(c) = self.caps.get_mut(&h) else { continue };
+                if c.man_delay <= 0.0 {
+                    c.man_delay = 15.0;
+                }
+                c.man_timer += dt;
+                if c.man_timer < c.man_delay {
+                    false
+                } else {
+                    c.man_timer = 0.0;
+                    true
+                }
+            };
+            if !ready {
+                continue;
+            }
+            let delay = self.rng.range(10.0, 30.0);
+            if let Some(c) = self.caps.get_mut(&h) {
+                c.man_delay = delay;
+            }
+            let margin = (14.0 * s / CW as f32) as i32 + 2;
+            for _ in 0..12 {
+                let j = margin + (self.rng.f() * (n - 2 * margin).max(1) as f32) as i32;
+                if j - margin < 0 || j + margin >= n {
+                    continue;
+                }
+                let Some(c) = self.caps.get(&h) else { break };
+                let ok_snow = ((j - margin)..=(j + margin)).all(|k| c.vis[k as usize] != 0 && c.d[k as usize] >= 0.6 * md);
+                let mx = left as f32 + (j as f32 + 0.5) * CW as f32;
+                let free = !self.play.balls.iter().any(|b| {
+                    !b.dead && b.state == BallState::Rest && b.below < 0 && b.cap == h && (b.x - mx).abs() < 60.0 * s
+                });
+                if ok_snow && free {
+                    let sc = self.rng.range(0.85, 1.15) * s;
+                    let id1 = self.play.new_ball(mx, 0.0, 5.6 * sc, BallState::Rest);
+                    let id2 = self.play.new_ball(mx, 0.0, 4.1 * sc, BallState::Rest);
+                    let id3 = self.play.new_ball(mx, 0.0, 3.0 * sc, BallState::Rest);
+                    let look = self.rng.next();
+                    for (id, below) in [(id1, -1), (id2, id1), (id3, id2)] {
+                        if let Some(b) = self.play.ball_mut(id) {
+                            b.auto_man = true;
+                            b.below = below;
+                            b.cap = if below < 0 { h } else { 0 };
+                            b.rel_x = if below < 0 { mx - left as f32 } else { 0.0 };
+                            if below < 0 {
+                                b.look = look;
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    pub fn draw_play(&self, cv: &mut Canvas, w: &World) {
+        let s = self.s;
+        let (vx, vy) = (w.vx as f32, w.vy as f32);
+        // снег на «стекле»
+        for sp in &self.play.splats {
+            let fade = if sp.age > 6.0 { 1.0 - (sp.age - 6.0) / 3.0 } else { 1.0 };
+            let (x, y) = (sp.x - vx, sp.y - vy);
+            cv.disc(x, y, sp.r, 250.0, 252.0, 255.0, 0.85 * fade, 2.0, 0.0);
+            for k in 0..9u32 {
+                let hsh = hash2(sp.seed as i32, k as i32);
+                let a = (hsh & 1023) as f32 / 1023.0 * 2.0 * PI;
+                let d = sp.r * (0.8 + ((hsh >> 10) & 255) as f32 / 255.0 * 0.7);
+                let rr = sp.r * (0.18 + ((hsh >> 18) & 255) as f32 / 255.0 * 0.25);
+                cv.disc(x + a.cos() * d, y + a.sin() * d, rr, 250.0, 252.0, 255.0, 0.8 * fade, 1.2, 0.0);
+            }
+            // потёки вниз
+            for k in 0..3u32 {
+                let hsh = hash2(sp.seed as i32 + 7, k as i32);
+                let dx = ((hsh & 255) as f32 / 255.0 - 0.5) * sp.r * 1.2;
+                let len = sp.r * (0.4 + ((hsh >> 8) & 255) as f32 / 255.0) * (sp.age / 9.0 * 2.0).min(1.0) * 1.5;
+                let n = (len / (1.5 * s)).max(1.0) as i32;
+                for i in 0..n {
+                    let t = i as f32 / n as f32;
+                    cv.disc(x + dx, y + sp.r * 0.6 + t * len, sp.r * 0.12 * (1.0 - t * 0.6), 245.0, 248.0, 255.0, 0.7 * fade, 1.0, 0.0);
+                }
+            }
+        }
+        // снежки и снеговики — снизу вверх
+        let mut order: Vec<&Ball> = self.play.balls.iter().filter(|b| !b.dead).collect();
+        order.sort_by(|a, b| b.y.total_cmp(&a.y));
+        for b in order {
+            let (x, y) = (b.x - vx, b.y - vy);
+            cv.disc(x, y, b.r, 248.0, 250.0, 255.0, 1.0, 1.0, 0.28);
+        }
+        // лица, руки, шапки — у стопок из двух шаров и выше
+        for base in self.play.balls.iter().filter(|b| !b.dead && b.state == BallState::Rest && b.below < 0) {
+            let mut stack = vec![base];
+            while let Some(up) = self.play.balls.iter().find(|x| !x.dead && x.state == BallState::Rest && x.below == stack.last().unwrap().id) {
+                stack.push(up);
+                if stack.len() > 6 {
+                    break;
+                }
+            }
+            if stack.len() < 2 {
+                continue;
+            }
+            self.draw_snowman(cv, &stack, base.look, vx, vy);
+        }
+    }
+
+    fn draw_snowman(&self, cv: &mut Canvas, stack: &[&Ball], look: u32, vx: f32, vy: f32) {
+        let s = self.s;
+        let head = stack[stack.len() - 1];
+        let body = stack[stack.len() - 2];
+        let (hx, hy, hr) = (head.x - vx, head.y - vy, head.r);
+        let face = if look & 1 == 0 { 1.0 } else { -1.0 };
+        // глаза
+        let ey = hy - hr * 0.18;
+        for side in [-1.0f32, 1.0] {
+            let ex = hx + face * hr * 0.12 + side * hr * 0.3;
+            cv.disc(ex, ey, (hr * 0.11).max(0.8 * s), 30.0, 30.0, 36.0, 1.0, 0.8, 0.0);
+        }
+        // морковка
+        let nl = hr * (0.55 + ((look >> 3) & 3) as f32 * 0.12);
+        let (nx, ny) = (hx + face * hr * 0.15, hy + hr * 0.08);
+        let steps = (nl / (0.6 * s)).max(2.0) as i32;
+        for i in 0..steps {
+            let t = i as f32 / steps as f32;
+            cv.disc(nx + face * t * nl, ny + t * hr * 0.05, (hr * 0.13) * (1.0 - t) + 0.4 * s, 245.0, 128.0, 30.0, 1.0, 0.8, 0.0);
+        }
+        // рот — точки дугой
+        if (look >> 5) & 1 == 0 {
+            for i in 0..5 {
+                let a = PI * (0.25 + 0.125 * i as f32);
+                cv.disc(hx + face * hr * 0.1 + a.cos() * hr * 0.45, hy + a.sin() * hr * 0.45 + hr * 0.05, (hr * 0.06).max(0.6 * s), 40.0, 40.0, 46.0, 1.0, 0.8, 0.0);
+            }
+        }
+        // руки-веточки
+        let (bx, by, br) = (body.x - vx, body.y - vy, body.r);
+        for side in [-1.0f32, 1.0] {
+            let up = if (look >> (7 + side.max(0.0) as u32)) & 1 == 0 { -0.55 } else { 0.2 };
+            let (x0, y0) = (bx + side * br * 0.85, by - br * 0.2);
+            let (x1, y1) = (x0 + side * br * 1.1, y0 + up * br);
+            cv.thin_line(x0, y0, x1, y1, 110.0, 72.0, 40.0, 1.0);
+            cv.thin_line(x0 + 0.5, y0, x1 + 0.5, y1, 110.0, 72.0, 40.0, 0.8);
+            let (mx, my) = (x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.7);
+            cv.thin_line(mx, my, mx + side * br * 0.25, my - br * 0.3, 110.0, 72.0, 40.0, 1.0);
+        }
+        // пуговицы
+        for i in 0..2 {
+            cv.disc(bx + face * br * 0.1, by - br * 0.25 + i as f32 * br * 0.45, (br * 0.09).max(0.7 * s), 40.0, 40.0, 46.0, 1.0, 0.8, 0.0);
+        }
+        // шапка: ведро, цилиндр или вязаная
+        let (hat_r, hat_g, hat_b) = match (look >> 11) % 4 {
+            0 => (200.0, 48.0, 48.0),
+            1 => (60.0, 90.0, 170.0),
+            2 => (40.0, 40.0, 48.0),
+            _ => (70.0, 140.0, 80.0),
+        };
+        let top = hy - hr * 0.8;
+        match (look >> 14) % 3 {
+            0 => {
+                // ведро
+                for i in 0..((hr * 0.9 / (0.5 * s)).max(2.0) as i32) {
+                    let t = i as f32 / ((hr * 0.9 / (0.5 * s)).max(2.0));
+                    let half = hr * (0.55 + 0.2 * (1.0 - t));
+                    cv.thin_line(hx - half, top - t * hr * 0.9, hx + half, top - t * hr * 0.9, 150.0, 155.0, 165.0, 1.0);
+                }
+            }
+            1 => {
+                // цилиндр
+                cv.thin_line(hx - hr * 0.95, top, hx + hr * 0.95, top, hat_r * 0.4, hat_g * 0.4, hat_b * 0.4, 1.0);
+                cv.thin_line(hx - hr * 0.95, top + 0.8, hx + hr * 0.95, top + 0.8, hat_r * 0.4, hat_g * 0.4, hat_b * 0.4, 1.0);
+                let n = (hr * 1.1 / (0.5 * s)).max(2.0) as i32;
+                for i in 0..n {
+                    let y = top - i as f32 * 0.5 * s;
+                    cv.thin_line(hx - hr * 0.6, y, hx + hr * 0.6, y, 34.0, 34.0, 40.0, 1.0);
+                }
+            }
+            _ => {
+                // вязаная шапка с помпоном
+                cv.ellipse(hx, top + hr * 0.05, hr * 0.85, hr * 0.5, hat_r, hat_g, hat_b, 1.0);
+                cv.disc(hx, top - hr * 0.5, hr * 0.22, 250.0, 250.0, 250.0, 1.0, 1.0, 0.2);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stacked_ball_follows_the_one_below() {
+        let mut p = Play::default();
+        let a = p.new_ball(100.0, 100.0, 6.0, BallState::Rest);
+        let b = p.new_ball(100.0, 80.0, 4.0, BallState::Rest);
+        p.ball_mut(b).unwrap().below = a;
+        assert_eq!(p.above(a), Some(b));
+        p.held = Some(b);
+        p.release();
+        assert!(p.ball(b).is_some_and(|x| x.state == BallState::Fly));
+    }
+}

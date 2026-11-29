@@ -54,6 +54,12 @@ export function PodokonnikEffects() {
         <PkRow title={t("podokonnik.fx.caps_taskbar")} desc={t("podokonnik.fx.caps_taskbar_d")}>
           <PkSwitch value={s.capsTaskbar} onChange={(capsTaskbar) => patchFxSettings({ capsTaskbar })} />
         </PkRow>
+        <PkRow title={t("podokonnik.fx.interact")} desc={t("podokonnik.fx.interact_d")}>
+          <PkSwitch value={s.interact} onChange={(interact) => patchFxSettings({ interact })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.snowmen")} desc={t("podokonnik.fx.snowmen_d")}>
+          <PkSwitch value={s.snowmen} onChange={(snowmen) => patchFxSettings({ snowmen })} />
+        </PkRow>
       </PkGroup>
 
       <PkH2>{t("podokonnik.life")}</PkH2>

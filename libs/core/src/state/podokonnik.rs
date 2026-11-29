@@ -38,6 +38,10 @@ pub struct PodokonnikFxSettings {
     pub cursor_trail: i32,
     /// размер курсора Windows в пикселях
     pub cursor_px: i32,
+    /// играть со снегом мышкой
+    pub interact: bool,
+    /// снеговики сами появляются на толстых сугробах
+    pub snowmen: bool,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -58,6 +62,8 @@ impl Default for PodokonnikFxSettings {
             fps: 60,
             cursor_trail: 0,
             cursor_px: 32,
+            interact: false,
+            snowmen: true,
         }
     }
 }

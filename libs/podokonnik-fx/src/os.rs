@@ -26,6 +26,38 @@ use crate::engine::{Engine, World, auto_season};
 use crate::{FxSettings, Shared};
 
 static WINS_DIRTY: AtomicBool = AtomicBool::new(true);
+/// игра мышкой сейчас возможна (не спрятано игрой на весь экран)
+static PLAY_ON: AtomicBool = AtomicBool::new(false);
+
+thread_local! {
+    /// движок потока эффектов — хук мыши зовётся в этом же потоке, пока он ждёт сообщений
+    static ENGINE: std::cell::Cell<*mut Engine> = const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
+/// хук мыши: ловим нажатия только по снегу, всё остальное проходит как обычно
+unsafe extern "system" fn mouse_hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    unsafe {
+        if code == HC_ACTION as i32 && PLAY_ON.load(Ordering::Relaxed) {
+            let eng = ENGINE.with(|e| e.get());
+            if !eng.is_null() {
+                let m = &*(lp as *const MSLLHOOKSTRUCT);
+                let (x, y) = (m.pt.x, m.pt.y);
+                let eng = &mut *eng;
+                let ours = match wp as u32 {
+                    WM_LBUTTONDOWN => eng.mouse_down(x, y),
+                    WM_LBUTTONUP => eng.mouse_up(x, y),
+                    WM_RBUTTONDOWN => eng.right_down(x, y),
+                    WM_RBUTTONUP => eng.right_up(),
+                    _ => false,
+                };
+                if ours {
+                    return 1;
+                }
+            }
+        }
+        CallNextHookEx(std::ptr::null_mut(), code, wp, lp)
+    }
+}
 static WINS_MOVING: AtomicBool = AtomicBool::new(false);
 
 fn wide(s: &str) -> Vec<u16> {
@@ -612,6 +644,8 @@ pub fn run(shared: Arc<Shared>) {
         let mut hole: Option<Rect> = None;
         let (_, mut hour) = local_time();
         let mut drew = true;
+        let mut mouse: HHOOK = std::ptr::null_mut();
+        ENGINE.with(|e| e.set(&mut eng as *mut Engine));
 
         'main: loop {
             let mut msg: MSG = std::mem::zeroed();
@@ -689,6 +723,16 @@ pub fn run(shared: Arc<Shared>) {
             let covered = hole.is_some_and(|h| {
                 h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
             });
+            // хук мыши — только пока играть можно
+            let want_hook = set.interact && eng.season == crate::caps::SEA_WINTER;
+            if want_hook && mouse.is_null() {
+                mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
+            } else if !want_hook && !mouse.is_null() {
+                UnhookWindowsHookEx(mouse);
+                mouse = std::ptr::null_mut();
+                eng.play.release();
+            }
+            PLAY_ON.store(want_hook && !covered, Ordering::Relaxed);
 
             if !covered {
                 win_age += dt;
@@ -729,7 +773,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             // кадр
-            let active = !covered && (set.enabled || eng.any_snow() || eng.trail_busy(&w));
+            let active = !covered && (set.enabled || eng.any_snow() || eng.trail_busy(&w) || eng.play.any());
             if active || drew {
                 cv.clear_dirty();
                 cv.hole = match hole {
@@ -757,6 +801,11 @@ pub fn run(shared: Arc<Shared>) {
             MsgWaitForMultipleObjects(0, std::ptr::null(), 0, wait, QS_ALLINPUT);
         }
 
+        PLAY_ON.store(false, Ordering::Relaxed);
+        if !mouse.is_null() {
+            UnhookWindowsHookEx(mouse);
+        }
+        ENGINE.with(|e| e.set(std::ptr::null_mut()));
         for h in hooks {
             if !h.is_null() {
                 UnhookWinEvent(h);

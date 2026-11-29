@@ -484,6 +484,10 @@ podokonnik:
     weather: Weather effects
     weather_d: Snow, petals, fluff or leaves fall over the desktop
     wind_d: Middle — calm, left and right — blows that way
+    interact: Play with the mouse
+    interact_d: 'In winter: press a snowdrift to grab a snowball, release to throw. Right button throws it at the screen. A ball on a ball makes a snowman'
+    snowmen: Snowmen appear by themselves
+    snowmen_d: When a snowdrift gets thick
   hide_fullscreen: Hide in games and fullscreen video
   hide_maximized: Hide over a maximized window
   home:

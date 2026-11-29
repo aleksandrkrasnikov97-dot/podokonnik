@@ -34,5 +34,7 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         fps: fps as i32,
         cursor_trail: get("CursorTrail", 0).min(4) as i32,
         cursor_px: 32,
+        interact: get("Interact", 0) != 0,
+        snowmen: get("Snowmen", 1) != 0,
     })
 }

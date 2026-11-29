@@ -141,6 +141,7 @@ pub struct Engine {
     racc: f32,
     win_dt: f32,
     pub trail: crate::trail::Trail,
+    pub play: crate::play::Play,
 }
 
 impl Engine {
@@ -164,6 +165,7 @@ impl Engine {
             racc: 0.0,
             win_dt: 0.0,
             trail: crate::trail::Trail::default(),
+            play: crate::play::Play::default(),
         }
     }
 
@@ -508,6 +510,7 @@ impl Engine {
         self.update_particles(dt, w);
         self.update_caps(dt);
         self.update_critters(dt, w);
+        self.update_play(dt, w);
         let wind = self.base_wind();
         let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
         self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
@@ -515,7 +518,7 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.play.busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -1182,6 +1185,7 @@ impl Engine {
         self.draw_caps(cv, w);
         self.draw_particles(cv, w);
         self.draw_critters(cv, w);
+        self.draw_play(cv, w);
         self.trail.draw(cv, w.vx, w.vy, self.s);
     }
 

@@ -686,6 +686,23 @@ podokonnik:
     done_keep: "Reports cleared, the wallpaper stays"
     done_unban: "Unblocked"
     done_official: "Done"
+  q:
+    title: "Quality"
+    max: "Maximum"
+    bal: "Balanced"
+    eco: "Economy"
+    d_max: "Maximum smoothness, all effects at full strength"
+    d_bal: "60 fps, saves power on battery"
+    d_eco: "For weak computers and laptops"
+    d_custom: "Custom settings below"
+    light: "Light mode"
+    light_d: "No more than 30 fps, for weak computers"
+    battery: "On battery"
+    battery_d: "When the laptop isn’t charging"
+    battery_now: "The laptop is on battery now"
+    bat_0: "As usual"
+    bat_1: "Economy"
+    bat_2: "Wallpapers paused"
   wp:
     add_file: Add file
     folder: Wallpaper folder

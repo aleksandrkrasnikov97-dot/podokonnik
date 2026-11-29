@@ -112,6 +112,10 @@ pub struct FxSettings {
     pub weather_dir: f32,
     pub weather_temp: f32,
     pub weather_text: String,
+    /// лёгкий режим и экономия от батареи: не больше 30 кадров
+    pub light: bool,
+    pub battery: i32,
+    pub on_battery: bool,
 }
 
 impl Default for FxSettings {
@@ -164,6 +168,9 @@ impl Default for FxSettings {
             weather_dir: 0.0,
             weather_temp: 0.0,
             weather_text: String::new(),
+            light: false,
+            battery: 0,
+            on_battery: false,
         }
     }
 }
@@ -182,6 +189,14 @@ pub struct Shared {
     pub ny_demo: AtomicBool,
     /// сколько молний ударило (обои вспыхивают)
     pub bolts: AtomicU32,
+}
+
+impl FxSettings {
+    /// кадров в секунду с учётом лёгкого режима и батареи
+    pub fn effective_fps(&self) -> u32 {
+        let f = self.fps.clamp(15, 144) as u32;
+        if self.light || (self.on_battery && self.battery >= 1) { f.min(30) } else { f }
+    }
 }
 
 /// запущенные эффекты

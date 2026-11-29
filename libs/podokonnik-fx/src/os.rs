@@ -916,7 +916,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             // темп: пока что-то движется — fps из настроек, иначе редко
-            let fps = set.fps.clamp(15, 144) as u32;
+            let fps = set.effective_fps();
             let ms = if active { 1000 / fps } else { 250 };
             if ms < 30 && !period {
                 timeBeginPeriod(1);

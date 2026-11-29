@@ -50,6 +50,7 @@ pub fn start() {
     music::start();
     hotkeys::sync(settings.hotkeys);
     weather::start();
+    start_power_watch();
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
         let mut seen = 0u32;
@@ -230,6 +231,7 @@ impl crate::tauri_handlers::Handlers {
                 settings.weather_dir = cur.weather_dir;
                 settings.weather_temp = cur.weather_temp;
                 settings.weather_text = cur.weather_text.clone();
+                settings.on_battery = cur.on_battery;
             } else {
                 // город вписали руками — найдём заново
                 settings.weather_lat = 0.0;
@@ -237,6 +239,11 @@ impl crate::tauri_handlers::Handlers {
             }
             if settings.weather_on != cur.weather_on || settings.weather_city != cur.weather_city {
                 weather::kick();
+            }
+            settings.on_battery = cur.on_battery;
+            // «от батареи — обои на паузе» — это режим производительности Seelen при работе от батареи
+            if settings.battery != cur.battery {
+                set_wall_battery_pause(settings.battery >= 2);
             }
         }
         save_settings(&settings)?;
@@ -250,6 +257,47 @@ impl crate::tauri_handlers::Handlers {
         tauri::async_runtime::spawn(async { cursors::sync().await.log_error() });
         Ok(())
     }
+}
+
+/// пауза живых обоев от батареи: режим производительности Seelen «от батареи»
+fn set_wall_battery_pause(pause: bool) {
+    use seelen_core::state::PerformanceMode;
+    let want = if pause { PerformanceMode::Minimal } else { PerformanceMode::Disabled };
+    if crate::state::FULL_STATE.load().settings.performance_mode.on_battery == want {
+        return;
+    }
+    crate::state::FULL_STATE.rcu(|state| {
+        let mut state = state.cloned();
+        state.settings.performance_mode.on_battery = want;
+        state
+    });
+    crate::state::FULL_STATE.load().write_settings().log_error();
+}
+
+/// ноутбук от батареи? раз в 20 секунд — для «От батареи — экономно»
+fn start_power_watch() {
+    crate::get_tokio_handle().spawn(async {
+        loop {
+            let b = on_battery();
+            if b != FX_SETTINGS.lock().on_battery {
+                log::info!("Подоконник: {}", if b { "от батареи" } else { "от сети" });
+                patch_fx(|s| s.on_battery = b);
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+        }
+    });
+}
+
+#[cfg(windows)]
+fn on_battery() -> bool {
+    // ACLineStatus: 0 — от батареи; BatteryFlag 128 — батареи нет
+    crate::windows_api::WindowsApi::get_system_power_status()
+        .is_ok_and(|st| st.ACLineStatus == 0 && st.BatteryFlag != 128)
+}
+
+#[cfg(not(windows))]
+fn on_battery() -> bool {
+    false
 }
 
 /// поменять настройки эффектов изнутри программы (погода и т. п.) и сообщить окну настроек

@@ -95,6 +95,12 @@ pub struct PodokonnikFxSettings {
     pub weather_temp: f32,
     /// строка для настроек: «Город: +5°, дождь, ветер 12 км/ч»
     pub weather_text: String,
+    /// лёгкий режим: не больше 30 кадров — для слабых компьютеров
+    pub light: bool,
+    /// от батареи: 0 — как обычно, 1 — экономно (не больше 30 кадров), 2 — ещё и обои на паузе
+    pub battery: i32,
+    /// ноутбук сейчас от батареи (это программа узнаёт сама)
+    pub on_battery: bool,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -146,6 +152,9 @@ impl Default for PodokonnikFxSettings {
             weather_dir: 0.0,
             weather_temp: 0.0,
             weather_text: String::new(),
+            light: false,
+            battery: 0,
+            on_battery: false,
         }
     }
 }

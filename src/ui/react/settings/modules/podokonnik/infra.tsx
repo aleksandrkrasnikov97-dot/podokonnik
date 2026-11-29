@@ -5,8 +5,16 @@ import cs from "./infra.module.css";
 import { useTranslation } from "react-i18next";
 
 import { fxSettings, loadFxSettings, patchFxSettings, setWeatherCity } from "./application.ts";
+import { settings as appSettings } from "../../state/mod.ts";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+
+/** быстрый выбор качества (как в 5.x) */
+const QUALITY = {
+  max: { fps: 60, light: false, battery: 0 },
+  bal: { fps: 60, light: false, battery: 1 },
+  eco: { fps: 30, light: true, battery: 2 },
+};
 
 /** «Эффекты» — как в Подоконнике 5.x: погода, сугробы, живность, когда снег прячется */
 export function PodokonnikEffects() {
@@ -21,6 +29,12 @@ export function PodokonnikEffects() {
 
   const s = fxSettings.value;
   if (!s) return null;
+  // «от батареи — обои на паузе» живёт в режиме производительности Seelen
+  const battery = appSettings.value.performanceMode.onBattery !== "Disabled" ? 2 : Math.min(s.battery, 1);
+  const quality = (Object.keys(QUALITY) as (keyof typeof QUALITY)[]).find((k) => {
+    const q = QUALITY[k];
+    return q.fps === s.fps && q.light === s.light && q.battery === battery;
+  }) ?? "custom";
   const findCity = async () => {
     setBusy(true);
     setErr(await setWeatherCity(city ?? s.weatherCity));
@@ -246,6 +260,26 @@ export function PodokonnikEffects() {
 
       <PkH2>{t("podokonnik.performance")}</PkH2>
       <PkGroup>
+        <PkRow title={t("podokonnik.q.title")} desc={t(`podokonnik.q.d_${quality}`)}>
+          <PkSeg<string>
+            value={quality}
+            options={["max", "bal", "eco"].map((v) => ({ value: v, label: t(`podokonnik.q.${v}`) }))}
+            onChange={(q) => q in QUALITY && patchFxSettings(QUALITY[q as keyof typeof QUALITY])}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.q.light")} desc={t("podokonnik.q.light_d")}>
+          <PkSwitch value={s.light} onChange={(light) => patchFxSettings({ light })} />
+        </PkRow>
+        <PkRow
+          title={t("podokonnik.q.battery")}
+          desc={s.onBattery ? t("podokonnik.q.battery_now") : t("podokonnik.q.battery_d")}
+        >
+          <PkSeg
+            value={battery}
+            options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.q.bat_${v}`) }))}
+            onChange={(b) => patchFxSettings({ battery: b })}
+          />
+        </PkRow>
         <PkRow title={t("podokonnik.fps")} desc={t("podokonnik.fx.fps_d")}>
           <PkSeg
             value={s.fps}

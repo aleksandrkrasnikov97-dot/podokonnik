@@ -73,6 +73,8 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         weather_city: city.as_ref().map(|c| c.0.clone()).unwrap_or_default(),
         weather_lat: city.as_ref().map(|c| c.1).unwrap_or_default(),
         weather_lon: city.as_ref().map(|c| c.2).unwrap_or_default(),
+        light: get("Light", 0) != 0,
+        battery: get("Battery", 0).min(2) as i32,
         ..Default::default()
     })
 }

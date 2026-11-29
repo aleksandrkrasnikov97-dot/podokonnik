@@ -36,5 +36,5 @@ pub fn minimize_console() {
 
 /// Per user local data folder of Seelen UI (logs, saved state).
 pub fn local_data_dir() -> Result<PathBuf> {
-    Ok(imp::local_app_data()?.join("com.seelen.seelen-ui"))
+    Ok(imp::local_app_data()?.join("ru.podokonnik.app"))
 }

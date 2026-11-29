@@ -25,7 +25,7 @@ use crate::{
     },
 };
 
-pub const SERVICE_DISPLAY_NAME: &str = "Seelen UI Service";
+pub const SERVICE_DISPLAY_NAME: &str = "Podokonnik Service";
 
 static ASYNC_RUNTIME_HANDLE: OnceLock<tokio::runtime::Handle> = OnceLock::new();
 

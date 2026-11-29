@@ -19,7 +19,7 @@ pub fn prepare_process() -> Result<()> {
 // https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createmutexw
 pub fn is_already_running() -> bool {
     let session_id = WindowsApi::current_session_id();
-    let mutex_name = format!("Local\\Seelen-UI-Service-Instance-{session_id}");
+    let mutex_name = format!("Local\\Podokonnik-Service-Instance-{session_id}");
     let mutex_name_wide = WindowsString::from_str(&mutex_name);
 
     // Try to create a named mutex specific to the current session

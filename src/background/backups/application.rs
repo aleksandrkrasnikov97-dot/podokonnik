@@ -14,7 +14,7 @@ const PRODUCT_BASE_URL: &str = "https://product.staging.seelen.io";
 #[cfg(not(dev))]
 const PRODUCT_BASE_URL: &str = "https://product.seelen.io";
 
-const BACKUP_NAME: &str = "seelen-ui-settings";
+const BACKUP_NAME: &str = "podokonnik-settings";
 
 #[derive(Serialize)]
 struct BackupPayload {

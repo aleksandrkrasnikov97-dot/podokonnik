@@ -6,8 +6,8 @@ use windows_core::{BSTR, Interface};
 
 use crate::error::Result;
 
-const TASK_FOLDER: &str = r"\Seelen";
-const TASK_NAME: &str = "Seelen UI Service";
+const TASK_FOLDER: &str = r"\Podokonnik";
+const TASK_NAME: &str = "Podokonnik Service";
 
 pub fn is_enabled() -> Result<bool> {
     Com::run_with_context(|| unsafe {

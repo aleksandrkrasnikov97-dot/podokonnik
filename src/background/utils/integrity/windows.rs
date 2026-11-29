@@ -26,7 +26,7 @@ fn is_uac_enabled() -> bool {
 pub fn is_already_running() -> bool {
     unsafe {
         let session_id = WindowsApi::current_session_id();
-        let mutex_name = format!("Local\\Seelen-UI-Instance-{}", session_id);
+        let mutex_name = format!("Local\\Podokonnik-Instance-{}", session_id);
         let mutex_name_wide = WindowsString::from_str(&mutex_name);
 
         // Try to create a named mutex specific to the current session

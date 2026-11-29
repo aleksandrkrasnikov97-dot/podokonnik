@@ -42,9 +42,9 @@ const WEBSITE_BASE_URL: &str = "https://seelen.io";
 /// Credential store resource identifier used for all Seelen auth tokens.
 /// Dev and production builds use different keys so their sessions don't collide.
 #[cfg(dev)]
-const CREDENTIAL_RESOURCE: &str = "SeelenUI:auth:dev";
+const CREDENTIAL_RESOURCE: &str = "Podokonnik:auth:dev";
 #[cfg(not(dev))]
-const CREDENTIAL_RESOURCE: &str = "SeelenUI:auth";
+const CREDENTIAL_RESOURCE: &str = "Podokonnik:auth";
 const ACCESS_TOKEN_KEY: &str = "access_token";
 const REFRESH_TOKEN_KEY: &str = "refresh_token";
 
@@ -247,7 +247,7 @@ impl SessionManager {
         Self::instance().lock().pending_state = Some(state.clone());
         let url = format!(
             "{WEBSITE_BASE_URL}/signin?app_redirect={}&state={state}",
-            urlencoding::encode("seelen-ui.uri://auth/callback"),
+            urlencoding::encode("podokonnik.uri://auth/callback"),
         );
         open::that(url)?;
         Ok(())

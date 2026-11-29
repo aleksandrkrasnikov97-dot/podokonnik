@@ -70,6 +70,11 @@ async fn send_event(install_id: Uuid) {
 ///
 /// Errors obtaining the install ID are logged but do not affect the rest of the app.
 pub fn start_telemetry() {
+    // Подоконник: статистику на серверы Seelen не отправляем
+    #[allow(clippy::needless_return)]
+    if true {
+        return;
+    }
     let install_id = match crate::platform::install_id::get_or_create() {
         Ok(id) => id,
         Err(err) => {

@@ -11,9 +11,9 @@ use windows_core::{BSTR, Interface};
 
 use crate::{error::Result, modules::startup::domain::StartupSystem, windows_api::WindowsApi};
 
-const GROUP_FOLDER: &str = "\\Seelen";
+const GROUP_FOLDER: &str = "\\Podokonnik";
 const OLD_APP_TASK_NAME: &str = "Seelen-UI";
-const SERVICE_TASK_NAME: &str = "Seelen UI Service";
+const SERVICE_TASK_NAME: &str = "Podokonnik Service";
 
 /// Startup through a Task Scheduler task, so the service runs elevated without a UAC prompt.
 pub struct WindowsStartup;

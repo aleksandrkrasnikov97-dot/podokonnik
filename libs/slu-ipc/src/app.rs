@@ -29,7 +29,7 @@ impl IPC for AppIpc {
 impl AppIpc {
     /// Constructs the endpoint path for a specific session ID
     pub fn path_with_session(session_id: u32) -> String {
-        Platform::endpoint("seelen-ui", session_id)
+        Platform::endpoint("podokonnik", session_id)
     }
 
     /// Starts the IPC listener on its own thread and runtime, fully independent from the caller's

@@ -28,7 +28,7 @@ use crate::{
     widgets::{show_settings_at, trigger_dialog_backend},
 };
 
-pub const URI: &str = "seelen-ui.uri:";
+pub const URI: &str = "podokonnik.uri:";
 
 pub async fn process_uri(uri: &str) -> Result<()> {
     log::trace!("Loading URI: {uri}");

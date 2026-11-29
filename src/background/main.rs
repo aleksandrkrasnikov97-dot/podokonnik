@@ -65,7 +65,7 @@ pub fn get_tokio_handle() -> &'static tokio::runtime::Handle {
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     if let Err(err) = SeelenLogger::init() {
-        let fallback = std::env::temp_dir().join("seelen-ui-logger-error.log");
+        let fallback = std::env::temp_dir().join("podokonnik-logger-error.log");
         let _ = std::fs::write(&fallback, format!("Failed to initialize logger: {err:?}"));
         return std::process::ExitCode::from(1);
     }

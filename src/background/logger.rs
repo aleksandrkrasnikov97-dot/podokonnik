@@ -24,7 +24,7 @@ impl SeelenLogger {
     const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024; // 5MB
 
     pub fn init() -> Result<()> {
-        let logs_folder = paths::local_data_dir()?.join("com.seelen.seelen-ui/logs");
+        let logs_folder = paths::local_data_dir()?.join("ru.podokonnik.app/logs");
         std::fs::create_dir_all(&logs_folder)?;
 
         let log_path = logs_folder.join("Seelen UI.log");

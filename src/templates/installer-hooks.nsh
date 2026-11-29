@@ -17,6 +17,8 @@
   RMDir /r "$INSTDIR\runtime"
 
   File /a "${__FILEDIR__}\..\..\sluhk.dll"
+  ; Подоконник: помощник сброса — возвращает курсоры, значки и тему панели, которые ставил Подоконник 5.x
+  File /a "${__FILEDIR__}\..\..\podokonnik-restore.exe"
   File /a "${__FILEDIR__}\..\..\SHA256SUMS"
   File /a "${__FILEDIR__}\..\..\SHA256SUMS.sig"
 
@@ -45,10 +47,18 @@
   DetailPrint 'Exec: slu-service.exe uninstall'
   nsExec::Exec '"$INSTDIR\slu-service.exe" uninstall'
   Pop $0
+  ; Подоконник: при удалении вернуть Windows как было — курсоры, тему панели задач и «Пуска», значки
+  IfFileExists "$INSTDIR\podokonnik-restore.exe" 0 podokonnik_restore_done
+    DetailPrint 'Podokonnik: restoring cursors, taskbar theme and icons'
+    ExecWait '"$INSTDIR\podokonnik-restore.exe" --restore-cursors'
+    ExecWait '"$INSTDIR\podokonnik-restore.exe" --restore-theme'
+    ExecWait '"$INSTDIR\podokonnik-restore.exe" --restore-icons'
+  podokonnik_restore_done:
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
   Delete "$INSTDIR\sluhk.dll"
+  Delete "$INSTDIR\podokonnik-restore.exe"
   Delete "$INSTDIR\SHA256SUMS"
   Delete "$INSTDIR\SHA256SUMS.sig"
   Delete "$INSTDIR\seelen_ui.pdb"

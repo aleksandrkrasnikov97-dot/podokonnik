@@ -27,6 +27,12 @@ jobs:
       - name: Build hook DLL
         run: cargo build --release --target x86_64-pc-windows-msvc -p sluhk
 
+      - name: Podokonnik restore helper
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/x86_64-pc-windows-msvc/release | Out-Null
+          Copy-Item src/templates/podokonnik-restore.exe target/x86_64-pc-windows-msvc/release/podokonnik-restore.exe
+
       - name: Build and bundle (NSIS, unsigned)
         run: npx tauri build --ci --verbose --target x86_64-pc-windows-msvc --bundles nsis
 

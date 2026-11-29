@@ -253,10 +253,13 @@ fn run_wait(exe: &Path, arg: &str) {
 /// перед переходом вернуть всё, что 5.x поменял в Windows: курсоры, значки ярлыков и папок,
 /// тему панели задач и «Пуска» — теми же командами, что вызывает удаление 5.x
 fn reset_5x(exes: &[PathBuf]) {
-    let Some(exe) = exes.first() else {
-        log("сброс: 5.x на диске не найден");
+    // 5.x на диске нет — тот же сброс умеет помощник, который ставится вместе с 6.x
+    let helper = installed_exe().and_then(|e| e.parent().map(|d| d.join("podokonnik-restore.exe"))).filter(|p| p.exists());
+    let Some(exe) = exes.first().cloned().or(helper) else {
+        log("сброс: ни 5.x, ни помощника сброса не найдено");
         return;
     };
+    let exe = &exe;
     log(&format!("сброс через {}", exe.display()));
     for arg in ["--restore-cursors", "--restore-icons", "--restore-theme"] {
         run_wait(exe, arg);

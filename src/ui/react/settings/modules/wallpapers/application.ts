@@ -30,6 +30,8 @@ export interface WpItem {
   kind?: string;
   downloads?: number;
   features?: string[];
+  /** выложил создатель Подоконника */
+  official?: boolean;
   /** уже установленные обои */
   installed?: Wallpaper;
 }
@@ -113,7 +115,7 @@ export const community = signal({
   spare: false,
 });
 
-const commItem = (c: any): WpItem => ({
+export const commItem = (c: any): WpItem => ({
   key: `community:${c.id}`,
   source: "community",
   id: String(c.id),
@@ -124,6 +126,7 @@ const commItem = (c: any): WpItem => ({
   size: c.size,
   kind: c.kind,
   downloads: c.downloads,
+  official: !!c.official,
 });
 
 export async function loadCommunity(more = false) {

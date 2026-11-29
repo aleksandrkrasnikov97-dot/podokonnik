@@ -3,6 +3,7 @@
 //! Эффекты рисует крейт `podokonnik-fx` в своём потоке и своём прозрачном окне; здесь — запуск при старте,
 //! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
 
+mod community;
 pub mod cursors;
 mod hotkeys;
 pub mod icons;
@@ -194,6 +195,18 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
         FX_SETTINGS.lock().clone()
+    }
+
+    pub fn podokonnik_comm_is_mod() -> bool {
+        community::is_moderator()
+    }
+
+    pub async fn podokonnik_comm_mod(path: String) -> Result<serde_json::Value> {
+        community::mod_api(path).await
+    }
+
+    pub async fn podokonnik_comm_share(id: String, title: String, author: String) -> Result<String> {
+        community::share(id, title, author).await
     }
 
     pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {

@@ -27,6 +27,13 @@ export async function setWeatherCity(city: string): Promise<string | null> {
     fxSettings.value = await invoke(SeelenCommand.PodokonnikWeatherCity, { city });
     return null;
   } catch (e) {
-    return String(e);
+    return errText(e);
   }
+}
+
+/** текст ошибки от программы: «App("…")» → «…» */
+export function errText(e: unknown): string {
+  const s = String(e);
+  const m = s.match(/^[A-Za-z]+\("([\s\S]*)"\)$/);
+  return m ? m[1]!.replace(/\\"/g, '"') : s;
 }

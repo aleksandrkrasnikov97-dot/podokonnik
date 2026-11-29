@@ -41,6 +41,7 @@ import { PkGroup, PkH2, PkRow, PkSeg, PkSwitch } from "../../components/pk/index
 import { getResourceText } from "libs/ui/react/utils/index.ts";
 
 import cs from "./index.module.css";
+import { ModPanel, ShareDialog, useIsModerator } from "./community.tsx";
 
 type Filter = "season" | "all" | "fav" | "catalog" | "community" | "s0" | "s1" | "s2" | "s3" | "mine";
 const FILTERS: Filter[] = ["season", "all", "fav", "catalog", "community", "s0", "s1", "s2", "s3", "mine"];
@@ -54,6 +55,9 @@ export function WallpapersPage() {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<Filter>(() => (localStorage.getItem("pk-wp-filter") as Filter) || "season");
   const [reportItem, setReportItem] = useState<WpItem | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [modView, setModView] = useState(false);
+  const isMod = useIsModerator();
   const season = seasonNow();
 
   useEffect(() => {
@@ -191,6 +195,19 @@ export function WallpapersPage() {
 
       {filter === "community" && (
         <div className={cs.commBar}>
+          <Button type="primary" onClick={() => setSharing(true)}>
+            <Icon iconName="TbUpload" /> {t("podokonnik.comm.share_btn")}
+          </Button>
+          {isMod && (
+            <Button onClick={() => setModView(!modView)}>
+              {modView ? t("podokonnik.comm.normal_view") : t("podokonnik.comm.mod_btn")}
+            </Button>
+          )}
+        </div>
+      )}
+      {filter === "community" && modView && isMod && <ModPanel />}
+      {filter === "community" && !(modView && isMod) && (
+        <div className={cs.commBar}>
           <Input.Search
             allowClear
             placeholder={t("podokonnik.wp.search")}
@@ -226,7 +243,7 @@ export function WallpapersPage() {
         </p>
       )}
 
-      <div className={cs.grid}>
+      <div className={cs.grid} hidden={filter === "community" && modView && isMod}>
         {list.map((it) => (
           <Card
             key={it.key}
@@ -381,6 +398,11 @@ export function WallpapersPage() {
           ))}
         </div>
       </Modal>
+      <ShareDialog
+        open={sharing}
+        mine={mine.filter((m) => !m.id.startsWith("@user/pk-bi-"))}
+        onClose={() => setSharing(false)}
+      />
     </>
   );
 }
@@ -399,7 +421,12 @@ function Card({ item, isCurrent, onReport }: { item: WpItem; isCurrent: boolean;
   else if (item.installed) badge = t("podokonnik.wp.downloaded");
   else if (item.size) badge = mb(item.size);
 
-  const sub = [item.author, item.license, item.downloads ? `↓ ${item.downloads}` : ""].filter(Boolean).join(" · ");
+  const sub = [
+    item.official ? t("podokonnik.comm.official") : "",
+    item.author,
+    item.license,
+    item.downloads ? `↓ ${item.downloads}` : "",
+  ].filter(Boolean).join(" · ");
 
   return (
     <div

@@ -793,6 +793,15 @@ slu_commands_declaration! {
         @fallible()
         podokonnik_set_wall(settings: PodokonnikWallSettings),
     PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
+    PodokonnikCommIsMod = podokonnik_comm_is_mod() -> bool,
+    PodokonnikCommMod =
+        @async()
+        @fallible()
+        podokonnik_comm_mod(path: String) -> serde_json::Value,
+    PodokonnikCommShare =
+        @async()
+        @fallible()
+        podokonnik_comm_share(id: String, title: String, author: String) -> String,
     PodokonnikWeatherCity =
         @async()
         @fallible()

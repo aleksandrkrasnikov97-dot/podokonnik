@@ -32,7 +32,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "publisher": "Podokonnik",
     "category": "Utility",
     "copyright": "© 2026 Красников Александр; основа — Seelen UI © eythaann (AGPL-3.0)",

@@ -4,7 +4,6 @@ import { Widget } from "@seelen-ui/lib";
 
 import { Routing } from "./router.tsx";
 import { ThumbnailGeneratorModal } from "./components/ThumbnailGeneratorModal/index.tsx";
-import { WelcomeModal } from "./components/WelcomeModal/infra.tsx";
 import { fxSettings, loadFxSettings } from "./modules/podokonnik/application.ts";
 
 /** цвет акцента по времени года, как в Подоконнике 5.x: зима, весна, лето, осень */
@@ -29,6 +28,10 @@ export function App() {
   useEffect(() => {
     document.body.dataset.season = String(season);
   }, [season]);
+
+  useEffect(() => {
+    document.body.dataset.design = localStorage.getItem("pk-design") || "blue";
+  }, []);
 
   useEffect(() => {
     setTimeout(() => {
@@ -62,7 +65,6 @@ export function App() {
     >
       <Routing />
       <ThumbnailGeneratorModal />
-      <WelcomeModal />
     </ConfigProvider>
   );
 }

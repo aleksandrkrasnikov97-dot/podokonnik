@@ -6,6 +6,8 @@ import { DeveloperTools } from "./modules/developer/infra.tsx";
 import { Information } from "./modules/extras/infrastructure.tsx";
 import { General } from "./modules/general/infra/index.tsx";
 import { PodokonnikEffects } from "./modules/podokonnik/infra.tsx";
+import { LookView } from "./modules/look/infra.tsx";
+import { MoreSettings } from "./modules/settingsmore/infra.tsx";
 import { ResourcesView } from "./modules/resources/infra.tsx";
 import { Security } from "./modules/security/infra.tsx";
 import { Shortcuts } from "./modules/shortcuts/infrastructure.tsx";
@@ -17,12 +19,22 @@ import { ThemeView } from "./modules/resources/Theme/View.tsx";
 import { SingleWallpaperView } from "./modules/resources/Wallpapers/View.tsx";
 import { WidgetView } from "./modules/resources/Widget/View.tsx";
 
+function GeneralWithMore() {
+  return (
+    <>
+      <General />
+      <MoreSettings />
+    </>
+  );
+}
+
 export function Routing() {
   return (
     <Routes>
       <Route Component={Layout}>
         <Route index Component={Home} />
-        <Route path={RoutePath.General} Component={General} />
+        <Route path={RoutePath.General} Component={GeneralWithMore} />
+        <Route path="look" Component={LookView} />
         <Route path={RoutePath.Effects} Component={PodokonnikEffects} />
         <Route path={RoutePath.Security} Component={Security} />
         <Route path={RoutePath.Resource + "/*"} Component={ResourcesView} />

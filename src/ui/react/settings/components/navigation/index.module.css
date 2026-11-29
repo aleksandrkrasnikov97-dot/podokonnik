@@ -1,162 +1,60 @@
 /* меню слева — как в Подоконнике 5.x */
 .navigation {
   grid-row: 1/3;
-  position: relative;
-
   display: flex;
   flex-direction: column;
-
-  width: 248px;
-  overflow: hidden;
-  transition: width 250ms ease;
+  width: 232px;
+  height: 100vh;
+  padding: 22px 14px 16px;
   background: var(--pk-ink);
   border-right: 1px solid var(--pk-line);
   color: var(--pk-text);
-  padding: 18px 12px 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 
-  &.collapsed {
-    width: 68px;
-    padding: 18px 8px 12px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 26px;
+  app-region: drag;
+
+  svg {
+    width: 34px;
+    height: 34px;
+    color: var(--pk-accent);
+    transition: color 0.6s;
+    flex: none;
   }
 
-  .header {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 0 6px 18px;
-    app-region: drag;
-
-    > img {
-      width: 34px;
-      height: 34px;
-      flex: none;
-    }
-
-    > h1 {
-      flex: 1;
-      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
-      font-size: 21px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      text-wrap: nowrap;
-      overflow: hidden;
-
-      .collapsed & {
-        display: none;
-      }
-    }
-
-    .chevron {
-      app-region: no-drag;
-      border: 0;
-      background: transparent;
-      color: var(--pk-dim);
-      cursor: pointer;
-      padding: 6px;
-      border-radius: var(--pk-r-sm);
-
-      &:hover {
-        background: var(--pk-panel);
-        color: var(--pk-text);
-      }
-
-      .collapsed & {
-        position: absolute;
-        left: 18px;
-        top: 58px;
-      }
-    }
-  }
-
-  .find {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 36px;
-    margin: 0 4px 12px;
-    padding: 0 12px;
-    border: 1px solid var(--pk-line);
-    border-radius: 999px;
-    background: var(--pk-panel);
-    color: var(--pk-muted);
-    transition: border-color 0.2s;
-
-    &:focus-within {
-      border-color: var(--pk-accent);
-    }
-
-    input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      outline: none;
-      background: transparent;
-      color: var(--pk-text);
-      font: inherit;
-      font-size: 14px;
-    }
-  }
-
-  .body {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding-right: 2px;
-
-    &::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    .collapsed & {
-      margin-top: 36px;
-    }
-  }
-
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .groupTitle {
-    padding: 0 12px 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--pk-dim);
-  }
-
-  .empty {
-    padding: 12px;
-    color: var(--pk-muted);
-    font-size: 13px;
-  }
-
-  .footer {
-    padding-top: 10px;
-    margin-top: 8px;
-    border-top: 1px solid var(--pk-line);
+  b {
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 }
 
 .item {
-  width: 100%;
-  min-height: 44px;
-
   display: flex;
   align-items: center;
   gap: 12px;
-
-  position: relative;
-  padding: 8px 12px;
+  width: 100%;
+  padding: 11px 12px;
   border-radius: var(--pk-r-sm);
   color: var(--pk-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  font-size: 15px;
+  text-decoration: none;
+  flex: none;
+
+  :global(.slu-icon) {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    font-size: 20px;
+  }
 
   &:hover {
     background: var(--pk-panel);
@@ -176,47 +74,131 @@
     }
   }
 
-  :global(.slu-icon) {
-    width: 20px;
-    min-width: 20px;
-    font-size: 20px;
-  }
-
   .label {
     display: block;
-    min-width: 0;
-    font-size: 14.5px;
     line-height: 1.25;
+    min-width: 0;
 
     small {
       display: block;
       margin-top: 2px;
       font-size: 11.5px;
       color: var(--pk-dim);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .collapsed & {
-      display: none;
     }
   }
 }
 
-.iconWrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+.spacer {
+  flex: 1;
+  min-height: 16px;
 }
 
-.badge {
+.support :global(.slu-icon) {
+  color: #ff7a8a;
+}
+.support:hover {
+  background: rgba(255, 122, 138, 0.12);
+}
+
+.telegram :global(.slu-icon) {
+  color: #2aabee;
+}
+.telegram:hover {
+  background: rgba(42, 171, 238, 0.12);
+}
+
+.separator {
+  height: 1px;
+  margin: 8px 6px;
+  background: var(--pk-line);
+  flex: none;
+}
+
+/* стекло: меню — парящая матовая панель */
+:global(body[data-design="glass"]) .navigation {
+  margin: 12px 0 12px 12px;
+  height: calc(100vh - 24px);
+  border: 1px solid var(--pk-line);
+  border-radius: 24px;
+  background: var(--pk-ink);
+  backdrop-filter: var(--pk-blur);
+}
+:global(body[data-design="glass"]) .item.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pk-accent) 22%, transparent), var(--pk-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-accent) 35%, transparent);
+}
+
+/* Windows 11: полоска акцента у выбранного пункта */
+:global(body[data-design="fluent"]) .navigation {
+  background: transparent;
+  border-right: 0;
+}
+:global(body[data-design="fluent"]) .item {
+  position: relative;
+  padding: 9px 12px;
+}
+:global(body[data-design="fluent"]) .item.active::before {
+  content: "";
   position: absolute;
-  top: -2px;
-  right: -3px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: #f5a623;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: var(--pk-accent);
+}
+
+/* практичный: выбранный пункт — фон и полоска слева */
+:global(body[data-design="practical"]) .item {
+  position: relative;
+}
+:global(body[data-design="practical"]) .item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: var(--pk-accent);
+}
+
+/* как сайт: знак в рамке, жирный Manrope, выбранный пункт — светлая плашка как кнопка сезона */
+:global(body[data-design="blue"]) .navigation {
+  background: var(--pk-ink);
+}
+:global(body[data-design="blue"]) .brand {
+  svg {
+    width: 38px;
+    height: 38px;
+    padding: 7px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    color: var(--pk-text);
+  }
+
+  b {
+    font-family: Manrope, "Segoe UI", sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.026em;
+  }
+}
+:global(body[data-design="blue"]) .item {
+  font-weight: 650;
+  font-size: 14.5px;
+
+  .label small {
+    font-weight: 500;
+  }
+}
+:global(body[data-design="blue"]) .item.active {
+  background: var(--pk-panel2);
+  box-shadow: inset 0 0 0 1px var(--pk-line);
+
+  :global(.slu-icon) {
+    color: var(--pk-accent);
+  }
 }

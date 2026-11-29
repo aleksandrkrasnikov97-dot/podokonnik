@@ -1,1 +1,551 @@
+/* главная — как в Подоконнике 5.x */
+.home {
+  max-width: 1100px;
+  padding-bottom: 24px;
 
+  h2 {
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 30px 0 10px;
+  }
+}
+
+.hero {
+  position: relative;
+  height: 300px;
+  border-radius: var(--pk-r-lg);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--pk-sky1), var(--pk-sky2));
+  box-shadow: 0 0 0 1px var(--pk-line), 0 30px 80px -30px var(--pk-glow);
+  transition: background 0.6s;
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .frame {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 0;
+    height: 46%;
+    border-radius: 12px 12px 0 0;
+    background: rgba(12, 16, 30, 0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 0;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: -7px;
+      height: 9px;
+      border-radius: 8px 8px 3px 3px;
+      background: var(--cap);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    i {
+      position: absolute;
+      top: 10px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+    }
+  }
+
+  .caption {
+    position: absolute;
+    left: 28px;
+    top: 22px;
+    max-width: 60%;
+
+    .seasonName {
+      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    p {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 42ch;
+    }
+  }
+}
+
+@keyframes pk-fall {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 60px 220px;
+  }
+}
+
+.guide {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  margin: 22px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--pk-accent);
+  border-radius: var(--pk-r-md);
+  background: var(--pk-glow);
+
+  .guideText {
+    flex: 1;
+  }
+
+  ul {
+    margin: 8px 0;
+    padding-left: 18px;
+    color: var(--pk-muted);
+    list-style: disc;
+  }
+
+  li {
+    display: list-item;
+    margin: 4px 0;
+
+    b,
+    a {
+      color: var(--pk-text);
+      font-weight: 600;
+    }
+
+    a {
+      display: inline;
+    }
+
+    a:hover {
+      color: var(--pk-accent);
+    }
+  }
+
+  small {
+    color: var(--pk-muted);
+  }
+}
+
+.btn {
+  border: 0;
+  border-radius: var(--pk-r-sm);
+  padding: 10px 16px;
+  cursor: pointer;
+  background: var(--pk-panel2);
+  color: var(--pk-text);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--pk-line);
+  }
+}
+
+.hint {
+  color: var(--pk-muted);
+  margin: -4px 0 12px;
+}
+
+.tiles,
+.seasons {
+  display: grid;
+  gap: 12px;
+}
+
+.tiles {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.seasons {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.tile,
+.season {
+  border: 1px solid var(--pk-line);
+  background: var(--pk-panel);
+  border-radius: var(--pk-r-md);
+  padding: 14px 14px 13px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--pk-text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100px;
+
+  :global(.slu-icon) {
+    color: var(--pk-text);
+  }
+
+  position: relative;
+  min-height: 116px;
+
+  span,
+  b {
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--pk-panel2);
+    color: var(--pk-muted);
+  }
+
+  .chev {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    color: var(--pk-muted);
+
+    :global(.slu-icon) {
+      font-size: 14px !important;
+      width: 14px !important;
+    }
+  }
+
+  &[aria-pressed="true"] .badge {
+    background: var(--pk-accent);
+    color: var(--pk-accent-ink);
+  }
+
+  small {
+    color: var(--pk-muted);
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  &:hover {
+    border-color: var(--pk-dim);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--pk-accent);
+    background: var(--pk-panel2);
+    box-shadow: 0 0 0 1px var(--pk-accent);
+
+    :global(.slu-icon) {
+      color: var(--pk-accent);
+    }
+  }
+}
+
+:global(body[data-design="glass"]) .tile,
+:global(body[data-design="glass"]) .season,
+:global(body[data-design="glass"]) .guide {
+  backdrop-filter: var(--pk-blur);
+}
+:global(body[data-design="glass"]) .tile[aria-pressed="true"],
+:global(body[data-design="glass"]) .season[aria-pressed="true"] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pk-accent) 20%, transparent), var(--pk-panel) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-accent) 60%, transparent), 0 18px 40px -24px var(--pk-accent);
+  border-color: transparent;
+}
+:global(body[data-design="glass"]) .hero {
+  height: 320px;
+  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--pk-accent) 55%, transparent), inset 0 0 0 1px var(--pk-line);
+}
+:global(body[data-design="glass"]) .tile,
+:global(body[data-design="glass"]) .season {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+:global(body[data-design="glass"]) .tile:hover,
+:global(body[data-design="glass"]) .season:hover {
+  transform: translateY(-2px);
+}
+:global(body[data-design="fluent"]) .hero {
+  height: 260px;
+}
+
+/* практичный: компактная шапка, плитки без свечения — состояние видно по переключателю */
+:global(body[data-design="practical"]) .hero {
+  height: 170px;
+  box-shadow: inset 0 0 0 1px var(--pk-line);
+  background: linear-gradient(120deg, var(--pk-panel2), var(--pk-panel));
+
+  canvas {
+    opacity: 0.55;
+  }
+
+  .frame {
+    display: none;
+  }
+
+  .caption {
+    top: 26px;
+
+    .seasonName {
+      font-size: 34px;
+      text-shadow: none;
+    }
+
+    p {
+      color: var(--pk-muted);
+    }
+  }
+}
+:global(body[data-design="practical"]) .chips {
+  display: flex;
+}
+:global(body[data-design="practical"]) .guide {
+  border: 1px solid var(--pk-line);
+  border-left: 3px solid var(--pk-accent);
+  background: var(--pk-panel);
+}
+:global(body[data-design="practical"]) .tile[aria-pressed="true"],
+:global(body[data-design="practical"]) .season[aria-pressed="true"] {
+  border-color: var(--pk-line);
+  box-shadow: none;
+  background: var(--pk-panel);
+}
+:global(body[data-design="practical"]) .tile[aria-pressed="true"] :global(.slu-icon),
+:global(body[data-design="practical"]) .season[aria-pressed="true"] :global(.slu-icon) {
+  color: var(--pk-accent);
+}
+:global(body[data-design="practical"]) .season[aria-pressed="true"] {
+  border-color: var(--pk-accent);
+}
+:global(body[data-design="practical"]) .tile .badge {
+  display: none;
+}
+:global(body[data-design="practical"]) .toggle {
+  display: block;
+}
+
+.chips {
+  display: none;
+  gap: 8px;
+  margin-top: 14px;
+
+  span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    background: var(--pk-deep);
+    color: var(--pk-muted);
+    border: 1px solid var(--pk-line);
+
+    &[data-on] {
+      color: var(--pk-text);
+      border-color: color-mix(in srgb, var(--pk-accent) 50%, var(--pk-line));
+    }
+  }
+}
+
+/* переключатель в углу плитки (виден в «практичном» оформлении) */
+.toggle {
+  display: none;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--pk-line);
+  transition: background 0.2s;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+
+  &[data-on] {
+    background: var(--pk-accent);
+
+    &::after {
+      transform: translateX(16px);
+      background: var(--pk-accent-ink);
+    }
+  }
+}
+
+/* как сайт: шапка с нарисованным небом сезона, выбор сезона кнопками, карточки как на сайте */
+:global(body[data-design="blue"]) .hero {
+  height: 330px;
+  background:
+    linear-gradient(0deg, var(--pk-deep), transparent 45%),
+    radial-gradient(ellipse at 50% 48%, rgba(5, 12, 22, 0.55), rgba(5, 12, 22, 0.05) 78%),
+    var(--pk-scene) center 35% / cover var(--pk-sky1);
+  box-shadow: inset 0 0 0 1px var(--pk-line);
+
+  .frame {
+    display: none;
+  }
+
+  .caption {
+    left: 0;
+    right: 0;
+    top: 46px;
+    max-width: none;
+    text-align: center;
+
+    .seasonName {
+      font-family: Manrope, "Segoe UI", sans-serif;
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -0.07em;
+      line-height: 0.98;
+      color: #fffdf2;
+      text-shadow: 0 8px 36px rgba(2, 9, 20, 0.6);
+    }
+
+    p {
+      margin: 12px auto 0;
+      max-width: 34rem;
+      color: var(--pk-text);
+      font-weight: 570;
+      font-size: 17px;
+      text-shadow: 0 2px 17px #06111e;
+    }
+  }
+}
+:global(body[data-design="blue"]) .heroSeasons {
+  display: grid;
+}
+:global(body[data-design="blue"]) .seasonsBlock {
+  display: none;
+}
+:global(body[data-design="blue"]) .guide {
+  border: 1px solid var(--pk-line);
+  background: linear-gradient(150deg, var(--pk-panel2), transparent 75%), var(--pk-panel);
+}
+:global(body[data-design="blue"]) .btn {
+  background: var(--pk-action);
+  color: var(--pk-accent-ink);
+  font-weight: 800;
+}
+:global(body[data-design="blue"]) .home h2 {
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+:global(body[data-design="blue"]) .tile {
+  background: linear-gradient(150deg, var(--pk-panel2), transparent 75%), var(--pk-panel);
+  border-radius: 14px;
+  padding: 18px;
+  min-height: 150px;
+  transition: transform 0.3s ease, box-shadow 0.3s, border-color 0.3s;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--pk-line), var(--pk-accent) 45%);
+    box-shadow: 0 12px 32px rgba(2, 6, 14, 0.4);
+  }
+
+  b {
+    font-family: Manrope, "Segoe UI", sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    margin-top: 6px;
+  }
+
+  small {
+    font-size: 13.5px;
+    font-weight: 550;
+  }
+
+  .badge {
+    display: none;
+  }
+}
+:global(body[data-design="blue"]) .tile[aria-pressed="true"] {
+  border-color: var(--pk-line);
+  box-shadow: none;
+}
+:global(body[data-design="blue"]) .iconBox {
+  display: grid;
+}
+:global(body[data-design="blue"]) .tile > :global(.slu-icon) {
+  display: none;
+}
+:global(body[data-design="blue"]) .toggle {
+  display: block;
+  top: 22px;
+  right: 18px;
+}
+
+.heroSeasons {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  grid-template-columns: repeat(5, auto);
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--pk-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pk-chrome) 85%, transparent);
+  box-shadow: 0 7px 24px rgba(2, 9, 16, 0.4);
+  backdrop-filter: blur(15px);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--pk-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      background: rgba(236, 248, 255, 0.15);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: rgba(255, 255, 255, 0.27);
+      background: var(--pk-action);
+      color: var(--pk-accent-ink);
+    }
+  }
+}
+
+.iconBox {
+  display: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--pk-line);
+  border-radius: 11px;
+  background: var(--pk-deep);
+  color: var(--pk-accent);
+
+  :global(.slu-icon) {
+    color: var(--pk-accent) !important;
+  }
+}

@@ -1,11 +1,11 @@
-import { Select, Slider, Switch } from "antd";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { fxSettings, loadFxSettings, patchFxSettings } from "./application.ts";
 
-import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../components/SettingsBox/index.tsx";
+import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 
+/** «Эффекты» — как в Подоконнике 5.x: погода, сугробы, живность, когда снег прячется */
 export function PodokonnikEffects() {
   const { t } = useTranslation();
 
@@ -15,137 +15,84 @@ export function PodokonnikEffects() {
 
   const s = fxSettings.value;
   if (!s) return null;
-
-  const seasonOptions = [4, 0, 1, 2, 3].map((v) => ({ value: v, label: t(`podokonnik.season.${v}`) }));
-  const rainOptions = [0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.rain.${v}`) }));
-  const fireflyOptions = [0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.fireflies.${v}`) }));
-  const fpsOptions = [20, 30, 60, 90, 120, 144].map((v) => ({ value: v, label: `${v}` }));
+  const off = !s.enabled;
 
   return (
     <>
-      <SettingsGroup>
-        <SettingsOption
-          label={<b>{t("podokonnik.enabled")}</b>}
-          description={t("podokonnik.enabled_description")}
-          action={<Switch checked={s.enabled} onChange={(enabled) => patchFxSettings({ enabled })} />}
-        />
-      </SettingsGroup>
+      <PkH2>{t("podokonnik.weather")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.fx.weather")} desc={t("podokonnik.fx.weather_d")}>
+          <PkSwitch value={s.enabled} onChange={(enabled) => patchFxSettings({ enabled })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.season_mode")} desc={t("podokonnik.fx.season_d")}>
+          <PkSeg
+            value={s.seasonMode}
+            options={[0, 1, 2, 3, 4].map((v) => ({ value: v, label: t(`podokonnik.season.${v}`) }))}
+            onChange={(seasonMode) => patchFxSettings({ seasonMode })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.intensity")} desc={t("podokonnik.fx.intensity_d")} off={off}>
+          <PkRange value={s.intensity} onChange={(intensity) => patchFxSettings({ intensity })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.wind")} desc={t("podokonnik.fx.wind_d")} off={off}>
+          <PkRange value={s.wind} onChange={(wind) => patchFxSettings({ wind })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.rain_mode")} desc={t("podokonnik.fx.rain_d")} off={off}>
+          <PkSeg
+            value={s.rainMode}
+            options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.rain.${v}`) }))}
+            onChange={(rainMode) => patchFxSettings({ rainMode })}
+          />
+        </PkRow>
+      </PkGroup>
 
-      <SettingsGroup>
-        <SettingsSubGroup label={t("podokonnik.weather")}>
-          <SettingsOption
-            label={t("podokonnik.season_mode")}
-            action={
-              <Select
-                style={{ width: 180 }}
-                value={s.seasonMode}
-                options={seasonOptions}
-                onChange={(seasonMode) => patchFxSettings({ seasonMode })}
-              />
-            }
-          />
-          <SettingsOption
-            label={t("podokonnik.intensity")}
-            action={
-              <Slider
-                style={{ width: 180 }}
-                min={0}
-                max={100}
-                value={s.intensity}
-                onChange={(intensity) => patchFxSettings({ intensity })}
-              />
-            }
-          />
-          <SettingsOption
-            label={t("podokonnik.wind")}
-            action={
-              <Slider
-                style={{ width: 180 }}
-                min={0}
-                max={100}
-                value={s.wind}
-                onChange={(wind) => patchFxSettings({ wind })}
-              />
-            }
-          />
-          <SettingsOption
-            label={t("podokonnik.rain_mode")}
-            action={
-              <Select
-                style={{ width: 180 }}
-                value={s.rainMode}
-                options={rainOptions}
-                onChange={(rainMode) => patchFxSettings({ rainMode })}
-              />
-            }
-          />
-        </SettingsSubGroup>
-      </SettingsGroup>
+      <PkH2>{t("podokonnik.fx.caps_title")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.fx.caps_windows")} desc={t("podokonnik.fx.caps_windows_d")}>
+          <PkSwitch value={s.capsWindows} onChange={(capsWindows) => patchFxSettings({ capsWindows })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.caps_taskbar")} desc={t("podokonnik.fx.caps_taskbar_d")}>
+          <PkSwitch value={s.capsTaskbar} onChange={(capsTaskbar) => patchFxSettings({ capsTaskbar })} />
+        </PkRow>
+      </PkGroup>
 
-      <SettingsGroup>
-        <SettingsSubGroup label={t("podokonnik.caps")}>
-          <SettingsOption
-            label={t("podokonnik.caps_windows")}
-            action={<Switch checked={s.capsWindows} onChange={(capsWindows) => patchFxSettings({ capsWindows })} />}
+      <PkH2>{t("podokonnik.life")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.critters")} desc={t("podokonnik.fx.critters_d")}>
+          <PkSwitch value={s.critters} onChange={(critters) => patchFxSettings({ critters })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fireflies_label")} desc={t("podokonnik.fx.fireflies_d")}>
+          <PkSeg
+            value={s.fireflies}
+            options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.fireflies.${v}`) }))}
+            onChange={(fireflies) => patchFxSettings({ fireflies })}
           />
-          <SettingsOption
-            label={t("podokonnik.caps_taskbar")}
-            action={<Switch checked={s.capsTaskbar} onChange={(capsTaskbar) => patchFxSettings({ capsTaskbar })} />}
-          />
-        </SettingsSubGroup>
-      </SettingsGroup>
+        </PkRow>
+      </PkGroup>
 
-      <SettingsGroup>
-        <SettingsSubGroup label={t("podokonnik.life")}>
-          <SettingsOption
-            label={t("podokonnik.critters")}
-            action={<Switch checked={s.critters} onChange={(critters) => patchFxSettings({ critters })} />}
-          />
-          <SettingsOption
-            label={t("podokonnik.fireflies_label")}
-            action={
-              <Select
-                style={{ width: 180 }}
-                value={s.fireflies}
-                options={fireflyOptions}
-                onChange={(fireflies) => patchFxSettings({ fireflies })}
-              />
-            }
-          />
-        </SettingsSubGroup>
-      </SettingsGroup>
+      <PkH2>{t("podokonnik.fx.hide_title")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.fx.hide_fullscreen")} desc={t("podokonnik.fx.hide_fullscreen_d")}>
+          <PkSwitch value={s.hideFullscreen} onChange={(hideFullscreen) => patchFxSettings({ hideFullscreen })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.hide_maximized")} desc={t("podokonnik.fx.hide_maximized_d")}>
+          <PkSwitch value={s.hideMaximized} onChange={(hideMaximized) => patchFxSettings({ hideMaximized })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.bg_only")} desc={t("podokonnik.fx.bg_only_d")}>
+          <PkSwitch value={s.bgOnly} onChange={(bgOnly) => patchFxSettings({ bgOnly })} />
+        </PkRow>
+      </PkGroup>
 
-      <SettingsGroup>
-        <SettingsSubGroup label={t("podokonnik.performance")}>
-          <SettingsOption
-            label={t("podokonnik.hide_fullscreen")}
-            action={
-              <Switch checked={s.hideFullscreen} onChange={(hideFullscreen) => patchFxSettings({ hideFullscreen })} />
-            }
+      <PkH2>{t("podokonnik.performance")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.fps")} desc={t("podokonnik.fx.fps_d")}>
+          <PkSeg
+            value={s.fps}
+            options={[30, 60, 120, 144].map((v) => ({ value: v, label: `${v}` }))}
+            onChange={(fps) => patchFxSettings({ fps })}
           />
-          <SettingsOption
-            label={t("podokonnik.hide_maximized")}
-            action={
-              <Switch checked={s.hideMaximized} onChange={(hideMaximized) => patchFxSettings({ hideMaximized })} />
-            }
-          />
-          <SettingsOption
-            label={t("podokonnik.bg_only")}
-            action={<Switch checked={s.bgOnly} onChange={(bgOnly) => patchFxSettings({ bgOnly })} />}
-          />
-          <SettingsOption
-            label={t("podokonnik.fps")}
-            action={
-              <Select
-                style={{ width: 180 }}
-                value={s.fps}
-                options={fpsOptions}
-                onChange={(fps) => patchFxSettings({ fps })}
-              />
-            }
-          />
-        </SettingsSubGroup>
-      </SettingsGroup>
+        </PkRow>
+      </PkGroup>
     </>
   );
 }

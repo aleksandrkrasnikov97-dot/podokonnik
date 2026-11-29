@@ -1,0 +1,71 @@
+// Подоконник: пункты меню (как в 5.x) и всё, что находит поиск «Найти настройку».
+import { Icon } from "libs/ui/react/components/Icon/index.tsx";
+import { getResourceText } from "libs/ui/react/utils/index.ts";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import { RoutePath } from "./routes.tsx";
+import { widgets } from "../../state/resources.ts";
+
+export const WALLPAPER_ROUTE = `/widget?${new URLSearchParams({ id: "@seelen/wallpaper-manager" })}`;
+export const LookRoute = "/look";
+
+export interface NavEntry {
+  key: string;
+  route: string;
+  label: string;
+  desc: string;
+  icon: ReactNode;
+  /** слова, по которым поиск тоже находит пункт */
+  words?: string;
+}
+
+/** основные разделы — слева, как в Подоконнике 5.x */
+export function useMainEntries(): NavEntry[] {
+  const { t } = useTranslation();
+  return [
+    { key: "home", route: RoutePath.Home, label: t("podokonnik.menu.home"), desc: t("podokonnik.menu.home_d"), icon: <Icon iconName="TbHome" /> },
+    { key: "effects", route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
+    { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },
+    { key: "resources", route: RoutePath.Resource, label: t("podokonnik.menu.resources"), desc: t("podokonnik.menu.resources_d"), icon: <Icon iconName="TbFolders" />, words: t("podokonnik.menu.resources_w") },
+    { key: "look", route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
+  ];
+}
+
+export function useSettingsEntry(): NavEntry {
+  const { t } = useTranslation();
+  return { key: "general", route: RoutePath.General, label: t("podokonnik.menu.settings"), desc: t("podokonnik.menu.settings_d"), icon: <Icon iconName="TbSettings" />, words: t("podokonnik.menu.settings_w") };
+}
+
+/** всё, что можно найти поиском: разделы, настройки «ещё», панели и виджеты */
+export function useSearchEntries(): NavEntry[] {
+  const { t, i18n } = useTranslation();
+  const main = useMainEntries();
+  const settings = useSettingsEntry();
+  const more: NavEntry[] = [
+    [RoutePath.Security, "security", "MdSecurity"],
+    [RoutePath.SettingsByMonitor, "monitors", "PiMonitorBold"],
+    [RoutePath.SettingsByApplication, "specific_apps", "IoIosApps"],
+    [RoutePath.Shortcuts, "shortcuts", "MdLaunch"],
+    [RoutePath.DevTools, "developer", "PiCodeBold"],
+    [RoutePath.Extras, "extras", "PiInfoFill"],
+  ].map(([route, key, icon]) => ({
+    key: key!,
+    route: route!,
+    label: t(`header.labels.${key}`),
+    desc: t(`podokonnik.nav.${key}`, { defaultValue: "" }),
+    icon: <Icon iconName={icon as any} />,
+  }));
+  const widgetEntries: NavEntry[] = widgets.value
+    .filter((w) => !w.hidden)
+    .map((w) => ({
+      key: w.id,
+      route: `/widget?${new URLSearchParams({ id: w.id })}`,
+      label: getResourceText(w.metadata.displayName, i18n.language),
+      desc: t(`podokonnik.nav.widget_${(w.id.split("/").pop() ?? "").replace(/-/g, "_")}`, {
+        defaultValue: getResourceText(w.metadata.description, i18n.language),
+      }),
+      icon: <Icon iconName={(w.icon as any) || "BiSolidWidget"} />,
+    }));
+  return [...main, settings, ...more, ...widgetEntries];
+}

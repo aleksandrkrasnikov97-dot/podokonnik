@@ -1,48 +1,161 @@
-.header {
-  height: 100%;
-
-  background: var(--pk-deep);
-  padding-left: 40px !important;
-
-  font-weight: 600;
-  padding: 0 var(--spacing-s);
+/* верхняя полоса справа — как в Подоконнике 5.x */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
   display: flex;
-  display: grid;
-  grid-template-columns: 1fr auto;
+  justify-content: flex-end;
   align-items: center;
-  gap: var(--spacing-s);
+  gap: 8px;
+  padding: 14px 16px 0 22px;
+  height: 64px;
   app-region: drag;
 
-  button {
+  > * {
     app-region: no-drag;
   }
+}
 
-  .title {
+.find {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  width: 250px;
+  padding: 0 12px;
+  border: 1px solid var(--pk-line);
+  border-radius: 999px;
+  background: var(--pk-panel);
+  color: var(--pk-muted);
+  transition: border-color 0.2s, width 0.2s;
+
+  &:focus-within {
+    border-color: var(--pk-accent);
+    width: 320px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--pk-text);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+.findRes {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  width: 380px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 6px;
+  background: var(--pk-panel);
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-r-md);
+  box-shadow: 0 20px 60px -20px #000;
+  z-index: 20;
+}
+
+.findItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--pk-text);
+  padding: 9px 10px;
+  border-radius: var(--pk-r-sm);
+  cursor: pointer;
+  font: inherit;
+
+  b {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  small {
+    display: block;
+    color: var(--pk-muted);
+    font-size: 12px;
+    margin-top: 1px;
+  }
+
+  &:hover,
+  &[data-sel] {
+    background: var(--pk-panel2);
+  }
+}
+
+.findEmpty {
+  padding: 12px;
+  color: var(--pk-muted);
+  font-size: 13px;
+}
+
+.winBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--pk-r-sm);
+  background: transparent;
+  color: var(--pk-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--pk-panel);
+    color: var(--pk-text);
+  }
+
+  &[data-close]:hover {
+    background: #c42b1c;
+    color: #fff;
+  }
+}
+
+.pageTitle {
+  h1 {
     font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
-    font-size: 26px;
-    line-height: 1.2;
     font-weight: 650;
-    letter-spacing: -0.02em;
+    font-size: 34px;
+    letter-spacing: -0.025em;
+    margin: 6px 0 4px;
     display: flex;
     align-items: center;
-    gap: var(--spacing-s);
-    overflow: hidden;
-
-    a:hover {
-      color: var(--pk-accent);
-      cursor: pointer;
-    }
-
-    .part {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    gap: 10px;
   }
 
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-2xs);
+  p {
+    color: var(--pk-muted);
+    margin: 0 0 22px;
+    max-width: 62ch;
   }
+}
+
+:global(body[data-design="glass"]) .find {
+  backdrop-filter: var(--pk-blur);
+}
+
+:global(body[data-design="blue"]) .pageTitle h1 {
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+:global(body[data-design="blue"]) .pageTitle p {
+  font-weight: 550;
+}
+:global(body[data-design="blue"]) .find {
+  background: var(--pk-panel);
 }

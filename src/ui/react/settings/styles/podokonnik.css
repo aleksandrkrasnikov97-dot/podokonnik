@@ -144,3 +144,162 @@ a {
     box-shadow: inset 0 0 0 2px transparent;
   }
 }
+
+/* ---------------- современные варианты оформления ---------------- */
+
+/* «Стекло»: живой фон цвета сезона, полупрозрачные матовые панели, больше воздуха */
+body[data-design="glass"] {
+  --pk-deep: #0b0f1c;
+  --pk-ink: rgba(255, 255, 255, 0.04);
+  --pk-panel: rgba(255, 255, 255, 0.055);
+  --pk-panel2: rgba(255, 255, 255, 0.1);
+  --pk-line: rgba(255, 255, 255, 0.09);
+  --pk-muted: #a9b1cc;
+  --pk-dim: #7d86a6;
+  --pk-r-lg: 28px;
+  --pk-r-md: 20px;
+  --pk-r-sm: 12px;
+  --pk-blur: blur(22px) saturate(140%);
+}
+body[data-design="glass"] #root {
+  background:
+    radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--pk-accent) 28%, transparent), transparent 60%),
+    radial-gradient(800px 700px at -10% 110%, color-mix(in srgb, var(--pk-sky2) 45%, transparent), transparent 60%),
+    radial-gradient(600px 500px at 40% 40%, color-mix(in srgb, var(--pk-sky1) 60%, transparent), transparent 70%),
+    var(--pk-deep) !important;
+}
+
+/* «Windows 11»: спокойный графит, как системные приложения, тонкие линии, полоска у выбранного пункта */
+body[data-design="fluent"] {
+  --pk-deep: #1c1d22;
+  --pk-ink: #202127;
+  --pk-panel: #2a2b31;
+  --pk-panel2: #33343b;
+  --pk-line: #3a3b42;
+  --pk-text: #f3f3f5;
+  --pk-muted: #b9bac3;
+  --pk-dim: #8b8c96;
+  --pk-r-lg: 12px;
+  --pk-r-md: 8px;
+  --pk-r-sm: 6px;
+}
+body[data-design="fluent"] #root {
+  background: linear-gradient(160deg, #22232a 0%, #1b1c21 60%, #18191d 100%) !important;
+}
+
+/* «Практичный»: сдержанный графит, акцент только там, где он что-то значит (включено, выбрано) */
+body[data-design="practical"] {
+  --pk-deep: #15161a;
+  --pk-ink: #1b1c21;
+  --pk-panel: #212228;
+  --pk-panel2: #2a2b32;
+  --pk-line: #30313a;
+  --pk-text: #ececf1;
+  --pk-muted: #a4a6b1;
+  --pk-dim: #7d7f8b;
+  --pk-r-lg: 16px;
+  --pk-r-md: 12px;
+  --pk-r-sm: 8px;
+  --pk-accent: #7cc4f2;
+  --pk-accent-ink: #0b2233;
+  --pk-glow: rgba(124, 196, 242, 0.1);
+}
+body[data-design="practical"][data-season="1"] {
+  --pk-accent: #f29bb5;
+  --pk-accent-ink: #3a1020;
+  --pk-glow: rgba(242, 155, 181, 0.1);
+}
+body[data-design="practical"][data-season="2"] {
+  --pk-accent: #e7bd4f;
+  --pk-accent-ink: #3a2a05;
+  --pk-glow: rgba(231, 189, 79, 0.1);
+}
+body[data-design="practical"][data-season="3"] {
+  --pk-accent: #e98a4b;
+  --pk-accent-ink: #3a1a05;
+  --pk-glow: rgba(233, 138, 75, 0.1);
+}
+
+/* ---------------- «Как сайт» (podokonnik-blue): Manrope, палитра сайта по сезону, светлые кнопки ---------------- */
+
+body[data-design="blue"] {
+  --pk-deep: #0a111d;
+  --pk-ink: #0b1626;
+  --pk-panel: #0f1e31;
+  --pk-panel2: #13263b;
+  --pk-line: #2b415b;
+  --pk-text: #eff5fb;
+  --pk-muted: #b1c1d3;
+  --pk-dim: #8193a8;
+  --pk-accent: #a5d3ff;
+  --pk-accent-ink: #141e28;
+  --pk-action: #dfedff;
+  --pk-chrome: #0b2848;
+  --pk-glow: rgba(165, 211, 255, 0.12);
+  --pk-sky1: #10264e;
+  --pk-r-lg: 18px;
+  --pk-r-md: 14px;
+  --pk-r-sm: 10px;
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+}
+body[data-design="blue"][data-season="1"] {
+  --pk-deep: #150f1c;
+  --pk-ink: #1a1322;
+  --pk-panel: #22182a;
+  --pk-panel2: #2d2037;
+  --pk-line: #4c3655;
+  --pk-text: #fff0fb;
+  --pk-muted: #cfbfd5;
+  --pk-dim: #9f8ca6;
+  --pk-accent: #f4b9db;
+  --pk-accent-ink: #2a1424;
+  --pk-action: #f7d8ea;
+  --pk-chrome: #35203f;
+  --pk-glow: rgba(244, 185, 219, 0.12);
+  --pk-sky1: #291d3b;
+}
+body[data-design="blue"][data-season="2"] {
+  --pk-deep: #071815;
+  --pk-ink: #0a1f1c;
+  --pk-panel: #0d2522;
+  --pk-panel2: #132f2a;
+  --pk-line: #305449;
+  --pk-text: #edfaf0;
+  --pk-muted: #b6cdc4;
+  --pk-dim: #86a196;
+  --pk-accent: #b2eab6;
+  --pk-accent-ink: #0f2a1a;
+  --pk-action: #e2f4ca;
+  --pk-chrome: #113631;
+  --pk-glow: rgba(178, 234, 182, 0.12);
+  --pk-sky1: #072f31;
+}
+body[data-design="blue"][data-season="3"] {
+  --pk-deep: #180f12;
+  --pk-ink: #1e1316;
+  --pk-panel: #27191c;
+  --pk-panel2: #352225;
+  --pk-line: #543a3c;
+  --pk-text: #fff2e7;
+  --pk-muted: #d7c2bf;
+  --pk-dim: #a68f8c;
+  --pk-accent: #ffc19b;
+  --pk-accent-ink: #2e1810;
+  --pk-action: #ffdfc4;
+  --pk-chrome: #422827;
+  --pk-glow: rgba(255, 193, 155, 0.12);
+  --pk-sky1: #2e1924;
+}
+body[data-design="blue"] #root {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--pk-panel) 40%, transparent)), var(--pk-deep) !important;
+}
+body[data-design="blue"] h1,
+body[data-design="blue"] h2,
+body[data-design="blue"] b {
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+}
+body[data-design="blue"] .ant-btn-primary:not(.ant-btn-dangerous) {
+  background: var(--pk-action) !important;
+  color: var(--pk-accent-ink) !important;
+  font-weight: 800;
+}

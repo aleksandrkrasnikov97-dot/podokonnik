@@ -2,18 +2,25 @@
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: min-content 1fr;
-  grid-template-rows: 64px 1fr;
+  grid-template-columns: 232px 1fr;
   background: var(--pk-deep);
+}
 
-  .content {
-    height: 100%;
-    padding: 8px 40px 48px !important;
-    /* background:
-      linear-gradient(217deg, var(--color-red-100), rgba(255, 0, 0, 0) 70%),
-      linear-gradient(127deg, var(--color-blue-100), rgba(0, 0, 255, 0) 70%),
-      linear-gradient(336deg, var(--color-cyan-100), rgba(0, 255, 0, 0) 70%); */
-    padding: var(--spacing-s);
-    overflow: auto;
-  }
+.main {
+  position: relative;
+  height: 100vh;
+  overflow: auto;
+}
+
+.page {
+  padding: 56px 40px 48px;
+  max-width: 1180px;
+}
+
+:global(body[data-design="glass"]) .layout,
+:global(body[data-design="fluent"]) .layout {
+  background: transparent;
+}
+:global(body[data-design="glass"]) .layout {
+  grid-template-columns: 244px 1fr;
 }

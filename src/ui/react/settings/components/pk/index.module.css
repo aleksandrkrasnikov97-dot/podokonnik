@@ -1,0 +1,151 @@
+.h2 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 30px 0 12px;
+}
+
+.lead {
+  color: var(--pk-muted);
+  margin: 0 0 8px;
+  max-width: 62ch;
+}
+
+.group {
+  background: var(--pk-panel);
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-r-md);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--pk-line);
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &[data-off] {
+    opacity: 0.45;
+  }
+
+  &[data-click] {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--pk-panel2);
+    }
+  }
+
+  .txt {
+    flex: 1;
+    min-width: 0;
+
+    b {
+      display: block;
+      font-weight: 600;
+    }
+
+    small {
+      display: block;
+      color: var(--pk-muted);
+      font-size: 13px;
+    }
+  }
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 300px;
+  flex: none;
+
+  :global(.ant-slider) {
+    flex: 1;
+    margin: 0 !important;
+  }
+
+  output {
+    min-width: 42px;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--pk-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.seg {
+  display: inline-flex;
+  flex: none;
+  background: var(--pk-deep);
+  border: 1px solid var(--pk-line);
+  border-radius: 999px;
+  padding: 3px;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--pk-muted);
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13.5px;
+
+    &[aria-pressed="true"] {
+      background: var(--pk-accent);
+      color: var(--pk-accent-ink);
+      font-weight: 600;
+    }
+  }
+}
+
+:global(body[data-design="glass"]) .group {
+  backdrop-filter: var(--pk-blur);
+  box-shadow: 0 20px 50px -30px rgba(0, 0, 0, 0.6);
+}
+:global(body[data-design="glass"]) .row {
+  padding: 17px 22px;
+}
+
+:global(body[data-design="blue"]) .h2 {
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+:global(body[data-design="blue"]) .group {
+  background: linear-gradient(150deg, var(--pk-panel2), transparent 75%), var(--pk-panel);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(2, 6, 14, 0.35);
+}
+:global(body[data-design="blue"]) .row .txt b {
+  font-weight: 750;
+}
+:global(body[data-design="blue"]) .seg {
+  background: color-mix(in srgb, var(--pk-chrome) 85%, transparent);
+  border-color: var(--pk-line);
+  border-radius: 12px;
+  padding: 4px;
+
+  button {
+    border-radius: 9px;
+    font-weight: 750;
+    color: var(--pk-text);
+
+    &:hover {
+      background: rgba(236, 248, 255, 0.12);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--pk-action);
+      color: var(--pk-accent-ink);
+    }
+  }
+}

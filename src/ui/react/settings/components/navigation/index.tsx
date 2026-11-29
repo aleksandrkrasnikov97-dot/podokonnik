@@ -1,205 +1,64 @@
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { getResourceText } from "libs/ui/react/utils/index.ts";
-import { Tooltip } from "antd";
-import { memo, useState } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
 
 import { cx } from "../../modules/shared/utils/app.ts";
 
-import { RouteIcons, RoutePath } from "./routes.tsx";
+import { type NavEntry, useMainEntries, useSettingsEntry } from "./entries.tsx";
 import cs from "./index.module.css";
-import { resourcesWithUpdate, themes, widgets } from "../../state/resources.ts";
-import { settings } from "../../state/mod.ts";
 
-/** пункт меню: подпись, пояснение под ней (как в Подоконнике 5.x) и слова для поиска */
-interface NavEntry {
-  key: string;
-  route: string;
-  isActive: boolean;
-  label: string;
-  desc: string;
-  icon: React.ReactNode;
-  badge?: boolean;
-}
+const DONATE_URL = "https://www.donationalerts.com/r/aleshikat";
+const TELEGRAM_URL = "https://t.me/KrasnenkiySasha";
 
-interface NavGroup {
-  title: string;
-  items: NavEntry[];
-}
-
+/** меню слева — как в Подоконнике 5.x */
 export const Navigation = memo(() => {
-  const [collapsed, setCollapsed] = useState(false);
-  const [query, setQuery] = useState("");
-
-  const activeThemes = settings.value.activeThemes;
-
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const location = useLocation();
+  const main = useMainEntries();
+  const settings = useSettingsEntry();
 
-  const hasResourceUpdates = resourcesWithUpdate.value.length > 0;
-
-  const routeEntry = (route: RoutePath): NavEntry => {
-    const key = route === RoutePath.Home ? "home" : route.replace("/", "");
-    return {
-      key: route,
-      route,
-      isActive: route === RoutePath.Home ? location.pathname === "/" : location.pathname.startsWith(route),
-      label: t(`header.labels.${key}`),
-      desc: t(`podokonnik.nav.${key}`, { defaultValue: "" }),
-      icon: RouteIcons[route] ?? <Icon iconName="TbHome" />,
-      badge: route === RoutePath.Resource ? hasResourceUpdates : false,
-    };
+  const isActive = (e: NavEntry) => {
+    const here = location.pathname + location.search;
+    if (e.route === "/") return location.pathname === "/";
+    if (e.route.includes("?")) return here === e.route;
+    return location.pathname.startsWith(e.route);
   };
 
-  const widgetEntries: NavEntry[] = widgets.value
-    .filter((widget) => !widget.hidden)
-    .map((widget) => {
-      const name = getResourceText(widget.metadata.displayName, i18n.language);
-      const short = widget.id.split("/").pop() ?? "";
-      return {
-        key: widget.id,
-        route: `/widget?${new URLSearchParams({ id: widget.id })}`,
-        isActive: location.pathname === "/widget" && new URLSearchParams(location.search).get("id") === widget.id,
-        label: name,
-        desc: t(`podokonnik.nav.widget_${short.replace(/-/g, "_")}`, {
-          defaultValue: getResourceText(widget.metadata.description, i18n.language),
-        }),
-        icon: <Icon iconName={(widget.icon as any) || "BiSolidWidget"} />,
-      };
-    });
-
-  const themeEntries: NavEntry[] = themes.value
-    .filter((theme) => theme.settings.length && activeThemes.includes(theme.id))
-    .map((theme) => ({
-      key: theme.id,
-      route: `/theme?${new URLSearchParams({ id: theme.id })}`,
-      isActive: location.pathname === "/theme" && new URLSearchParams(location.search).get("id") === theme.id,
-      label: getResourceText(theme.metadata.displayName, i18n.language),
-      desc: t("podokonnik.nav.theme_settings"),
-      icon: <Icon iconName="BiSolidPalette" />,
-    }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, i18n.language));
-
-  const groups: NavGroup[] = [
-    {
-      title: t("podokonnik.nav.group_main"),
-      items: [routeEntry(RoutePath.Home), routeEntry(RoutePath.Effects)],
-    },
-    { title: t("podokonnik.nav.group_desktop"), items: widgetEntries },
-    {
-      title: t("podokonnik.nav.group_look"),
-      items: [routeEntry(RoutePath.Resource), ...themeEntries],
-    },
-    {
-      title: t("podokonnik.nav.group_system"),
-      items: [routeEntry(RoutePath.General), routeEntry(RoutePath.Security)],
-    },
-    {
-      title: t("podokonnik.nav.group_more"),
-      items: [
-        routeEntry(RoutePath.SettingsByMonitor),
-        routeEntry(RoutePath.SettingsByApplication),
-        routeEntry(RoutePath.Shortcuts),
-        routeEntry(RoutePath.DevTools),
-      ],
-    },
-  ];
-
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? groups
-      .map((g) => ({
-        ...g,
-        items: g.items.filter((it) => `${it.label} ${it.desc}`.toLowerCase().includes(q)),
-      }))
-      .filter((g) => g.items.length)
-    : groups;
-
   return (
-    <div
-      className={cx(cs.navigation, {
-        [cs.collapsed!]: collapsed,
-      })}
-    >
-      <div className={cs.header}>
-        <img src="./logo.svg" />
-        <h1>{t("podokonnik.app_name")}</h1>
-        <button
-          className={cs.chevron}
-          onClick={() => setCollapsed(!collapsed)}
-          title={t(collapsed ? "podokonnik.nav.expand" : "podokonnik.nav.collapse")}
-        >
-          <Icon iconName={collapsed ? "FaChevronRight" : "FaChevronLeft"} />
-        </button>
+    <nav className={cs.navigation}>
+      <div className={cs.brand}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <rect x="3.5" y="3.5" width="17" height="14" rx="2" />
+          <path d="M12 3.5v14M3.5 10.5h17M2 20.5h20" strokeLinecap="round" />
+        </svg>
+        <b>{t("podokonnik.app_name")}</b>
       </div>
 
-      {!collapsed && (
-        <label className={cs.find}>
-          <Icon iconName="IoSearch" />
-          <input
-            type="search"
-            value={query}
-            placeholder={t("podokonnik.nav.search")}
-            onChange={(e) => setQuery((e.target as HTMLInputElement).value)}
-          />
-        </label>
-      )}
+      {main.map((e) => <Item key={e.key} entry={e} active={isActive(e)} />)}
 
-      <div className={cs.body}>
-        {shown.map((group) => (
-          <div key={group.title} className={cs.group}>
-            {!collapsed && <div className={cs.groupTitle}>{group.title}</div>}
-            {group.items.map((it) => (
-              <Item key={it.key} entry={it} collapsed={collapsed} onPick={() => setQuery("")} />
-            ))}
-          </div>
-        ))}
-        {!shown.length && <div className={cs.empty}>{t("podokonnik.nav.nothing")}</div>}
-      </div>
+      <div className={cs.spacer} />
 
-      <div className={cs.footer}>
-        <Item
-          collapsed={collapsed}
-          entry={{
-            key: RoutePath.Extras,
-            route: RoutePath.Extras,
-            isActive: location.pathname === RoutePath.Extras,
-            label: t("podokonnik.nav.about"),
-            desc: t("podokonnik.nav.extras"),
-            icon: <Icon iconName="PiInfoFill" />,
-          }}
-        />
-      </div>
-    </div>
+      <a className={cx(cs.item, cs.support)} href={DONATE_URL} target="_blank">
+        <Icon iconName="FaHeart" />
+        <span className={cs.label}>{t("podokonnik.menu.support")}</span>
+      </a>
+      <a className={cx(cs.item, cs.telegram)} href={TELEGRAM_URL} target="_blank">
+        <Icon iconName="FaTelegramPlane" />
+        <span className={cs.label}>{t("podokonnik.menu.telegram")}</span>
+      </a>
+      <div className={cs.separator} />
+      <Item entry={settings} active={isActive(settings)} />
+    </nav>
   );
 });
 
-interface ItemProps {
-  entry: NavEntry;
-  collapsed: boolean;
-  onPick?: () => void;
-}
-
-const Item = ({ entry, collapsed, onPick }: ItemProps) => {
-  return (
-    <Tooltip placement="right" title={collapsed ? entry.label : null}>
-      <NavLink
-        to={entry.route}
-        onClick={onPick}
-        className={cx(cs.item, {
-          [cs.active!]: entry.isActive,
-        })}
-      >
-        <div className={cs.iconWrapper}>
-          {entry.icon}
-          {entry.badge && <span className={cs.badge} />}
-        </div>
-        <span className={cs.label}>
-          {entry.label}
-          {entry.desc && <small>{entry.desc}</small>}
-        </span>
-      </NavLink>
-    </Tooltip>
-  );
-};
+const Item = ({ entry, active }: { entry: NavEntry; active: boolean }) => (
+  <NavLink to={entry.route} className={cx(cs.item, { [cs.active!]: active })}>
+    {entry.icon}
+    <span className={cs.label}>
+      {entry.label}
+      {entry.desc && <small>{entry.desc}</small>}
+    </span>
+  </NavLink>
+);

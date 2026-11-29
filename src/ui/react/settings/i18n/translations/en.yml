@@ -487,67 +487,159 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  app_name: Podokonnik
+  based_on: Based on Seelen UI © eythaann
+  bg_only: Only over the desktop
+  caps: Snowdrifts and grass
+  caps_taskbar: On the taskbar
+  caps_windows: On windows
+  critters: Butterflies and birds
+  enabled: Live effects
+  enabled_description: Snow, falling leaves, petals and rain over the desktop; snowdrifts and grass on windows
+  fireflies:
+    '0': 'Off'
+    '1': In the evening
+    '2': Always
+  fireflies_label: Fireflies (summer)
+  fps: Frames per second
+  fx:
+    bg_only: Desktop only
+    bg_only_d: Snow does not fly over windows
+    caps_taskbar: Snowdrift on the taskbar
+    caps_taskbar_d: Snow settles on the taskbar too
+    caps_title: Snowdrifts on windows
+    caps_windows: Snowdrifts on windows
+    caps_windows_d: Snow piles on top edges of windows; grass and flowers in spring and summer, leaves in autumn
+    critters_d: Butterflies in spring and summer, flocks of birds in autumn
+    fireflies_d: Glow on summer evenings
+    fps_d: Higher is smoother, lower is lighter for the computer
+    hide_fullscreen: Hide snow in fullscreen
+    hide_fullscreen_d: Games, fullscreen video or F11 browser — snow hides and comes back when you exit
+    hide_maximized: Hide over a maximized window
+    hide_maximized_d: While the active window is maximized
+    hide_title: When the snow hides
+    intensity: Snowfall strength
+    intensity_d: How much falls at once
+    rain_d: Sometimes it rains in spring, summer and autumn
+    season_d: '"By calendar" — the season changes with the date'
+    weather: Weather effects
+    weather_d: Snow, petals, fluff or leaves fall over the desktop
+    wind_d: Middle — calm, left and right — blows that way
+  hide_fullscreen: Hide in games and fullscreen video
+  hide_maximized: Hide over a maximized window
+  home:
+    enabled_hint: Click a tile to turn it on or off. Detailed settings are in Effects.
+    enabled_title: What's on
+    guide_desktop: dock, top bar, wallpapers, window layout
+    guide_effects: snow and leaves, drifts on windows and when the snow hides
+    guide_look: dock, top bar, window layout
+    guide_ok: Got it
+    guide_resources: themes, folder and app icons, widgets
+    guide_search: Can't find something? Type a few words in the search at the top right.
+    guide_settings: autostart, language, monitors, shortcuts
+    guide_settings_where: (bottom left)
+    guide_title: Where to find things
+    guide_wallpapers: videos and pictures instead of a plain wallpaper
+    hero_0: Snow falls over the desktop and piles up on your windows.
+    hero_1: Sakura petals swirl over the desktop, grass and flowers on windows.
+    hero_2: Poplar fluff and butterflies, fireflies in the evening.
+    hero_3: Falling leaves pile up on your windows.
+    news: News
+    'off': 'Off'
+    'on': 'On'
+    season_hint_0: Snow and drifts
+    season_hint_1: Sakura and first flowers
+    season_hint_2: Meadow, fluff and fireflies
+    season_hint_3: Falling leaves and rain
+    season_hint_4: Changes with the date — now {{season}}
+    season_title: Season
+    tile_caps: Snowdrifts on windows
+    tile_caps_d: Piles up on top edges of windows
+    tile_critters: Butterflies and birds
+    tile_critters_d: Butterflies in spring and summer, birds in autumn
+    tile_fireflies: Fireflies
+    tile_fireflies_d: On summer evenings
+    tile_taskbar: On the taskbar
+    tile_taskbar_d: A snowdrift on the taskbar
+    tile_wallpapers_d: Pick a video or picture
+    tile_weather: Weather effects
+  intensity: Intensity
+  lead:
+    effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
+    general: Startup with Windows, language, colors and performance.
+    look: App dock, top bar, window layout and popups.
+    resources: Themes, icons, widgets and sounds — what is installed and enabled.
+    widget_fancy_toolbar: 'Top bar: clock, tray, menus and quick settings.'
+    widget_wallpaper_manager: Videos and pictures instead of a plain desktop wallpaper.
+    widget_weg: 'App dock at the bottom of the screen: pinned and open windows.'
+    widget_window_manager: Windows arrange themselves in tiles.
+  license: Free software under the AGPL-3.0 license. The source code of this build is open.
+  life: Wildlife
+  look:
+    panels: Panels and windows
+  menu:
+    effects: Effects
+    effects_d: Snow, drifts, wildlife
+    effects_w: snow leaves rain wind drifts butterflies fireflies season winter spring summer autumn
+    home: Home
+    home_d: What's on, season
+    look: Appearance
+    look_d: Dock, top bar, windows
+    look_w: dock taskbar start top bar clock tray windows tiling alt tab volume
+    minimize: Minimize
+    resources: Icons and themes
+    resources_d: Themes, icons, widgets
+    resources_w: icons themes resources plugins widgets sounds
+    settings: Settings
+    settings_d: Startup, language, monitors
+    settings_w: autostart language monitors shortcuts security developer version license
+    support: Support
+    telegram: Telegram channel
+    wallpapers: Live wallpapers
+    wallpapers_d: Videos and pictures on the desktop
+    wallpapers_w: wallpaper background video picture desktop
+  more_title: More
   nav:
-    group_main: Podokonnik
+    about: About
+    collapse: Collapse menu
+    developer: Debugging and logs
+    effects: Snow, falling leaves, snowdrifts on windows
+    expand: Expand menu
+    extras: Version, license, source code
+    general: Language, autostart, colors
     group_desktop: Desktop
     group_look: Appearance
-    group_system: System
+    group_main: Podokonnik
     group_more: Advanced
+    group_system: System
     home: News and quick start
-    effects: Snow, falling leaves, snowdrifts on windows
-    general: Language, autostart, colors
-    security: Widget permissions
-    resources: Themes, wallpapers, widgets, icons
     monitors: Per-monitor settings
-    specific_apps: Rules for specific apps
+    nothing: Nothing found
+    resources: Themes, wallpapers, widgets, icons
+    search: Find a setting
+    security: Widget permissions
     shortcuts: Keyboard shortcuts
-    developer: Debugging and logs
-    extras: Version, license, source code
-    about: About
+    specific_apps: Rules for specific apps
     theme_settings: Theme settings
+    widget_fancy_toolbar: Top bar — clock, tray, menus
     widget_flyouts: Volume and brightness popups
     widget_task_switcher: Window switcher (Alt+Tab)
-    widget_fancy_toolbar: Top bar — clock, tray, menus
     widget_wallpaper_manager: Live and static wallpapers
     widget_weg: App dock at the bottom of the screen
     widget_window_manager: Tiling window layout
-    search: Find a setting
-    nothing: Nothing found
-    expand: Expand menu
-    collapse: Collapse menu
-  based_on: Based on Seelen UI © eythaann
-  license: Free software under the AGPL-3.0 license. The source code of this build is open.
-  source_code: Source code
-  app_name: Podokonnik
-  enabled: Live effects
-  enabled_description: Snow, falling leaves, petals and rain over the desktop; snowdrifts and grass on windows
-  weather: Weather
-  season_mode: Season
-  season:
-    "0": Winter
-    "1": Spring
-    "2": Summer
-    "3": Autumn
-    "4": By calendar
-  intensity: Intensity
-  wind: Wind
-  rain_mode: Rain
-  rain:
-    "0": Never
-    "1": Sometimes
-    "2": Always
-  caps: Snowdrifts and grass
-  caps_windows: On windows
-  caps_taskbar: On the taskbar
-  life: Wildlife
-  critters: Butterflies and birds
-  fireflies_label: Fireflies (summer)
-  fireflies:
-    "0": "Off"
-    "1": In the evening
-    "2": Always
   performance: Performance
-  hide_fullscreen: Hide in games and fullscreen video
-  hide_maximized: Hide over a maximized window
-  bg_only: Only over the desktop
-  fps: Frames per second
+  rain:
+    '0': Never
+    '1': Sometimes
+    '2': Always
+  rain_mode: Rain
+  season:
+    '0': Winter
+    '1': Spring
+    '2': Summer
+    '3': Autumn
+    '4': By calendar
+  season_mode: Season
+  source_code: Source code
+  weather: Weather
+  wind: Wind

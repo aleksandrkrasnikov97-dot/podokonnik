@@ -545,6 +545,7 @@ podokonnik:
     shake: Shake off windows
   intensity: Intensity
   lead:
+    studio: "Make your own live wallpaper: parallax layers, mouse tracking, particles and video. Press “Save” and it’s on your desktop."
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
     general: Startup with Windows, language, colors and performance.
     look: App dock, top bar, window layout and popups.
@@ -563,6 +564,9 @@ podokonnik:
   look:
     panels: Panels and windows
   menu:
+    studio: "Studio"
+    studio_d: "Your own live wallpapers"
+    studio_w: "studio editor own wallpaper parallax layers create"
     effects: Effects
     effects_d: Snow, drifts, wildlife
     effects_w: snow leaves rain wind drifts butterflies fireflies season winter spring summer autumn
@@ -704,6 +708,7 @@ podokonnik:
     bat_1: "Economy"
     bat_2: "Wallpapers paused"
   wp:
+    studio: "Create your own"
     add_file: Add file
     folder: Wallpaper folder
     advanced: Collections and fine-tuning

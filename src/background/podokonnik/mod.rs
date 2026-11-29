@@ -216,6 +216,10 @@ impl crate::tauri_handlers::Handlers {
         icons_web::list(page, sort, search).await
     }
 
+    pub async fn podokonnik_studio_save(data: serde_json::Value) -> Result<String> {
+        wallpapers::studio_save(data).await
+    }
+
     pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {
         wall_seasons::tod()
     }

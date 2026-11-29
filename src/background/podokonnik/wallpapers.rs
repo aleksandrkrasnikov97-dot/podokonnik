@@ -349,3 +349,90 @@ mod tests {
         assert!(check_url("http://aleksandrkrasnikov97-dot.github.io/x.zip").is_err());
     }
 }
+
+/// Студия (как в 5.x): сохранить сделанные обои — index.html и файлы слоёв — и сразу поставить.
+/// Одно и то же название — обновляем те же обои целиком.
+pub async fn studio_save(data: serde_json::Value) -> Result<String> {
+    use base64::Engine as _;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let raw_name = data["name"].as_str().unwrap_or_default();
+    let mut name: String =
+        raw_name.chars().map(|c| if "<>:\"/\\|?*".contains(c) || (c as u32) < 32 { '_' } else { c }).collect();
+    name = name.trim().trim_end_matches('.').chars().take(60).collect();
+    if name.is_empty() {
+        name = "Мои обои".into();
+    }
+    // папка — по названию, латиницей и цифрами (кириллица → её коды, чтобы разные названия не совпали)
+    let slug: String = name
+        .chars()
+        .flat_map(|c| {
+            if c.is_ascii_alphanumeric() {
+                vec![c.to_ascii_lowercase()]
+            } else {
+                format!("{:x}", c as u32).chars().collect()
+            }
+        })
+        .take(40)
+        .collect();
+    let res = format!("pk-studio-{slug}");
+    let id = format!("@user/{res}");
+    let folder = SEELEN_COMMON.user_wallpapers_path().join(&res);
+    let _ = tokio::fs::remove_dir_all(&folder).await;
+    tokio::fs::create_dir_all(folder.join("assets")).await?;
+
+    // старый формат: страница отдельно; новый — index.html среди файлов
+    if let Some(html) = data["html"].as_str().filter(|h| !h.is_empty()) {
+        tokio::fs::write(folder.join("index.html"), html).await?;
+    }
+    if let Some(files) = data["files"].as_array() {
+        for f in files {
+            let fname = f["name"].as_str().unwrap_or_default().replace('\\', "/");
+            if fname.is_empty() || fname.contains("..") || fname.contains(':') || fname.starts_with('/') {
+                continue;
+            }
+            let p = folder.join(&fname);
+            if let Some(dir) = p.parent() {
+                tokio::fs::create_dir_all(dir).await?;
+            }
+            let bytes = b64.decode(f["base64"].as_str().unwrap_or_default()).map_err(|e| e.to_string())?;
+            tokio::fs::write(&p, bytes).await?;
+        }
+    }
+    if !folder.join("index.html").exists() {
+        let _ = tokio::fs::remove_dir_all(&folder).await;
+        return Err("no index.html".into());
+    }
+    let mut thumbnail = None;
+    if let Some(prev) = data["preview"].as_str()
+        && let Some((_, b)) = prev.split_once(',')
+        && let Ok(bytes) = b64.decode(b)
+    {
+        tokio::fs::write(folder.join("preview.jpg"), bytes).await?;
+        thumbnail = Some("preview.jpg".to_string());
+    }
+    if !data["project"].is_null() {
+        tokio::fs::write(folder.join("studio-project.json"), serde_json::to_string(&data["project"])?).await?;
+    }
+    let wallpaper = Wallpaper {
+        id: id.clone().into(),
+        metadata: ResourceMetadata {
+            display_name: ResourceText::En(name.clone()),
+            description: ResourceText::En("Сделано в Студии Подоконника".into()),
+            internal: InternalResourceMetadata {
+                path: folder.join("metadata.yml"),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        r#type: WallpaperKind::Web,
+        filename: Some("index.html".into()),
+        thumbnail_filename: thumbnail,
+        ..Default::default()
+    };
+    wallpaper.save().await?;
+    RESOURCES.load(&ResourceKind::Wallpaper, &folder).await?;
+    RESOURCES.emit_wallpapers();
+    apply(&id)?;
+    log::info!("Подоконник: обои из Студии — {id}");
+    Ok(id)
+}

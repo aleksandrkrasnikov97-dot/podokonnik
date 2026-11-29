@@ -794,6 +794,10 @@ slu_commands_declaration! {
         podokonnik_set_wall(settings: PodokonnikWallSettings),
     PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
     PodokonnikCommIsMod = podokonnik_comm_is_mod() -> bool,
+    PodokonnikStudioSave =
+        @async()
+        @fallible()
+        podokonnik_studio_save(data: serde_json::Value) -> String,
     PodokonnikIconsWeb =
         @async()
         @fallible()

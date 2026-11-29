@@ -29,6 +29,7 @@ export function useMainEntries(): NavEntry[] {
     { key: "pet", route: "/pet", label: t("podokonnik.menu.pet"), desc: t("podokonnik.menu.pet_d"), icon: <Icon iconName="TbPaw" />, words: t("podokonnik.menu.pet_w") },
     { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },
     { key: "cursors", route: "/cursors", label: t("podokonnik.menu.cursors"), desc: t("podokonnik.menu.cursors_d"), icon: <Icon iconName="TbPointer" />, words: t("podokonnik.menu.cursors_w") },
+    { key: "icons", route: "/icons", label: t("podokonnik.menu.icons"), desc: t("podokonnik.menu.icons_d"), icon: <Icon iconName="TbApps" />, words: t("podokonnik.menu.icons_w") },
     { key: "music", route: "/music", label: t("podokonnik.menu.music"), desc: t("podokonnik.menu.music_d"), icon: <Icon iconName="TbMusic" />, words: t("podokonnik.menu.music_w") },
     { key: "resources", route: RoutePath.Resource, label: t("podokonnik.menu.resources"), desc: t("podokonnik.menu.resources_d"), icon: <Icon iconName="TbFolders" />, words: t("podokonnik.menu.resources_w") },
     { key: "look", route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },

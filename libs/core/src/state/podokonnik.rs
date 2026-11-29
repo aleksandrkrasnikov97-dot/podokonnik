@@ -344,3 +344,43 @@ pub struct PodokonnikPlayerCommand {
     /// 0..1
     pub volume: f32,
 }
+
+/// Подоконник: паки значков (папки, «Этот компьютер», Корзина, ярлыки программ и игр)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikIconSettings {
+    /// выбранный пак ("" — стандартные значки Windows)
+    pub pack: String,
+    /// ярлыки программ и игр
+    pub apps: bool,
+    /// «Этот компьютер», Корзина, папка пользователя
+    pub system: bool,
+    /// Загрузки, Документы, Музыка… и папки на рабочем столе
+    pub folders: bool,
+    /// все остальные папки (нужны права администратора)
+    pub all: bool,
+    /// программы без значка в паке — их значок в рамке пака
+    pub frame: bool,
+}
+
+impl Default for PodokonnikIconSettings {
+    fn default() -> Self {
+        Self { pack: String::new(), apps: true, system: true, folders: true, all: false, frame: true }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikIconState {
+    pub settings: PodokonnikIconSettings,
+    /// какой пак стоит сейчас
+    pub applied: String,
+    /// ставим или возвращаем прямо сейчас
+    pub busy: bool,
+    /// 0..100
+    pub progress: i32,
+    /// итог: done:N, restored, error:…
+    pub message: String,
+}

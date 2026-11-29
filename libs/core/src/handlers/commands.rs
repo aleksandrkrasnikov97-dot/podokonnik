@@ -758,6 +758,18 @@ slu_commands_declaration! {
     PodokonnikGetWall = podokonnik_get_wall() -> PodokonnikWallSettings,
     PodokonnikGetCursors = podokonnik_get_cursors() -> PodokonnikCursorState,
     PodokonnikMusicGet = podokonnik_music_get() -> PodokonnikMusicState,
+    PodokonnikGetIcons = podokonnik_get_icons() -> PodokonnikIconState,
+    PodokonnikSetIcons =
+        @async()
+        @fallible()
+        podokonnik_set_icons(settings: PodokonnikIconSettings),
+    PodokonnikIconsRestore =
+        @async()
+        @fallible()
+        podokonnik_icons_restore(),
+    PodokonnikRestartExplorer =
+        @fallible()
+        podokonnik_restart_explorer(),
     PodokonnikMusicSet =
         @fallible()
         podokonnik_music_set(settings: PodokonnikMusicSettings),

@@ -4,6 +4,8 @@
 //! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
 
 pub mod cursors;
+pub mod icons;
+mod icons_win;
 pub mod music;
 #[cfg(windows)]
 mod legacy_windows;
@@ -92,6 +94,22 @@ impl crate::tauri_handlers::Handlers {
         let mut s = FX_SETTINGS.lock().clone();
         s.cursor_px = cursors::size_px();
         Self::podokonnik_set_fx(s)
+    }
+
+    pub fn podokonnik_get_icons() -> seelen_core::state::PodokonnikIconState {
+        icons::state()
+    }
+
+    pub async fn podokonnik_set_icons(settings: seelen_core::state::PodokonnikIconSettings) -> Result<()> {
+        icons::set(settings).await
+    }
+
+    pub async fn podokonnik_icons_restore() -> Result<()> {
+        icons::restore().await
+    }
+
+    pub fn podokonnik_restart_explorer() -> Result<()> {
+        icons::restart_explorer()
     }
 
     pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {

@@ -550,6 +550,7 @@ podokonnik:
     cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
     music: A playlist for every season, your own files and internet radio.
     pet: 'Build your own pet: it walks along window edges and the taskbar, sleeps and chases the cursor. It lives even when weather effects are off.'
+    icons: Icons for folders, This PC, the Recycle Bin and program and game shortcuts. Pick a pack — the needed icons download and apply at once. Everything can be restored with one button.
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
@@ -564,8 +565,8 @@ podokonnik:
     look_d: Dock, top bar, windows
     look_w: dock taskbar start top bar clock tray windows tiling alt tab volume
     minimize: Minimize
-    resources: Icons and themes
-    resources_d: Themes, icons, widgets
+    resources: Themes and widgets
+    resources_d: Themes, widgets, sounds
     resources_w: icons themes resources plugins widgets sounds
     settings: Settings
     settings_d: Startup, language, monitors
@@ -584,6 +585,9 @@ podokonnik:
     pet: Pet
     pet_d: A critter on your windows
     pet_w: pet cat dog bird animal house
+    icons: Icons
+    icons_d: Folders, programs and games
+    icons_w: icons folders shortcuts recycle bin this pc explorer
   more_title: More
   nav:
     about: About
@@ -969,3 +973,38 @@ podokonnik:
     side_d: Which edge of the main monitor taskbar
     side_0: Right
     side_1: Left
+  ico:
+    std: Standard icons
+    std_btn: Restore
+    now: 'Now: {{name}}'
+    now_std: Windows icons are in place
+    setting: Setting “{{name}}”…
+    restoring: Restoring…
+    done: 'Icons set: {{n}}. If some did not change, restart Explorer'
+    restored: Standard Windows icons are back
+    err: Couldn't set the icons
+    err_no_catalog: Couldn't download the icon catalog — check your internet
+    err_no_pack: Couldn't download the icon pack
+    err_no_admin: 'Other folders didn''t change: Windows didn''t grant administrator rights'
+    explorer: Icons didn't change?
+    explorer_d: Windows sometimes remembers old pictures — restarting Explorer refreshes them (folder windows will close)
+    explorer_btn: Restart Explorer
+    what: What to change
+    apps: Program and game shortcuts
+    apps_d: On the desktop, in Start and on the taskbar
+    frame: Programs without their own icon
+    frame_d: Their icon is put into the pack frame so everything matches
+    system: This PC, Recycle Bin, user folder
+    system_d: Icons on the desktop and in Explorer
+    folders: Downloads, Documents, Music and desktop folders
+    folders_d: And the same folders in This PC
+    all: All other folders
+    all_d: Windows will ask for administrator permission
+    packs: Icon packs
+    net: Couldn't load the pack list — check your internet
+    loading: Loading…
+    all_packs: All
+    author: Author
+    license: License
+    count: '{{n}} icons'
+    games: 'games: {{n}}'

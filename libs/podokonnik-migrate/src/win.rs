@@ -355,12 +355,13 @@ pub fn run() {
                     MB_ICONINFORMATION,
                 );
             }
+            // сначала — сброс всего, что поменял 5.x (курсоры, тема панели и «Пуска», значки), как при удалении
+            let old = find_5x();
+            reset_5x(&old);
             match run_setup() {
                 SetupResult::Ok => match installed_exe() {
                     Some(exe) => {
                         log(&format!("6.x установлен: {}", exe.display()));
-                        let old = find_5x();
-                        reset_5x(&old);
                         replace_other_5x(&old);
                         cleanup_5x();
                         launch(&exe);

@@ -195,6 +195,7 @@ general:
 global: Глобальный
 header:
   labels:
+    effects: Живые эффекты
     config: Конфигурации
     developer: Для разработчиков
     extras: Доп. информация

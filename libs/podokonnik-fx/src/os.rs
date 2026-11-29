@@ -507,7 +507,7 @@ pub fn run(shared: Arc<Shared>) {
         wc.hInstance = inst;
         wc.lpszClassName = cls.as_ptr();
         RegisterClassExW(&wc);
-        let title = wide("Подоконник — эффекты");
+        let title = wide("");
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             cls.as_ptr(),

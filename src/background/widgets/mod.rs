@@ -18,7 +18,7 @@ use std::{
 use seelen_core::{
     Rect,
     handlers::SeelenEvent,
-    resource::ResourceId,
+    resource::{ResourceId, WidgetId},
     state::{
         Alignment, WidgetDebugInfo, WidgetInstanceMode, WidgetStatus, WidgetTriggerPayload,
         context_menu::ContextMenu, dialog::Dialog,
@@ -44,6 +44,19 @@ fn trigger_widget_inner(
     mut payload: WidgetTriggerPayload,
     owner_hwnd: Option<WindowHandle>,
 ) -> Result<()> {
+    // Подоконник: «Настройки» открывают окно Подоконника (дизайн 5.x); настройки панелей Seelen —
+    // только с разделом (route) или явной пометкой podokonnikPanels
+    let settings_id: WidgetId = "@seelen/settings".into();
+    if payload.id == settings_id {
+        let direct = payload
+            .custom_args
+            .as_ref()
+            .is_some_and(|a| a.contains_key("route") || a.contains_key("podokonnikPanels"));
+        if !direct {
+            return crate::podokonnik::ui::open(None);
+        }
+    }
+
     let state = FULL_STATE.load();
     if !state.is_widget_enabled(&payload.id) {
         return Err("Can't trigger a disabled widget".into());
@@ -127,6 +140,13 @@ pub fn show_settings() -> Result<()> {
     crate::tauri_handlers::Handlers::trigger_widget(WidgetTriggerPayload::new(
         "@seelen/settings".into(),
     ))
+}
+
+/// настройки панелей, дока и виджетов (окно Seelen), минуя окно Подоконника
+pub fn show_panels_settings() -> Result<()> {
+    let mut payload = WidgetTriggerPayload::new("@seelen/settings".into());
+    payload.add_custom_arg("podokonnikPanels", true);
+    crate::tauri_handlers::Handlers::trigger_widget(payload)
 }
 
 pub fn show_settings_at(route: &str) -> Result<()> {

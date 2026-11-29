@@ -28,7 +28,7 @@ pub fn create(fx_enabled: bool) -> Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|_app, event| match event.id().as_ref() {
             "pk_open" => super::ui::open(None).log_error(),
-            "pk_effects" => crate::widgets::show_settings().log_error(),
+            "pk_effects" => crate::widgets::show_panels_settings().log_error(),
             "pk_fx" => {
                 if let Some(item) = FX_ITEM.get() {
                     let on = item.is_checked().unwrap_or(true);

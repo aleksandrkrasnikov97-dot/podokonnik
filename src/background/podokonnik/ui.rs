@@ -106,6 +106,7 @@ pub fn handle(msg: Value) -> Result<()> {
             toast("Настройки сброшены");
             push_state();
         }
+        "panels" => crate::widgets::show_panels_settings()?,
         "updCheck" | "updInstall" => {
             tokio::spawn(async { super::update::check(true).await.log_error() });
         }

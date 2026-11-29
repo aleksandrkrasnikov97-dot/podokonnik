@@ -186,6 +186,7 @@ general:
 global: Global
 header:
   labels:
+    effects: Live effects
     config: Configurations
     developer: For developers
     extras: Extras

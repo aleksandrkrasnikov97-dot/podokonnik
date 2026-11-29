@@ -444,6 +444,8 @@ pub struct PodokonnikIconState {
     pub settings: PodokonnikIconSettings,
     /// какой пак стоит сейчас
     pub applied: String,
+    /// название темы с gnome-look.org, если стоит она
+    pub applied_name: String,
     /// ставим или возвращаем прямо сейчас
     pub busy: bool,
     /// 0..100

@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 
 import cs from "./index.module.css";
+import { WebThemes } from "./web.tsx";
+import { errText } from "../podokonnik/application.ts";
 
 const SITE = "https://aleksandrkrasnikov97-dot.github.io/podokonnik/icons/";
 
@@ -101,13 +103,16 @@ export function IconsPage() {
   };
   const name = (p: Pack) => (i18n.language.startsWith("ru") ? p.name : p.nameEn || p.name);
   const applied = cat?.packs.find((p) => p.id === st.applied);
+  const appliedName = applied ? name(applied) : st.appliedName || st.applied;
   const msg = st.message;
   const msgText = msg.startsWith("done:")
     ? t("podokonnik.ico.done", { n: msg.slice(5) })
     : msg === "restored"
     ? t("podokonnik.ico.restored")
     : msg.startsWith("error:")
-    ? t(`podokonnik.ico.err_${msg.slice(6)}`, { defaultValue: t("podokonnik.ico.err") })
+    ? t(`podokonnik.ico.err_${msg.slice(6)}`, {
+      defaultValue: /^[A-Za-z]+\("/.test(msg.slice(6)) ? errText(msg.slice(6)) : t("podokonnik.ico.err"),
+    })
     : "";
   const list = (cat?.packs ?? []).filter((p) => family === "all" || p.family === family);
 
@@ -117,9 +122,13 @@ export function IconsPage() {
         <PkRow
           title={t("podokonnik.ico.std")}
           desc={st.busy
-            ? (s.pack ? t("podokonnik.ico.setting", { name: applied && applied.id === s.pack ? name(applied) : s.pack }) : t("podokonnik.ico.restoring"))
+            ? (s.pack
+              ? t("podokonnik.ico.setting", {
+                name: applied && applied.id === s.pack ? name(applied) : s.pack.startsWith("web-") ? t("podokonnik.ico.web_theme") : s.pack,
+              })
+              : t("podokonnik.ico.restoring"))
             : st.applied
-            ? t("podokonnik.ico.now", { name: applied ? name(applied) : st.applied })
+            ? t("podokonnik.ico.now", { name: appliedName })
             : t("podokonnik.ico.now_std")}
         >
           <Button
@@ -176,9 +185,13 @@ export function IconsPage() {
               {name(f).split(" — ")[0]}
             </button>
           ))}
+          <button aria-pressed={family === "web"} onClick={() => setFamily("web")}>
+            gnome-look.org
+          </button>
         </div>
       )}
-      <div className={cs.grid}>
+      {family === "web" && <WebThemes applied={st.applied} busy={st.busy} onPick={(pack) => apply({ pack })} />}
+      <div className={cs.grid} hidden={family === "web"}>
         {list.map((p) => (
           <button
             key={p.id}

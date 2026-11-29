@@ -8,6 +8,7 @@ pub mod cursors;
 mod cursors_web;
 mod hotkeys;
 pub mod icons;
+mod icons_web;
 mod icons_win;
 pub mod music;
 #[cfg(windows)]
@@ -209,6 +210,10 @@ impl crate::tauri_handlers::Handlers {
 
     pub async fn podokonnik_comm_share(id: String, title: String, author: String) -> Result<String> {
         community::share(id, title, author).await
+    }
+
+    pub async fn podokonnik_icons_web(page: u32, sort: String, search: String) -> Result<serde_json::Value> {
+        icons_web::list(page, sort, search).await
     }
 
     pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {

@@ -31,9 +31,11 @@ static BUSY: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mu
 
 pub fn state() -> PodokonnikIconState {
     let (busy, progress, message) = STATUS.lock().clone();
+    let applied = applied();
     PodokonnikIconState {
         settings: SETTINGS.lock().clone(),
-        applied: applied(),
+        applied_name: if applied.starts_with("web-") { super::icons_web::name(&ico_dir(), &applied) } else { String::new() },
+        applied,
         busy,
         progress,
         message,
@@ -543,6 +545,10 @@ fn restore_all(hklm: bool) -> i32 {
 // ------------------------------------------------------------------ поставить пак
 
 async fn get(client: &reqwest::Client, rel: &str) -> Option<Vec<u8>> {
+    // темы с gnome-look.org разобраны у нас на диске
+    if rel.starts_with("web-") {
+        return std::fs::read(ico_dir().join(rel)).ok().filter(|b| !b.is_empty());
+    }
     let r = client.get(format!("{SITE}{rel}")).send().await.ok()?.error_for_status().ok()?;
     let b = r.bytes().await.ok()?;
     (!b.is_empty()).then(|| b.to_vec())
@@ -641,10 +647,28 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
     if rules.is_empty() {
         return Err("no_catalog".into());
     }
+    if pack.starts_with("web-") {
+        let lang = crate::state::FULL_STATE.load().settings.language.clone();
+        let en = !(lang.is_empty() || lang.starts_with("ru"));
+        super::icons_web::prepare(
+            &pack,
+            &cat,
+            &ico_dir(),
+            en,
+            &|p| set_status(true, (p * 6 / 10).clamp(1, 60), None),
+            ico_from_png,
+            ico_from_rgba,
+        )
+        .await?;
+    }
     let list = get_text(&client, &format!("{pack}/list.txt")).await.ok_or("no_pack")?;
     let mut where_: HashMap<String, String> = HashMap::new();
     let mut base = String::new();
     parse_list(&list, &pack, &mut where_, &mut base);
+    if pack.starts_with("web-") {
+        // рамка для остальных программ — светлая, как у Fluent (как в 5.x)
+        where_.insert("tile".into(), "fluent".into());
+    }
     if !base.is_empty()
         && let Some(bl) = get_text(&client, &format!("{base}/list.txt")).await
     {

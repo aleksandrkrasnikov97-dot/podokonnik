@@ -68,6 +68,11 @@ rand = { workspace = true }
 rustfft = { workspace = true }
 discord-rich-presence = { workspace = true }
 walkdir = { workspace = true }
+# Подоконник: темы значков с gnome-look.org (архивы .tar.xz/.tar.gz/.zip и SVG)
+resvg = { version = "0.45", default-features = false }
+lzma-rs = "0.3"
+flate2 = "1"
+zip = { version = "4", default-features = false, features = ["deflate-flate2"] }
 tokio = { workspace = true, features = ["process"] }
 seelen-core = { workspace = true, features = ["salvo"] }
 time = { workspace = true, features = ["formatting", "local-offset"] }

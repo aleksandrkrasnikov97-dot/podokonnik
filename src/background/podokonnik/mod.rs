@@ -14,6 +14,7 @@ mod tray;
 pub mod update;
 mod wall_seasons;
 pub mod wallpapers;
+mod weather;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -46,6 +47,7 @@ pub fn start() {
     cursors::start();
     music::start();
     hotkeys::sync(settings.hotkeys);
+    weather::start();
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -182,7 +184,31 @@ impl crate::tauri_handlers::Handlers {
         FX_SETTINGS.lock().clone()
     }
 
-    pub fn podokonnik_set_fx(settings: PodokonnikFxSettings) -> Result<()> {
+    pub async fn podokonnik_weather_city(city: String) -> Result<PodokonnikFxSettings> {
+        weather::set_city(city).await
+    }
+
+    pub fn podokonnik_set_fx(mut settings: PodokonnikFxSettings) -> Result<()> {
+        // что узнала о погоде сама программа, окно настроек не перетирает
+        {
+            let cur = FX_SETTINGS.lock();
+            if settings.weather_city == cur.weather_city {
+                settings.weather_lat = cur.weather_lat;
+                settings.weather_lon = cur.weather_lon;
+                settings.weather_code = cur.weather_code;
+                settings.weather_wind = cur.weather_wind;
+                settings.weather_dir = cur.weather_dir;
+                settings.weather_temp = cur.weather_temp;
+                settings.weather_text = cur.weather_text.clone();
+            } else {
+                // город вписали руками — найдём заново
+                settings.weather_lat = 0.0;
+                settings.weather_lon = 0.0;
+            }
+            if settings.weather_on != cur.weather_on || settings.weather_city != cur.weather_city {
+                weather::kick();
+            }
+        }
         save_settings(&settings)?;
         *FX_SETTINGS.lock() = settings.clone();
         if let Some(fx) = FX.lock().as_ref() {
@@ -194,6 +220,20 @@ impl crate::tauri_handlers::Handlers {
         tauri::async_runtime::spawn(async { cursors::sync().await.log_error() });
         Ok(())
     }
+}
+
+/// поменять настройки эффектов изнутри программы (погода и т. п.) и сообщить окну настроек
+fn patch_fx(f: impl FnOnce(&mut PodokonnikFxSettings)) {
+    let s = {
+        let mut cur = FX_SETTINGS.lock();
+        f(&mut cur);
+        cur.clone()
+    };
+    save_settings(&s).log_error();
+    if let Some(fx) = FX.lock().as_ref() {
+        fx.apply(to_fx(&s));
+    }
+    crate::app::emit_to_webviews(seelen_core::handlers::SeelenEvent::PodokonnikFxChanged, &s);
 }
 
 /// Ctrl+Alt+H: эффекты погоды — выключить / включить

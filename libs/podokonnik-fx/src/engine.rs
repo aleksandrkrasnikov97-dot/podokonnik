@@ -152,6 +152,7 @@ pub struct Engine {
     pub dozer: crate::dozer::Dozer,
     pub hol: crate::holidays::Holidays,
     pub pet: crate::pet::Pet,
+    pub sky: crate::sky::Sky,
 }
 
 impl Engine {
@@ -179,6 +180,7 @@ impl Engine {
             dozer: crate::dozer::Dozer::default(),
             hol: crate::holidays::Holidays::new(),
             pet: crate::pet::Pet::default(),
+            sky: crate::sky::Sky::default(),
         }
     }
 
@@ -200,6 +202,12 @@ impl Engine {
         }
         if self.season == SEA_AUTUMN {
             w += ((t * 0.11).sin().max(0.0) * 35.0) as f32 * s;
+        }
+        // ветер за окном: западный несёт вправо
+        if self.set.weather_on && self.set.weather_code >= 0 {
+            let sp = self.set.weather_wind.min(70.0);
+            let gust = 0.75 + 0.25 * (t * 0.37).sin() as f32 + 0.15 * (t * 1.3).sin() as f32;
+            w += -(self.set.weather_dir.to_radians()).sin() * sp * 1.5 * s * gust;
         }
         w
     }
@@ -539,6 +547,7 @@ impl Engine {
         self.update_dozer(dt, w);
         self.update_holidays(dt, w);
         self.update_pet(dt, w);
+        self.update_sky(dt, w);
         let wind = self.base_wind();
         let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
         self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
@@ -546,7 +555,7 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.play.busy() || self.dozer.active || self.holiday_busy() || self.pet_busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.play.busy() || self.dozer.active || self.holiday_busy() || self.pet_busy() || self.sky.busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -555,6 +564,9 @@ impl Engine {
             self.raining = false;
         } else if self.set.rain_mode == 2 {
             self.raining = true;
+        } else if self.set.weather_on && self.set.weather_code >= 0 {
+            // как на улице
+            self.raining = crate::sky::rain(self.set.weather_code);
         } else {
             self.rain_timer -= dt;
             if self.rain_timer <= 0.0 {
@@ -1210,6 +1222,7 @@ impl Engine {
 
     // ------------------------------------------------------------ рисование
     pub fn draw(&self, cv: &mut Canvas, w: &World) {
+        self.draw_sky(cv, w);
         self.draw_holiday_under(cv, w);
         self.draw_caps(cv, w);
         self.draw_holiday_windows(cv, w);

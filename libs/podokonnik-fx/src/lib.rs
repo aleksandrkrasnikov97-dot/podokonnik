@@ -10,6 +10,7 @@ pub mod engine;
 pub mod atlas;
 pub mod holidays;
 pub mod pet;
+pub mod sky;
 pub mod dozer;
 pub mod play;
 pub mod trail;
@@ -97,6 +98,19 @@ pub struct FxSettings {
     pub pet_house: i32,
     /// 0 — справа, 1 — слева
     pub pet_house_side: i32,
+    /// горячие клавиши (их держит программа; здесь — для полноты настроек)
+    pub hotkeys: bool,
+    /// погода как на улице (open-meteo.com)
+    pub weather_on: bool,
+    pub weather_city: String,
+    pub weather_lat: f64,
+    pub weather_lon: f64,
+    /// код погоды WMO (-1 — не знаем), ветер км/ч и откуда дует (градусы)
+    pub weather_code: i32,
+    pub weather_wind: f32,
+    pub weather_dir: f32,
+    pub weather_temp: f32,
+    pub weather_text: String,
 }
 
 impl Default for FxSettings {
@@ -139,6 +153,16 @@ impl Default for FxSettings {
             pet_cfg: pet::PetCfg::default(),
             pet_house: 0,
             pet_house_side: 0,
+            hotkeys: true,
+            weather_on: false,
+            weather_city: String::new(),
+            weather_lat: 0.0,
+            weather_lon: 0.0,
+            weather_code: -1,
+            weather_wind: 0.0,
+            weather_dir: 0.0,
+            weather_temp: 0.0,
+            weather_text: String::new(),
         }
     }
 }

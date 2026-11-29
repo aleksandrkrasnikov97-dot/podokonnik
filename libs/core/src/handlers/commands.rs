@@ -792,4 +792,8 @@ slu_commands_declaration! {
     PodokonnikSetWall =
         @fallible()
         podokonnik_set_wall(settings: PodokonnikWallSettings),
+    PodokonnikWeatherCity =
+        @async()
+        @fallible()
+        podokonnik_weather_city(city: String) -> PodokonnikFxSettings,
 }

@@ -1,16 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { Button, Input, Select } from "antd";
 import cs from "./infra.module.css";
 import { useTranslation } from "react-i18next";
 
-import { fxSettings, loadFxSettings, patchFxSettings } from "./application.ts";
+import { fxSettings, loadFxSettings, patchFxSettings, setWeatherCity } from "./application.ts";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 
 /** «Эффекты» — как в Подоконнике 5.x: погода, сугробы, живность, когда снег прячется */
 export function PodokonnikEffects() {
   const { t } = useTranslation();
+  const [city, setCity] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     loadFxSettings();
@@ -18,6 +21,12 @@ export function PodokonnikEffects() {
 
   const s = fxSettings.value;
   if (!s) return null;
+  const findCity = async () => {
+    setBusy(true);
+    setErr(await setWeatherCity(city ?? s.weatherCity));
+    setCity(null);
+    setBusy(false);
+  };
   const off = !s.enabled;
 
   return (
@@ -46,6 +55,35 @@ export function PodokonnikEffects() {
             options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.rain.${v}`) }))}
             onChange={(rainMode) => patchFxSettings({ rainMode })}
           />
+        </PkRow>
+        <PkRow
+          title={t("podokonnik.fx.real_weather")}
+          desc={err ?? (s.weatherOn && s.weatherText ? s.weatherText : t("podokonnik.fx.real_weather_d"))}
+          off={off}
+        >
+          <PkSwitch
+            value={s.weatherOn}
+            onChange={(weatherOn) => {
+              if (weatherOn && !s.weatherCity) {
+                setErr(t("podokonnik.fx.city_first"));
+                return;
+              }
+              setErr(null);
+              patchFxSettings({ weatherOn });
+            }}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.city")} desc={t("podokonnik.fx.city_d")} off={off}>
+          <Input
+            className={cs.city}
+            value={city ?? s.weatherCity}
+            placeholder={t("podokonnik.fx.city_ph")}
+            onChange={(e) => setCity((e.target as HTMLInputElement).value)}
+            onPressEnter={findCity}
+          />
+          <Button loading={busy} onClick={findCity}>
+            {t("podokonnik.fx.city_btn")}
+          </Button>
         </PkRow>
       </PkGroup>
 

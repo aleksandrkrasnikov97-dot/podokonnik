@@ -14,6 +14,14 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         2 => 90,
         _ => 50,
     });
+    // «Город|широта|долгота»
+    let city = key.get_value::<String, _>("WeatherCity").ok().and_then(|s| {
+        let mut it = s.split('|');
+        let name = it.next()?.trim().to_string();
+        let lat: f64 = it.next()?.trim().parse().ok()?;
+        let lon: f64 = it.next()?.trim().parse().ok()?;
+        (!name.is_empty()).then_some((name, lat, lon))
+    });
     let fps = match get("Fps", 0) {
         0 => 60,
         f => f.clamp(15, 144),
@@ -61,6 +69,11 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         pet_house: get("PetHouse", 0).min(6) as i32,
         pet_house_side: (get("PetHouseSide", 0) != 0) as i32,
         hotkeys: get("Hotkeys", 1) != 0,
+        weather_on: get("WeatherOn", 0) != 0 && city.is_some(),
+        weather_city: city.as_ref().map(|c| c.0.clone()).unwrap_or_default(),
+        weather_lat: city.as_ref().map(|c| c.1).unwrap_or_default(),
+        weather_lon: city.as_ref().map(|c| c.2).unwrap_or_default(),
+        ..Default::default()
     })
 }
 

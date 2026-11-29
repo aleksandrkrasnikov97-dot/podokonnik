@@ -162,6 +162,8 @@ slu_events_declaration! {
     // Shortcuts
     ShortcutsPaused(bool) as "shortcuts::paused",
 
+    // Подоконник: эффекты (погода обновилась и т. п.)
+    PodokonnikFxChanged(PodokonnikFxSettings) as "podokonnik::fx-changed",
     // Подоконник: музыка
     PodokonnikMusicChanged(PodokonnikMusicState) as "podokonnik::music-changed",
     @queued()

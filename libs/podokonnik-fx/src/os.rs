@@ -630,6 +630,8 @@ fn gdi_text(txt: &str, px: i32, bold: bool) -> Option<crate::holidays::TextMask>
 fn season_for(set: &FxSettings) -> i32 {
     if (0..4).contains(&set.season_mode) {
         set.season_mode
+    } else if set.weather_on && crate::sky::snow(set.weather_code) {
+        crate::caps::SEA_WINTER // на улице снег — значит зима
     } else {
         auto_season(local_time().0)
     }

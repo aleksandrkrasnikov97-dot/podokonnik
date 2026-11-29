@@ -81,6 +81,20 @@ pub struct PodokonnikFxSettings {
     pub pet_house_side: i32,
     /// горячие клавиши Ctrl+Alt+→/←/P/H/M
     pub hotkeys: bool,
+    /// погода как на улице (open-meteo.com): дождь, снег, ветер и гроза по городу
+    pub weather_on: bool,
+    pub weather_city: String,
+    pub weather_lat: f64,
+    pub weather_lon: f64,
+    /// дальше — то, что программа узнала сама (код погоды WMO, -1 — не знаем)
+    pub weather_code: i32,
+    /// км/ч
+    pub weather_wind: f32,
+    /// откуда дует, градусы
+    pub weather_dir: f32,
+    pub weather_temp: f32,
+    /// строка для настроек: «Город: +5°, дождь, ветер 12 км/ч»
+    pub weather_text: String,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -123,6 +137,15 @@ impl Default for PodokonnikFxSettings {
             pet_house: 0,
             pet_house_side: 0,
             hotkeys: true,
+            weather_on: false,
+            weather_city: String::new(),
+            weather_lat: 0.0,
+            weather_lon: 0.0,
+            weather_code: -1,
+            weather_wind: 0.0,
+            weather_dir: 0.0,
+            weather_temp: 0.0,
+            weather_text: String::new(),
         }
     }
 }

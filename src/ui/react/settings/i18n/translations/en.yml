@@ -491,6 +491,13 @@ podokonnik:
     dozer: Snowplow on the taskbar
     dozer_d: A bulldozer in winter, a leaf sweeper in autumn, a lawn mower in spring and summer
     dozer_btn: Call
+    real_weather: "Real weather"
+    real_weather_d: "Rain, snow, wind and thunder as it is now in your city (open-meteo.com, every 30 minutes)"
+    city_first: "Find your city below first"
+    city: "Your city"
+    city_d: "Type a city and press “Find”"
+    city_ph: "For example, London"
+    city_btn: "Find"
     dozer_every: How often it comes
     dozer_every_d: You can pick an exact interval
     de_0: When it piles up

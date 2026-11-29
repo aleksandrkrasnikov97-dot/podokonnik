@@ -1008,3 +1008,31 @@ podokonnik:
     license: License
     count: '{{n}} icons'
     games: 'games: {{n}}'
+  app:
+    title: Podokonnik
+    updates: Updates
+    updates_d: Podokonnik checks by itself; you can check right now
+    updates_btn: Check
+    hotkeys: Hotkeys
+    hotkeys_d: Ctrl+Alt+→ / ← — next / previous wallpaper · Ctrl+Alt+P — pause wallpaper · Ctrl+Alt+H — effects · Ctrl+Alt+M — music
+    data: Data folder
+    data_d: Settings, downloaded wallpapers and music
+    log: Log
+    log_d: If something doesn't work, send the log file to the author
+    open: Open
+    reset: Reset effect settings
+    reset_d: Snow, holidays, pet and everything on the Effects page — as after install
+    reset_q: Reset effect settings?
+    reset_btn: Reset
+    cancel: Cancel
+    about: About
+    site: Website
+    feedback: Feedback
+    feedback_d: Found a bug, have an idea or a question — write to krasnenkiysashka@gmail.com
+    write: Write
+    donate: Support the author
+    donate_d: Podokonnik is free and ad-free. Donate via DonationAlerts
+    donate_btn: Support
+    quit: Quit Podokonnik
+    quit_d: Effects, wallpapers, panels and music will turn off
+    quit_btn: Quit

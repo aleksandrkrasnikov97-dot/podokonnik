@@ -241,6 +241,18 @@ pub fn apply(id: &str) -> Result<()> {
 }
 
 /// папка с обоями пользователя (открыть в Проводнике)
+/// Ctrl+Alt+P: живые обои — выключить / включить
+pub fn toggle_pause() -> Result<()> {
+    FULL_STATE.rcu(move |state| {
+        let mut state = state.cloned();
+        let wall = &mut state.settings.by_widget.wall;
+        wall.enabled = !wall.enabled;
+        state
+    });
+    FULL_STATE.load().write_settings()?;
+    Ok(())
+}
+
 pub fn folder() -> PathBuf {
     SEELEN_COMMON.user_wallpapers_path().to_path_buf()
 }

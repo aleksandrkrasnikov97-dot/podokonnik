@@ -79,6 +79,8 @@ pub struct PodokonnikFxSettings {
     pub pet_house: i32,
     /// 0 — справа, 1 — слева
     pub pet_house_side: i32,
+    /// горячие клавиши Ctrl+Alt+→/←/P/H/M
+    pub hotkeys: bool,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -120,6 +122,7 @@ impl Default for PodokonnikFxSettings {
             pet_cfg: PodokonnikPetCfg::default(),
             pet_house: 0,
             pet_house_side: 0,
+            hotkeys: true,
         }
     }
 }

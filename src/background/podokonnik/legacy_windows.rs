@@ -60,6 +60,7 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         ),
         pet_house: get("PetHouse", 0).min(6) as i32,
         pet_house_side: (get("PetHouseSide", 0) != 0) as i32,
+        hotkeys: get("Hotkeys", 1) != 0,
     })
 }
 

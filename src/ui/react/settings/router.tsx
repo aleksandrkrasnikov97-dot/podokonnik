@@ -12,7 +12,7 @@ import { CursorsPage } from "./modules/cursors/infra.tsx";
 import { MusicPage } from "./modules/music/infra.tsx";
 import { PetPage } from "./modules/pet/infra.tsx";
 import { IconsPage } from "./modules/icons/infra.tsx";
-import { MoreSettings } from "./modules/settingsmore/infra.tsx";
+import { MoreSettings, PodokonnikAppSettings } from "./modules/settingsmore/infra.tsx";
 import { ResourcesView } from "./modules/resources/infra.tsx";
 import { Security } from "./modules/security/infra.tsx";
 import { Shortcuts } from "./modules/shortcuts/infrastructure.tsx";
@@ -28,6 +28,7 @@ function GeneralWithMore() {
   return (
     <>
       <General />
+      <PodokonnikAppSettings />
       <MoreSettings />
     </>
   );

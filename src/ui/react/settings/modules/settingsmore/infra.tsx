@@ -4,7 +4,77 @@ import { useNavigate } from "react-router";
 
 import { RoutePath } from "../../components/navigation/routes.tsx";
 
-import { PkGroup, PkH2, PkRow } from "../../components/pk/index.tsx";
+import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
+import { invoke, SeelenCommand } from "@seelen-ui/lib";
+import { Button, Modal } from "antd";
+import { useEffect } from "react";
+import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
+
+const act = (action: string) => invoke(SeelenCommand.PodokonnikAppAction, { action }).catch(() => {});
+const open = (url: string) => invoke(SeelenCommand.OpenFile, { path: url }).catch(() => window.open(url, "_blank"));
+
+/** раздел «Подоконник» в настройках: обновления, горячие клавиши, данные, журнал, сброс, о программе, выход */
+export function PodokonnikAppSettings() {
+  const { t } = useTranslation();
+  useEffect(() => {
+    loadFxSettings();
+  }, []);
+  const fx = fxSettings.value;
+  return (
+    <>
+      <PkH2>{t("podokonnik.app.title")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.app.updates")} desc={t("podokonnik.app.updates_d")}>
+          <Button onClick={() => act("check_update")}>{t("podokonnik.app.updates_btn")}</Button>
+        </PkRow>
+        {fx && (
+          <PkRow title={t("podokonnik.app.hotkeys")} desc={t("podokonnik.app.hotkeys_d")}>
+            <PkSwitch value={fx.hotkeys} onChange={(hotkeys) => patchFxSettings({ hotkeys })} />
+          </PkRow>
+        )}
+        <PkRow title={t("podokonnik.app.data")} desc={t("podokonnik.app.data_d")}>
+          <Button onClick={() => act("open_data")}>{t("podokonnik.app.open")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.app.log")} desc={t("podokonnik.app.log_d")}>
+          <Button onClick={() => act("open_log")}>{t("podokonnik.app.open")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.app.reset")} desc={t("podokonnik.app.reset_d")}>
+          <Button
+            onClick={() =>
+              Modal.confirm({
+                title: t("podokonnik.app.reset_q"),
+                okText: t("podokonnik.app.reset_btn"),
+                cancelText: t("podokonnik.app.cancel"),
+                centered: true,
+                onOk: async () => {
+                  await act("reset");
+                  loadFxSettings();
+                },
+              })}
+          >
+            {t("podokonnik.app.reset_btn")}
+          </Button>
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.app.about")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.app.site")} desc="aleksandrkrasnikov97-dot.github.io/podokonnik">
+          <Button onClick={() => open("https://aleksandrkrasnikov97-dot.github.io/podokonnik/")}>{t("podokonnik.app.open")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.app.feedback")} desc={t("podokonnik.app.feedback_d")}>
+          <Button onClick={() => open("mailto:krasnenkiysashka@gmail.com")}>{t("podokonnik.app.write")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.app.donate")} desc={t("podokonnik.app.donate_d")}>
+          <Button onClick={() => open("https://www.donationalerts.com/r/aleshikat")}>{t("podokonnik.app.donate_btn")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.app.quit")} desc={t("podokonnik.app.quit_d")}>
+          <Button danger onClick={() => act("quit")}>{t("podokonnik.app.quit_btn")}</Button>
+        </PkRow>
+      </PkGroup>
+    </>
+  );
+}
 
 /** «Ещё» внизу страницы «Настройки»: всё, что раньше было отдельными пунктами меню */
 export function MoreSettings() {

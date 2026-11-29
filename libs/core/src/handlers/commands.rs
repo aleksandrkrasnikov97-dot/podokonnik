@@ -742,6 +742,10 @@ slu_commands_declaration! {
     // Подоконник: живые эффекты
     PodokonnikGetFx = podokonnik_get_fx() -> PodokonnikFxSettings,
     PodokonnikFxAction = podokonnik_fx_action(action: String),
+    PodokonnikAppAction =
+        @async()
+        @fallible()
+        podokonnik_app_action(action: String),
     PodokonnikSetFx =
         @fallible()
         podokonnik_set_fx(settings: PodokonnikFxSettings),

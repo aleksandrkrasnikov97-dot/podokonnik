@@ -4,6 +4,7 @@
 //! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
 
 pub mod cursors;
+mod hotkeys;
 pub mod icons;
 mod icons_win;
 pub mod music;
@@ -44,6 +45,7 @@ pub fn start() {
     wall_seasons::start();
     cursors::start();
     music::start();
+    hotkeys::sync(settings.hotkeys);
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -140,6 +142,29 @@ impl crate::tauri_handlers::Handlers {
         crate::platform::shell::open(&wallpapers::folder().to_string_lossy())
     }
 
+    /// кнопки раздела «Подоконник» в настройках
+    pub async fn podokonnik_app_action(action: String) -> Result<()> {
+        match action.as_str() {
+            "check_update" => update::check(true).await?,
+            "open_data" => {
+                let d = SEELEN_COMMON.app_data_dir();
+                crate::platform::shell::open(&d.to_string_lossy())?;
+            }
+            "open_log" => {
+                let d = std::env::var_os("LOCALAPPDATA")
+                    .map(PathBuf::from)
+                    .unwrap_or_default()
+                    .join("ru.podokonnik.app")
+                    .join("logs");
+                crate::platform::shell::open(&d.to_string_lossy())?;
+            }
+            "reset" => reset_fx_settings()?,
+            "quit" => crate::app::get_app_handle().exit(0),
+            _ => return Err(format!("unknown action {action}").into()),
+        }
+        Ok(())
+    }
+
     /// «Стряхнуть с окон» (shake), «Вызвать снегоуборщик» (dozer)
     pub fn podokonnik_fx_action(action: String) {
         if let Some(fx) = FX.lock().as_ref() {
@@ -164,10 +189,17 @@ impl crate::tauri_handlers::Handlers {
             fx.apply(to_fx(&settings));
         }
         tray::sync(settings.enabled);
+        hotkeys::sync(settings.hotkeys);
         // время года могли сменить вручную — курсор по сезону подстроится
         tauri::async_runtime::spawn(async { cursors::sync().await.log_error() });
         Ok(())
     }
+}
+
+/// Ctrl+Alt+H: эффекты погоды — выключить / включить
+pub fn toggle_effects() -> Result<()> {
+    let on = FX_SETTINGS.lock().enabled;
+    set_enabled(!on)
 }
 
 /// включить или выключить эффекты (галочка в меню значка)

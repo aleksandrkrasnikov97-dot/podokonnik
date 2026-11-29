@@ -1,15 +1,34 @@
-import { useDarkMode } from "libs/ui/react/utils/styling.ts";
 import { ConfigProvider, theme } from "antd";
 import { useEffect } from "react";
-import { Color, Widget } from "@seelen-ui/lib";
+import { Widget } from "@seelen-ui/lib";
 
 import { Routing } from "./router.tsx";
 import { ThumbnailGeneratorModal } from "./components/ThumbnailGeneratorModal/index.tsx";
 import { WelcomeModal } from "./components/WelcomeModal/infra.tsx";
-import { uiColors } from "./state/system.ts";
+import { fxSettings, loadFxSettings } from "./modules/podokonnik/application.ts";
+
+/** цвет акцента по времени года, как в Подоконнике 5.x: зима, весна, лето, осень */
+const SEASON_ACCENT = ["#8fd3ff", "#ff9dbb", "#f4c64e", "#ff8a3d"];
+
+function calendarSeason(): number {
+  const m = new Date().getMonth() + 1;
+  if (m === 12 || m <= 2) return 0;
+  if (m <= 5) return 1;
+  if (m <= 8) return 2;
+  return 3;
+}
 
 export function App() {
-  const isDarkMode = useDarkMode();
+  useEffect(() => {
+    loadFxSettings();
+  }, []);
+
+  const mode = fxSettings.value?.seasonMode ?? 4;
+  const season = mode >= 0 && mode < 4 ? mode : calendarSeason();
+
+  useEffect(() => {
+    document.body.dataset.season = String(season);
+  }, [season]);
 
   useEffect(() => {
     setTimeout(() => {
@@ -21,16 +40,24 @@ export function App() {
     Widget.self.ready();
   }, []);
 
-  const color = new Color(isDarkMode ? uiColors.value.accent_light : uiColors.value.accent_dark);
-
   return (
     <ConfigProvider
-      componentSize="small"
+      componentSize="middle"
       theme={{
         token: {
-          colorPrimary: color.toHexString(),
+          colorPrimary: SEASON_ACCENT[season],
+          colorBgBase: "#0f1424",
+          colorBgContainer: "#1b2238",
+          colorBgElevated: "#222a44",
+          colorBorder: "#2d3656",
+          colorBorderSecondary: "#2d3656",
+          colorText: "#eef1fa",
+          colorTextSecondary: "#9aa3c0",
+          borderRadius: 10,
+          fontSize: 14,
+          fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
         },
-        algorithm: isDarkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
+        algorithm: theme.darkAlgorithm,
       }}
     >
       <Routing />

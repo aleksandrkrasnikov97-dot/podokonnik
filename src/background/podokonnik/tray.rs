@@ -15,7 +15,7 @@ static FX_ITEM: OnceLock<CheckMenuItem<tauri::Wry>> = OnceLock::new();
 pub fn create(fx_enabled: bool) -> Result<()> {
     let app = get_app_handle();
     let open = MenuItem::with_id(app, "pk_open", "Открыть Подоконник", true, None::<&str>)?;
-    let effects = MenuItem::with_id(app, "pk_effects", "Панели, док и виджеты", true, None::<&str>)?;
+    let effects = MenuItem::with_id(app, "pk_effects", "Док, панели и виджеты", true, None::<&str>)?;
     let fx = CheckMenuItem::with_id(app, "pk_fx", "Снег и листопад", true, fx_enabled, None::<&str>)?;
     let upd = MenuItem::with_id(app, "pk_update", "Проверить обновления", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
@@ -27,7 +27,7 @@ pub fn create(fx_enabled: bool) -> Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|_app, event| match event.id().as_ref() {
-            "pk_open" => super::ui::open(None).log_error(),
+            "pk_open" => crate::widgets::show_settings().log_error(),
             "pk_effects" => crate::widgets::show_panels_settings().log_error(),
             "pk_fx" => {
                 if let Some(item) = FX_ITEM.get() {
@@ -48,7 +48,7 @@ pub fn create(fx_enabled: bool) -> Result<()> {
                 ..
             } = event
             {
-                super::ui::open(None).log_error();
+                crate::widgets::show_settings().log_error();
             }
         });
     if let Some(icon) = app.default_window_icon() {

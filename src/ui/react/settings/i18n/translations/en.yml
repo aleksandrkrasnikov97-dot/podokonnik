@@ -487,6 +487,34 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  nav:
+    group_main: Podokonnik
+    group_desktop: Desktop
+    group_look: Appearance
+    group_system: System
+    group_more: Advanced
+    home: News and quick start
+    effects: Snow, falling leaves, snowdrifts on windows
+    general: Language, autostart, colors
+    security: Widget permissions
+    resources: Themes, wallpapers, widgets, icons
+    monitors: Per-monitor settings
+    specific_apps: Rules for specific apps
+    shortcuts: Keyboard shortcuts
+    developer: Debugging and logs
+    extras: Version, license, source code
+    about: About
+    theme_settings: Theme settings
+    widget_flyouts: Volume and brightness popups
+    widget_task_switcher: Window switcher (Alt+Tab)
+    widget_fancy_toolbar: Top bar — clock, tray, menus
+    widget_wallpaper_manager: Live and static wallpapers
+    widget_weg: App dock at the bottom of the screen
+    widget_window_manager: Tiling window layout
+    search: Find a setting
+    nothing: Nothing found
+    expand: Expand menu
+    collapse: Collapse menu
   based_on: Based on Seelen UI © eythaann
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   source_code: Source code

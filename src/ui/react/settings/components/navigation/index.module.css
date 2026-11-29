@@ -1,41 +1,45 @@
+/* меню слева — как в Подоконнике 5.x */
 .navigation {
   grid-row: 1/3;
+  position: relative;
 
-  display: grid;
-  grid-template-rows: 50px 1fr min-content;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
 
-  width: 12rem;
+  width: 248px;
   overflow: hidden;
-  transition: width 300ms ease;
-  background-color: light-dark(#00000008, #0000001a);
-  color: var(--color-gray-900);
+  transition: width 250ms ease;
+  background: var(--pk-ink);
+  border-right: 1px solid var(--pk-line);
+  color: var(--pk-text);
+  padding: 18px 12px 12px;
 
   &.collapsed {
-    width: 44px;
+    width: 68px;
+    padding: 18px 8px 12px;
   }
 
   .header {
-    height: 100%;
-    padding: 0 var(--spacing-xs);
-
     display: flex;
-    gap: var(--spacing-xs);
+    gap: 12px;
     align-items: center;
-
-    border-bottom: 1px solid var(--color-gray-200);
+    padding: 0 6px 18px;
+    app-region: drag;
 
     > img {
-      width: min(28px, 100%);
-      aspect-ratio: 1/1;
-      transition: width 100ms linear;
+      width: 34px;
+      height: 34px;
+      flex: none;
     }
 
     > h1 {
-      font-size: 1.2rem;
-      font-weight: 600;
       flex: 1;
+      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
       text-wrap: nowrap;
+      overflow: hidden;
 
       .collapsed & {
         display: none;
@@ -43,89 +47,156 @@
     }
 
     .chevron {
+      app-region: no-drag;
+      border: 0;
+      background: transparent;
+      color: var(--pk-dim);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: var(--pk-r-sm);
+
+      &:hover {
+        background: var(--pk-panel);
+        color: var(--pk-text);
+      }
+
       .collapsed & {
-        display: none;
+        position: absolute;
+        left: 18px;
+        top: 58px;
       }
     }
   }
 
-  .body {
-    width: 100%;
-    padding: var(--spacing-s) var(--spacing-xs);
-    padding-left: calc(var(--spacing-xs) - 3px);
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    margin: 0 4px 12px;
+    padding: 0 12px;
+    border: 1px solid var(--pk-line);
+    border-radius: 999px;
+    background: var(--pk-panel);
+    color: var(--pk-muted);
+    transition: border-color 0.2s;
 
+    &:focus-within {
+      border-color: var(--pk-accent);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--pk-text);
+      font: inherit;
+      font-size: 14px;
+    }
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-s);
-
+    gap: 14px;
     overflow-x: hidden;
-    overflow-y: scroll;
-    direction: rtl;
-    scrollbar-gutter: stable;
+    overflow-y: auto;
+    padding-right: 2px;
 
     &::-webkit-scrollbar {
-      width: 3px;
+      width: 4px;
+    }
+
+    .collapsed & {
+      margin-top: 36px;
     }
   }
 
   .group {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-xs);
-    direction: ltr;
+    gap: 2px;
   }
 
-  .separator {
-    width: 100%;
-    height: 1px;
-    min-height: 1px;
-    background-color: var(--color-gray-200);
+  .groupTitle {
+    padding: 0 12px 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pk-dim);
+  }
+
+  .empty {
+    padding: 12px;
+    color: var(--pk-muted);
+    font-size: 13px;
   }
 
   .footer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-s);
-
-    padding: var(--spacing-xs);
-    border-top: 1px solid var(--color-gray-200);
+    padding-top: 10px;
+    margin-top: 8px;
+    border-top: 1px solid var(--pk-line);
   }
 }
 
 .item {
-  height: 30px;
   width: 100%;
+  min-height: 44px;
 
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: var(--spacing-2xs);
+  gap: 12px;
 
   position: relative;
-  overflow: hidden;
-  padding: 0 var(--spacing-2xs);
-  border-radius: 0.5rem;
-  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 8px 12px;
+  border-radius: var(--pk-r-sm);
+  color: var(--pk-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background-color: var(--system-accent-dark-color);
+    background: var(--pk-panel);
+    color: var(--pk-text);
   }
 
   &.active {
-    background-color: var(--system-accent-color);
+    background: var(--pk-panel2);
+    color: var(--pk-text);
+
+    :global(.slu-icon) {
+      color: var(--pk-accent);
+    }
+
+    .label small {
+      color: var(--pk-muted);
+    }
   }
 
   :global(.slu-icon) {
     width: 20px;
     min-width: 20px;
+    font-size: 20px;
   }
 
   .label {
-    text-wrap: nowrap;
-    font-size: 0.8rem;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: block;
+    min-width: 0;
+    font-size: 14.5px;
+    line-height: 1.25;
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--pk-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .collapsed & {
       display: none;
@@ -148,65 +219,4 @@
   height: 7px;
   border-radius: 50%;
   background-color: #f5a623;
-}
-
-.sessionItem {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--spacing-xs);
-
-  padding: var(--spacing-2xs);
-  border-radius: 0.5rem;
-  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    background-color: var(--system-accent-dark-color);
-  }
-
-  &.active {
-    background-color: var(--system-accent-color);
-  }
-
-  .sessionInfo {
-    display: flex;
-    flex-direction: column;
-
-    .collapsed & {
-      display: none;
-    }
-
-    .label,
-    .email {
-      overflow: hidden;
-      text-wrap: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .label {
-      font-size: 0.8rem;
-      line-height: 1em;
-      font-weight: 600;
-    }
-
-    .email {
-      font-size: 0.7rem;
-      line-height: 1em;
-      color: var(--color-gray-700);
-    }
-  }
-
-  .sessionAvatar {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-
-    width: min(28px, 100%);
-    aspect-ratio: 1/1;
-    border-radius: 50%;
-
-    background: var(--system-accent-lightest-color);
-    color: var(--system-accent-dark-color);
-  }
 }

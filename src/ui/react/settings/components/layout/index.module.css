@@ -3,10 +3,12 @@
   height: 100%;
   display: grid;
   grid-template-columns: min-content 1fr;
-  grid-template-rows: 50px 1fr;
+  grid-template-rows: 64px 1fr;
+  background: var(--pk-deep);
 
   .content {
     height: 100%;
+    padding: 8px 40px 48px !important;
     /* background:
       linear-gradient(217deg, var(--color-red-100), rgba(255, 0, 0, 0) 70%),
       linear-gradient(127deg, var(--color-blue-100), rgba(0, 0, 255, 0) 70%),

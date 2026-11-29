@@ -744,10 +744,4 @@ slu_commands_declaration! {
     PodokonnikSetFx =
         @fallible()
         podokonnik_set_fx(settings: PodokonnikFxSettings),
-    PodokonnikUi =
-        @fallible()
-        podokonnik_ui(msg: serde_json::Value),
-    PodokonnikOpen =
-        @fallible()
-        podokonnik_open(page: Option<String>),
 }

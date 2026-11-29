@@ -1,25 +1,32 @@
 .group {
   flex: 1;
-  background-color: light-dark(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.1));
-  border-radius: var(--config-border-radius);
-  padding: var(--spacing-s);
+  background: var(--pk-panel);
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-r-md);
+  padding: 6px 18px;
   overflow: hidden;
 
   &:not(:last-child) {
-    margin-bottom: var(--spacing-s);
+    margin-bottom: 14px;
   }
 
   .content {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-s);
+    gap: 0;
   }
 
   .setting {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: var(--spacing-s);
+    gap: 18px;
     align-items: center;
+    padding: 12px 0;
+    border-top: 1px solid var(--pk-line);
+
+    &:first-child {
+      border-top: 0;
+    }
 
     &.disabled {
       opacity: 0.6;
@@ -51,12 +58,12 @@
       }
 
       .description {
-        color: var(--color-gray-600);
-        font-size: 0.8rem;
+        color: var(--pk-muted);
+        font-size: 13px;
         line-height: 1.4em;
 
         a {
-          color: var(--color-blue-500);
+          color: var(--pk-accent);
         }
       }
     }
@@ -75,13 +82,15 @@
 
   .subgroup {
     .subtitle {
-      margin-bottom: var(--spacing-s);
+      margin: 12px 0 2px;
+      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-size: 16px;
       font-weight: 600;
     }
 
     .content {
-      padding-left: var(--spacing-s);
-      border-left: 1.5px solid light-dark(#0002, #fff2);
+      padding-left: 0;
+      border-left: 0;
 
       .label {
         font-size: 0.9rem;

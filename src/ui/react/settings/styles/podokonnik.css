@@ -1,0 +1,146 @@
+/*
+ * Подоконник: оформление окна настроек как в Подоконнике 5.x — тёмно-синие панели, мягкие скругления,
+ * цвет акцента по времени года (зима — голубой, весна — розовый, лето — жёлтый, осень — оранжевый).
+ */
+:root {
+  --pk-ink: #141a2e;
+  --pk-deep: #0f1424;
+  --pk-panel: #1b2238;
+  --pk-panel2: #222a44;
+  --pk-line: #2d3656;
+  --pk-text: #eef1fa;
+  --pk-muted: #9aa3c0;
+  --pk-dim: #6f7899;
+  --pk-accent: #8fd3ff;
+  --pk-accent-ink: #0d2233;
+  --pk-glow: rgba(143, 211, 255, 0.18);
+  --pk-sky1: #1a2a52;
+  --pk-sky2: #3d5a8c;
+  --pk-r-lg: 22px;
+  --pk-r-md: 14px;
+  --pk-r-sm: 10px;
+
+  --config-border-radius: var(--pk-r-md);
+  color-scheme: dark;
+}
+
+body[data-season="1"] {
+  --pk-accent: #ff9dbb;
+  --pk-accent-ink: #3a1020;
+  --pk-glow: rgba(255, 157, 187, 0.18);
+  --pk-sky1: #3b2a4f;
+  --pk-sky2: #c98aa6;
+}
+body[data-season="2"] {
+  --pk-accent: #f4c64e;
+  --pk-accent-ink: #3a2a05;
+  --pk-glow: rgba(244, 198, 78, 0.18);
+  --pk-sky1: #1f4a6e;
+  --pk-sky2: #7cc0d8;
+}
+body[data-season="3"] {
+  --pk-accent: #ff8a3d;
+  --pk-accent-ink: #3a1a05;
+  --pk-glow: rgba(255, 138, 61, 0.18);
+  --pk-sky1: #3a2236;
+  --pk-sky2: #b2643a;
+}
+
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--pk-text);
+  background: var(--pk-deep);
+}
+
+#root {
+  background: var(--pk-deep) !important;
+}
+
+* {
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--pk-line) !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--pk-accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--pk-accent);
+}
+
+/* переключатели и ползунки — как в 5.x */
+.ant-switch {
+  min-width: 46px !important;
+  height: 26px !important;
+  background: var(--pk-line) !important;
+}
+.ant-switch .ant-switch-handle {
+  top: 3px !important;
+  inset-inline-start: 3px !important;
+  width: 20px !important;
+  height: 20px !important;
+}
+.ant-switch .ant-switch-handle::before {
+  border-radius: 50% !important;
+}
+.ant-switch.ant-switch-checked {
+  background: var(--pk-accent) !important;
+}
+.ant-switch.ant-switch-checked .ant-switch-handle {
+  inset-inline-start: calc(100% - 23px) !important;
+}
+.ant-switch.ant-switch-checked .ant-switch-handle::before {
+  background: var(--pk-accent-ink) !important;
+}
+
+.ant-slider .ant-slider-rail {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--pk-line) !important;
+}
+.ant-slider .ant-slider-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--pk-accent) !important;
+}
+.ant-slider .ant-slider-handle::after {
+  width: 16px !important;
+  height: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px var(--pk-accent) !important;
+}
+
+.ant-btn-primary:not(.ant-btn-dangerous) {
+  background: var(--pk-accent) !important;
+  color: var(--pk-accent-ink) !important;
+  font-weight: 600;
+}
+
+.ant-select-selector,
+.ant-input,
+.ant-input-number,
+.ant-input-affix-wrapper {
+  background: var(--pk-deep) !important;
+  border-color: var(--pk-line) !important;
+  border-radius: var(--pk-r-sm) !important;
+}
+
+/* подсветка найденной настройки (поиск в меню) */
+.pk-flash {
+  animation: pk-flash 1.8s ease;
+}
+@keyframes pk-flash {
+  0%,
+  40% {
+    box-shadow: inset 0 0 0 2px var(--pk-accent);
+    background: var(--pk-glow);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}

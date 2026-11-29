@@ -498,6 +498,34 @@ wm:
   workspace_padding: Внутренний отступ рабочего пространства
 'yes': Да
 podokonnik:
+  nav:
+    group_main: Подоконник
+    group_desktop: Рабочий стол
+    group_look: Оформление
+    group_system: Система
+    group_more: Дополнительно
+    home: Новости и быстрый старт
+    effects: Снег, листопад, сугробы на окнах
+    general: Язык, автозапуск, цвета
+    security: Разрешения виджетов
+    resources: Темы, обои, виджеты, значки
+    monitors: Настройки для каждого монитора
+    specific_apps: Правила для отдельных программ
+    shortcuts: Горячие клавиши
+    developer: Отладка и журналы
+    extras: Версия, лицензия, исходники
+    about: О программе
+    theme_settings: Настройки темы
+    widget_flyouts: Всплывающие окна громкости и яркости
+    widget_task_switcher: Переключение окон (Alt+Tab)
+    widget_fancy_toolbar: Верхняя панель — часы, трей, меню
+    widget_wallpaper_manager: Живые и обычные обои
+    widget_weg: Док с программами внизу экрана
+    widget_window_manager: Раскладка окон по плиткам
+    search: Найти настройку
+    nothing: Ничего не нашлось
+    expand: Развернуть меню
+    collapse: Свернуть меню
   based_on: Основано на Seelen UI © eythaann
   license: Свободная программа по лицензии AGPL-3.0. Исходный код этой сборки открыт.
   source_code: Исходный код

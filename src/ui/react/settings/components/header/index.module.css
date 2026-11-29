@@ -1,8 +1,8 @@
 .header {
   height: 100%;
 
-  background-color: light-dark(#00000008, #0000001a);
-  border-bottom: 1px solid var(--color-gray-200);
+  background: var(--pk-deep);
+  padding-left: 40px !important;
 
   font-weight: 600;
   padding: 0 var(--spacing-s);
@@ -18,16 +18,18 @@
   }
 
   .title {
-    font-size: 1.2rem;
-    line-height: 1.8rem;
-    font-weight: 600;
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -0.02em;
     display: flex;
     align-items: center;
     gap: var(--spacing-s);
     overflow: hidden;
 
     a:hover {
-      color: var(--color-blue-500);
+      color: var(--pk-accent);
       cursor: pointer;
     }
 

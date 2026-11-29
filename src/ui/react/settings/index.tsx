@@ -13,13 +13,14 @@ import "./styles/variables.css";
 import "@seelen-ui/lib/styles/reset.css";
 import "./styles/global.css";
 import "./styles/RichText.css";
+import "./styles/podokonnik.css";
 
 const { window } = Widget.self;
 
 await Promise.all([
   window.setDecorations(false),
-  window.setSizeConstraints({ minWidth: 600, minHeight: 400 }),
-  window.setSize(new LogicalSize(800, 500)),
+  window.setSizeConstraints({ minWidth: 760, minHeight: 480 }),
+  window.setSize(new LogicalSize(1120, 740)),
 ]);
 await window.center();
 

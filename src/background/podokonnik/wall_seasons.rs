@@ -51,8 +51,12 @@ pub fn set(mut s: PodokonnikWallSettings) -> Result<()> {
     // восход и закат знает программа (по погоде) — окно настроек их не трогает
     s.sun_rise = cur.sun_rise;
     s.sun_set = cur.sun_set;
+    let fit_changed = s.scene_fit != cur.scene_fit;
     save(&s)?;
     *SETTINGS.lock() = s;
+    if fit_changed {
+        tauri::async_runtime::spawn_blocking(wallpapers::refresh_scenes);
+    }
     push_tod(false);
     tauri::async_runtime::spawn(async { check().await.log_error() });
     Ok(())
@@ -240,6 +244,7 @@ fn from_5x() -> PodokonnikWallSettings {
         if let Some(v) = get("SunSet").filter(|v| (900..=1380).contains(v)) {
             s.sun_set = v as i32;
         }
+        s.scene_fit = get("WpFit").unwrap_or(0).min(3) as i32;
     }
     s
 }

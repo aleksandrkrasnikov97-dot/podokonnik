@@ -341,6 +341,15 @@ export function WallpapersPage() {
             ))}
           </div>
         )}
+        {ws && (
+          <PkRow title={t("podokonnik.wp.scene_fit")} desc={t("podokonnik.wp.scene_fit_d")}>
+            <PkSeg
+              value={ws.sceneFit}
+              options={[0, 1, 2, 3].map((v) => ({ value: v, label: t(`podokonnik.wp.fit_${v}`) }))}
+              onChange={(sceneFit) => patchWallSeasons({ sceneFit })}
+            />
+          </PkRow>
+        )}
         <PkRow title={t("podokonnik.wp.rotate")} desc={t("podokonnik.wp.rotate_d")}>
           <PkSeg
             value={rotation.value}
@@ -416,7 +425,8 @@ function Card({ item, isCurrent, onReport }: { item: WpItem; isCurrent: boolean;
   const { t } = useTranslation();
   const st = progress.value[item.key];
   const fav = favorites.value.includes(item.key);
-  const unsupported = item.kind === "scene" && !item.installed;
+  // сцены Wallpaper Engine играет свой проигрыватель сцен (как в 5.x)
+  const unsupported = false;
 
   let badge: string | null = null;
   if (isCurrent) badge = t("podokonnik.wp.current");
@@ -444,6 +454,7 @@ function Card({ item, isCurrent, onReport }: { item: WpItem; isCurrent: boolean;
         {item.thumb && <img src={item.thumb} alt="" loading="lazy" />}
         {badge && <span className={cs.badge} data-kind={isCurrent ? "current" : st}>{badge}</span>}
         {item.kind === "web" && <span className={cs.kind}>{t("podokonnik.wp.web")}</span>}
+        {item.kind === "scene" && <span className={cs.kind}>{t("podokonnik.wp.scene_kind")}</span>}
         <div className={cs.actions}>
           {onReport && (
             <button

@@ -252,6 +252,8 @@ pub struct PodokonnikWallSettings {
     /// восход и закат, минуты от полуночи (по погоде, если она включена)
     pub sun_rise: i32,
     pub sun_set: i32,
+    /// масштаб сцен Wallpaper Engine: 0 — авто, 1 — заполнить, 2 — целиком, 3 — растянуть
+    pub scene_fit: i32,
 }
 
 /// Подоконник: слой времени суток поверх обоев
@@ -280,6 +282,7 @@ impl Default for PodokonnikWallSettings {
             applied_tod: -1,
             sun_rise: 390,
             sun_set: 1110,
+            scene_fit: 0,
         }
     }
 }

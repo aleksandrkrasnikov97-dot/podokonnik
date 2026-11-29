@@ -107,6 +107,13 @@ fn detect(dir: &Path) -> Option<(WallpaperKind, String)> {
     // ближе к корню — главнее
     files.sort_by_key(|p| p.components().count());
     let rel = |p: &Path| p.strip_prefix(dir).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
+    // сцена Wallpaper Engine (scene.pkg / scene.json) — свой проигрыватель сцен из 5.x, страницей рядом с ней
+    if let Some(root) = scene_root(&files) {
+        let index = root.join("index.html");
+        if write_scene_page(&root).is_ok() {
+            return rel(&index).map(|r| (WallpaperKind::Web, r));
+        }
+    }
     if let Some(p) = files.iter().find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("index.html"))) {
         return rel(p).map(|r| (WallpaperKind::Web, r));
     }
@@ -121,6 +128,65 @@ fn detect(dir: &Path) -> Option<(WallpaperKind, String)> {
         return rel(p).map(|r| (WallpaperKind::Image, r));
     }
     None
+}
+
+// ------------------------------------------------------------------ сцены Wallpaper Engine
+
+/// проигрыватель сцен Подоконника 5.x (WebGL: слои, параллакс от мыши, эффекты, частицы, текст)
+const SCENE_PLAYER: &str = include_str!("scene.html");
+/// метка: в этой папке — сцена, страницу для неё делаем мы
+const SCENE_MARK: &str = ".pk-scene";
+
+/// папка сцены: project.json с "type": "scene" или scene.pkg / scene.json
+fn scene_root(files: &[PathBuf]) -> Option<PathBuf> {
+    for p in files {
+        let name = p.file_name()?.to_string_lossy().to_ascii_lowercase();
+        if name == "project.json"
+            && let Ok(t) = std::fs::read_to_string(p)
+            && let Ok(v) = serde_json::from_str::<serde_json::Value>(t.trim_start_matches('\u{feff}'))
+            && v["type"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("scene"))
+        {
+            return p.parent().map(Path::to_path_buf);
+        }
+    }
+    files
+        .iter()
+        .find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("scene.pkg") || n.eq_ignore_ascii_case("scene.json")))
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+}
+
+/// масштаб сцен (как «Масштаб сцен» в 5.x): 0 — авто, 1 — заполнить, 2 — целиком, 3 — растянуть
+fn scene_fit() -> &'static str {
+    match super::wall_seasons::get().scene_fit {
+        1 => "cover",
+        2 => "fit",
+        3 => "stretch",
+        _ => "auto",
+    }
+}
+
+/// scene.html (проигрыватель) и index.html, который открывает его с нужными настройками
+fn write_scene_page(root: &Path) -> Result<()> {
+    std::fs::write(root.join("scene.html"), SCENE_PLAYER)?;
+    let index = format!(
+        "<!doctype html><meta charset=\"utf-8\"><title>Подоконник — сцена</title>\
+         <script>location.replace(\"scene.html?dir=.&muted=1&fps=30&text=1&fit={}\");</script>",
+        scene_fit()
+    );
+    std::fs::write(root.join("index.html"), index)?;
+    std::fs::write(root.join(SCENE_MARK), "")?;
+    Ok(())
+}
+
+/// поменяли масштаб сцен или вышел новый проигрыватель — переписать страницы всех сцен
+pub fn refresh_scenes() {
+    for e in walkdir::WalkDir::new(SEELEN_COMMON.user_wallpapers_path()).max_depth(5).into_iter().flatten() {
+        if e.file_name() == SCENE_MARK
+            && let Some(root) = e.path().parent()
+        {
+            let _ = write_scene_page(root);
+        }
+    }
 }
 
 /// установить обои из каталога или сообщества; возвращает id ресурса обоев
@@ -282,30 +348,7 @@ pub async fn import_from_5x() {
     // распакованные паки (веб-обои, видео) — в свою папку каждый
     if let Ok(rd) = std::fs::read_dir(base.join("unpacked")) {
         for e in rd.flatten() {
-            let src = e.path();
-            if !src.is_dir() {
-                continue;
-            }
-            let Some((kind, rel)) = detect(&src) else { continue };
-            let raw = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            let Ok(name) = resource_name("catalog", &format!("old{raw}")) else { continue };
-            let to = SEELEN_COMMON.user_wallpapers_path().join(&name);
-            if to.exists() || copy_dir(&src, &to.join("files")).is_err() {
-                continue;
-            }
-            let w = Wallpaper {
-                id: format!("@user/{name}").into(),
-                metadata: ResourceMetadata {
-                    display_name: ResourceText::En(raw.clone()),
-                    internal: InternalResourceMetadata { path: to.join("metadata.yml"), ..Default::default() },
-                    ..Default::default()
-                },
-                r#type: kind,
-                filename: Some(format!("files/{rel}")),
-                ..Default::default()
-            };
-            if w.save().await.is_ok() {
-                let _ = RESOURCES.load(&ResourceKind::Wallpaper, &to).await;
+            if import_dir(&e.path()).await {
                 n += 1;
             }
         }
@@ -315,6 +358,83 @@ pub async fn import_from_5x() {
         RESOURCES.emit_wallpapers();
         log::info!("Подоконник: перенесено обоев из 5.x: {n}");
     }
+}
+
+/// сцены Wallpaper Engine из 5.x (папки в `packs`) — их 6.0.5 ещё не умел, поэтому отдельной меткой
+pub async fn import_scenes_from_5x() {
+    let Some(base) = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Sugrob")) else { return };
+    let marker = SEELEN_COMMON.user_wallpapers_path().join(".podokonnik-imported-scenes");
+    if marker.exists() || !base.exists() {
+        return;
+    }
+    let mut n = 0;
+    for sub in ["packs", "unpacked"] {
+        let Ok(rd) = std::fs::read_dir(base.join(sub)) else { continue };
+        for e in rd.flatten() {
+            let src = e.path();
+            let mut files = Vec::new();
+            for f in walkdir::WalkDir::new(&src).max_depth(4).into_iter().flatten().take(5000) {
+                if f.file_type().is_file() {
+                    files.push(f.into_path());
+                }
+            }
+            if scene_root(&files).is_some() && import_dir(&src).await {
+                n += 1;
+            }
+        }
+    }
+    let _ = std::fs::create_dir_all(SEELEN_COMMON.user_wallpapers_path());
+    let _ = std::fs::write(&marker, format!("{n}"));
+    if n > 0 {
+        RESOURCES.emit_wallpapers();
+        log::info!("Подоконник: перенесено сцен из 5.x: {n}");
+    }
+}
+
+/// папка обоев 5.x → своя папка обоев Seelen (копия в `files`)
+async fn import_dir(src: &Path) -> bool {
+    if !src.is_dir() {
+        return false;
+    }
+    let raw = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let Ok(name) = resource_name("catalog", &format!("old{raw}")) else { return false };
+    let to = SEELEN_COMMON.user_wallpapers_path().join(&name);
+    if to.exists() || copy_dir(src, &to.join("files")).is_err() {
+        return false;
+    }
+    let Some((kind, rel)) = detect(&to.join("files")) else {
+        let _ = std::fs::remove_dir_all(&to);
+        return false;
+    };
+    // превью: preview.jpg / preview.gif рядом с обоями
+    let dir = Path::new(&rel).parent().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+    let thumb = ["preview.jpg", "preview.png", "preview.gif"].iter().find_map(|f| {
+        let r = if dir.is_empty() { format!("files/{f}") } else { format!("files/{dir}/{f}") };
+        to.join(&r).exists().then_some(r)
+    });
+    let title = std::fs::read_to_string(to.join("files").join(&dir).join("project.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(t.trim_start_matches('\u{feff}')).ok())
+        .and_then(|v| v["title"].as_str().map(|s| s.chars().take(80).collect::<String>()))
+        .filter(|t| !t.is_empty())
+        .unwrap_or(raw);
+    let w = Wallpaper {
+        id: format!("@user/{name}").into(),
+        metadata: ResourceMetadata {
+            display_name: ResourceText::En(title),
+            internal: InternalResourceMetadata { path: to.join("metadata.yml"), ..Default::default() },
+            ..Default::default()
+        },
+        r#type: kind,
+        filename: Some(format!("files/{rel}")),
+        thumbnail_filename: thumb,
+        ..Default::default()
+    };
+    if w.save().await.is_ok() {
+        let _ = RESOURCES.load(&ResourceKind::Wallpaper, &to).await;
+        return true;
+    }
+    false
 }
 
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {

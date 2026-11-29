@@ -708,6 +708,13 @@ podokonnik:
     bat_1: "Economy"
     bat_2: "Wallpapers paused"
   wp:
+    scene_kind: "Scene"
+    scene_fit: "Scene scaling"
+    scene_fit_d: "“Auto” fills the screen and keeps clocks and text that would end up off-screen in view"
+    fit_0: "Auto"
+    fit_1: "Fill"
+    fit_2: "Fit"
+    fit_3: "Stretch"
     studio: "Create your own"
     add_file: Add file
     folder: Wallpaper folder

@@ -45,7 +45,10 @@ pub fn start() {
     log::info!("Подоконник: эффекты запущены");
     tray::create(settings.enabled).log_error();
     update::start();
-    tokio::spawn(wallpapers::import_from_5x());
+    tokio::spawn(async {
+        wallpapers::import_from_5x().await;
+        wallpapers::import_scenes_from_5x().await;
+    });
     wall_seasons::start();
     cursors::start();
     music::start();

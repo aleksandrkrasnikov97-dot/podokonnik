@@ -1,0 +1,1822 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Подоконник — сцена</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .8s}
+canvas.on{opacity:1}</style></head>
+<body><canvas id="c"></canvas><script>
+'use strict';
+// Проигрыватель сцен Wallpaper Engine (scene.pkg / scene.json): слои-картинки, параллакс от мыши,
+// эффекты depthparallax / foliagesway / opacity, частицы (дождь, туман, листья, птицы, молнии), текст и звук.
+const Q = new URLSearchParams(location.search);
+const DIR = (Q.get('dir') || '.').replace(/\/$/, '');
+let MUTED = Q.get('muted') !== '0';
+let FPS = Q.get('fps') != null ? +Q.get('fps') : 30;
+const FXOFF = (Q.get('fxoff') || '').split(',');   // для проверки: отключить эффекты
+const log = (...a) => {
+  try { console.log('[scene]', ...a); } catch (e) {}
+  try { if (window.chrome && chrome.webview) chrome.webview.postMessage({ cmd: 'log', text: a.map(String).join(' ') }); } catch (e) {}
+};
+
+// ---------------------------------------------------------------- файлы
+function xhr(url) {
+  return new Promise(res => {
+    const r = new XMLHttpRequest();
+    r.open('GET', url); r.responseType = 'arraybuffer';
+    r.onload = () => res((r.status === 200 || r.status === 0) && r.response && r.response.byteLength ? r.response : null);
+    r.onerror = () => res(null);
+    try { r.send(); } catch (e) { res(null); }
+  });
+}
+let PKG = null;   // имя → Uint8Array
+function parsePkg(buf) {
+  const dv = new DataView(buf), td = new TextDecoder();
+  let p = 0;
+  const u32 = () => { const v = dv.getUint32(p, true); p += 4; return v; };
+  const str = () => { const n = u32(); const s = td.decode(new Uint8Array(buf, p, n)); p += n; return s; };
+  str();
+  const cnt = u32(), ents = [];
+  for (let i = 0; i < cnt; i++) { const name = str(), off = u32(), size = u32(); ents.push([name, off, size]); }
+  const m = new Map();
+  for (const [n, o, s] of ents) m.set(n.replace(/\\/g, '/').toLowerCase(), new Uint8Array(buf, p + o, s));
+  return m;
+}
+const fileCache = new Map();
+async function getFile(path) {
+  path = path.replace(/\\/g, '/').replace(/^\//, '');
+  const key = path.toLowerCase();
+  if (PKG && PKG.has(key)) return PKG.get(key);
+  if (fileCache.has(key)) return fileCache.get(key);
+  const b = await xhr(DIR + '/' + path.split('/').map(encodeURIComponent).join('/'));
+  const r = b ? new Uint8Array(b) : null;
+  fileCache.set(key, r);
+  return r;
+}
+async function getJson(path) {
+  const b = await getFile(path);
+  if (!b) return null;
+  try { return JSON.parse(new TextDecoder().decode(b)); } catch (e) { log('bad json', path); return null; }
+}
+
+// ---------------------------------------------------------------- значения
+const vec = (s, n = 3, d = 0) => {
+  if (s == null) return Array(n).fill(d);
+  if (typeof s === 'number') return Array(n).fill(s);
+  if (typeof s === 'object' && !Array.isArray(s)) return vec(s.value, n, d);
+  const a = String(s).trim().split(/\s+/).map(Number);
+  while (a.length < n) a.push(a.length ? (n === 4 && a.length === 3 ? 1 : d) : d);
+  return a;
+};
+let USERPROPS = {};
+function val(v, d) {   // значение, возможно привязанное к свойству пользователя
+  if (v == null) return d;
+  if (typeof v === 'object' && !Array.isArray(v)) {
+    if (v.user != null) {
+      const key = typeof v.user === 'string' ? v.user : v.user.name;
+      const up = USERPROPS[key];
+      if (up && up.value != null) {
+        if (typeof v.user === 'object' && v.user.condition != null) return String(up.value) === String(v.user.condition);
+        return up.value;
+      }
+    }
+    return v.value != null ? v.value : d;
+  }
+  return v;
+}
+const num = (v, d) => { const x = val(v, d); return typeof x === 'string' ? parseFloat(x) : (typeof x === 'boolean' ? (x ? 1 : 0) : (x == null ? d : x)); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ---------------------------------------------------------------- WebGL
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+if (!gl) { document.body.style.background = '#111'; throw new Error('WebGL2 недоступен'); }
+const S3TC = gl.getExtension('WEBGL_compressed_texture_s3tc');
+try { const dbg = gl.getExtension('WEBGL_debug_renderer_info'); log('gpu', dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?', 's3tc', !!S3TC); } catch (e) {}
+
+function sh(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src);
+  return s;
+}
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aPos');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+const quadVao = gl.createVertexArray();
+gl.bindVertexArray(quadVao);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+// слой на экран: aPos 0..1, y вверх; uv — v вниз (строка 0 текстуры = верх картинки)
+const VS_LAYER = `#version 300 es
+in vec2 aPos; uniform mat3 uM; uniform vec4 uUvRect; out vec2 vUv;
+void main(){ vUv = uUvRect.xy + vec2(aPos.x, 1.0 - aPos.y) * uUvRect.zw; gl_Position = vec4((uM * vec3(aPos, 1.0)).xy, 0.0, 1.0); }`;
+const FS_LAYER = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform vec4 uColor; uniform int uSolid; out vec4 o;
+void main(){ vec4 c = uSolid == 1 ? vec4(1.0) : texture(uT, vUv); o = c * uColor; }`;
+// проход эффекта: рисуем в буфер слоя, строка 0 = верх (как у текстур)
+const VS_FX = `#version 300 es
+in vec2 aPos; out vec2 vUv; void main(){ vUv = aPos; gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }`;
+// эффекты слоя собираются в ОДИН шейдер: каждый эффект — функция, которая берёт цвет
+// из предыдущего по своим координатам. Без промежуточных буферов и лишних проходов.
+const FX_KINDS = { opacity: 1, foliagesway: 1, depthparallax: 1 };
+function buildLayerProgram(effects) {
+  let decl = '', fn = '';
+  fn += `vec2 mirr(vec2 x){ return 1.0 - abs(mod(x, 2.0) - 1.0); }
+vec2 rotateVec2(vec2 v, float r){ vec2 cs = vec2(cos(r), sin(r)); return vec2(v.x*cs.x - v.y*cs.y, v.x*cs.y + v.y*cs.x); }
+vec4 s0(vec2 uv){ return uSolid == 1 ? vec4(1.0) : texture(uT, mirr(uv) * uS); }
+`;
+  effects.forEach((e, i) => {
+    const k = i + 1, P = 'e' + k + '_', prev = 's' + i;
+    if (e.kind === 'opacity') {
+      decl += `uniform float ${P}alpha; uniform int ${P}hm; uniform sampler2D ${P}M; uniform vec2 ${P}MS;\n`;
+      fn += `vec4 s${k}(vec2 uv){ vec4 a = ${prev}(uv); float m = ${P}hm == 1 ? texture(${P}M, clamp(uv, 0.0, 1.0) * ${P}MS).r : 1.0; a.a *= m * ${P}alpha; return a; }\n`;
+    } else if (e.kind === 'foliagesway') {
+      decl += `uniform float ${P}speed, ${P}strength, ${P}phase, ${P}power, ${P}nscale, ${P}ratio, ${P}dir; uniform int ${P}hm; uniform sampler2D ${P}M; uniform vec2 ${P}MS; uniform sampler2D ${P}N;\n`;
+      fn += `vec4 ${P}spow(vec4 v){ return pow(abs(v), vec4(${P}power)) * sign(v); }
+vec4 s${k}(vec2 uv){
+  float aspect = uAspect * ${P}ratio;
+  vec2 ndir = rotateVec2(vec2(1.0 / aspect, aspect), ${P}dir);
+  vec2 pr = rotateVec2(uv, ${P}dir);
+  float amp = ${P}strength * ${P}strength * 0.005;
+  if (${P}hm == 1) amp *= texture(${P}M, clamp(uv, 0.0, 1.0) * ${P}MS).r;
+  float ph = (texture(${P}N, uv * ${P}nscale).g * 6.2831853 + pr.x * 10.0 + pr.y * 5.0) * ${P}phase;
+  vec4 a = ${P}spow(sin(ph + ${P}speed * uTime * vec4(1.0, -0.16161616, 0.0083333, -0.00019841)));
+  vec4 c = ${P}spow(sin(0.4 + ph + ${P}speed * uTime * vec4(-0.5, 0.041666666, -0.0013888889, 0.000024801587)));
+  return ${prev}(uv + vec2(ndir.x * dot(a, vec4(amp)), ndir.y * dot(c, vec4(amp))));
+}\n`;
+    } else if (e.kind === 'depthparallax') {
+      decl += `uniform vec2 ${P}scale; uniform float ${P}sens, ${P}center, ${P}layers; uniform vec2 ${P}pp; uniform int ${P}q, ${P}hm; uniform sampler2D ${P}D; uniform vec2 ${P}DS; uniform sampler2D ${P}M; uniform vec2 ${P}MS;\n`;
+      fn += `float ${P}d(vec2 uv){ return texture(${P}D, clamp(uv, 0.0, 1.0) * ${P}DS).r; }
+vec4 s${k}(vec2 uv){
+  float mask = ${P}hm == 1 ? texture(${P}M, clamp(uv, 0.0, 1.0) * ${P}MS).r : 1.0;
+  vec2 off = ${P}pp;
+  if (${P}q == 0) {
+    vec2 pointer = (vec2(uv.x, 1.0 - uv.y) - off) * vec2(2.0, -2.0) * ${P}scale * -0.04;
+    return ${prev}(uv + (${P}d(uv) * 2.0 - 1.0) * pointer * mask);
+  }
+  float ctrlSign = step(0.0, ${P}sens), negP = -${P}sens;
+  float ctrlPO = clamp(${P}sens, 0.0, 1.0) + step(0.0001, negP);
+  vec2 prlx = mix(off, vec2(1.0) - off, ctrlSign);
+  vec2 coords = mix(uv, (uv - 0.5) / (1.0 + ${P}sens * 0.2) + 0.5, ctrlSign);
+  coords = coords - (prlx * 2.0 - 1.0) * ${P}center * vec2(-0.05, 0.05) * ${P}scale * mix(-1.0, negP, ctrlPO);
+  vec2 cdir = vec2(1.0 - uv.x, uv.y) - prlx;
+  cdir = mix(vec2(1.0 - prlx.x, prlx.y) - 0.5, cdir * vec2(-negP, negP), ctrlPO) * mask;
+  // слоёв столько, сколько нужно для текущего сдвига: в центре — мало, у края — больше
+  float n = clamp(ceil(length(cdir * ${P}scale) * ${P}layers * 4.0), 4.0, ${P}layers);
+  float ld = 1.0 / n, cur = 1.0;
+  vec2 delta = cdir * ${P}scale * 0.1 / n;
+  vec2 ct = coords; float dv = ${P}d(ct);
+  for (int i = 0; i < 64; i++) { if (float(i) >= n || cur <= dv) break; ct -= delta; dv = ${P}d(ct); cur -= ld; }
+  vec2 pv = ct + delta;
+  float after = dv - cur, before = ${P}d(pv) - cur - ld;
+  float w = after / (after - before);
+  return ${prev}(pv * w + ct * (1.0 - w));
+}\n`;
+    }
+  });
+  const fs = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform vec2 uS; uniform vec4 uColor; uniform int uSolid; uniform float uTime, uAspect; out vec4 o;
+${decl}${fn}
+void main(){ o = s${effects.length}(vUv) * uColor; }`;
+  return prog(VS_LAYER, fs);
+}
+// копия уже нарисованной сцены под слоем (для fullscreen/compose-слоёв Wallpaper Engine)
+const VS_GRAB = `#version 300 es
+in vec2 aPos; uniform mat3 uM; out vec2 vS;
+void main(){ vec3 c = uM * vec3(aPos.x, 1.0 - aPos.y, 1.0); vS = c.xy * 0.5 + 0.5; gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS_GRAB = `#version 300 es
+precision highp float; in vec2 vS; uniform sampler2D uT; out vec4 o;
+void main(){ o = vec4(texture(uT, vS).rgb, 1.0); }`;
+// свечение (bloom): яркое → размыть → добавить
+const VS_FULL = `#version 300 es
+in vec2 aPos; out vec2 vUv; void main(){ vUv = aPos; gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS_BRIGHT = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform float uThr; uniform vec2 uPx; out vec4 o;
+void main(){ vec3 c = vec3(0.0);
+  for (int i = 0; i < 4; i++) { vec2 d = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i >= 2 ? 1.0 : -1.0) * uPx; c += texture(uT, vUv + d).rgb; }
+  c *= 0.25; float l = max(c.r, max(c.g, c.b)); o = vec4(c * max(l - uThr, 0.0) / max(l, 1e-4), 1.0); }`;
+const FS_BLUR = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform vec2 uD; out vec4 o;
+void main(){ vec3 c = texture(uT, vUv).rgb * 0.227027;
+  c += (texture(uT, vUv + uD * 1.384615).rgb + texture(uT, vUv - uD * 1.384615).rgb) * 0.316216;
+  c += (texture(uT, vUv + uD * 3.230769).rgb + texture(uT, vUv - uD * 3.230769).rgb) * 0.070270;
+  o = vec4(c, 1.0); }`;
+const FS_ADD = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform float uK; out vec4 o;
+void main(){ o = vec4(texture(uT, vUv).rgb * uK, 1.0); }`;
+let P_LAYER, P_PART, P_GRAB, P_BRIGHT, P_BLUR, P_ADD;
+function buildPrograms() {
+  P_LAYER = prog(VS_LAYER, FS_LAYER);
+  P_PART = prog(VS_PART, FS_PART);
+  P_GRAB = prog(VS_GRAB, FS_GRAB);
+  P_BRIGHT = prog(VS_FULL, FS_BRIGHT);
+  P_BLUR = prog(VS_FULL, FS_BLUR);
+  P_ADD = prog(VS_FULL, FS_ADD);
+}
+
+// ---------------------------------------------------------------- шейдеры Wallpaper Engine как есть
+// Эффекты из паков (pulse, spin, shake, godrays, waterripple, vhs, clouds, blur, tint…) написаны на
+// диалекте Wallpaper Engine (смесь GLSL и HLSL). Переводим их в GLSL ES 3.0 и запускаем по проходам.
+const WE_RESERVED = ['sample', 'input', 'output', 'filter', 'active', 'common', 'partition', 'superp', 'cast', 'namespace', 'using',
+  'union', 'enum', 'typedef', 'template', 'this', 'resource', 'goto', 'inline', 'noinline', 'public', 'static', 'extern', 'external',
+  'interface', 'long', 'short', 'double', 'half', 'fixed', 'unsigned', 'sizeof', 'packed', 'precise', 'coherent', 'volatile',
+  'restrict', 'readonly', 'writeonly', 'buffer', 'shared', 'subroutine', 'patch', 'smooth', 'flat', 'centroid', 'invariant'];
+const WE_DEFINES = {
+  texSample2D: 'texture', texSample2DLod: 'textureLod', frac: 'fract', lerp: 'mix', atan2: 'atan', ddx: 'dFdx', ddy: 'dFdy',
+  'saturate(x)': 'clamp((x), 0.0, 1.0)', 'mul(a, b)': '((b) * (a))', 'CAST2(x)': 'vec2(x)', 'CAST3(x)': 'vec3(x)', 'CAST4(x)': 'vec4(x)',
+  'CAST3X3(x)': 'mat3(x)', 'log10(x)': '(log2(x) * 0.30102999566)', 'fmod(x, y)': '((x) - (y) * trunc((x) / (y)))',
+  float2: 'vec2', float3: 'vec3', float4: 'vec4', float3x3: 'mat3', float4x4: 'mat4',
+  M_PI: '3.14159265359', M_PI_HALF: '1.57079632679', M_PI_2: '6.28318530718', SQRT_2: '1.41421356237', GLSL: '1',
+};
+// вспомогательные функции стандартных include-файлов Wallpaper Engine (вставляются, только если нужны)
+const WE_BLEND_FUNCS = `
+vec3 BlendNormal(vec3 a, vec3 b){ return b; }
+vec3 BlendDarken(vec3 a, vec3 b){ return min(a, b); }
+vec3 BlendMultiply(vec3 a, vec3 b){ return a * b; }
+float we_cburn(float a, float b){ return b <= 0.0 ? 0.0 : max(1.0 - (1.0 - a) / b, 0.0); }
+vec3 BlendColorBurn(vec3 a, vec3 b){ return vec3(we_cburn(a.r, b.r), we_cburn(a.g, b.g), we_cburn(a.b, b.b)); }
+vec3 BlendLinearBurn(vec3 a, vec3 b){ return max(a + b - 1.0, 0.0); }
+vec3 BlendDarkerColor(vec3 a, vec3 b){ return dot(a, vec3(0.3, 0.59, 0.11)) < dot(b, vec3(0.3, 0.59, 0.11)) ? a : b; }
+vec3 BlendLighten(vec3 a, vec3 b){ return max(a, b); }
+vec3 BlendScreen(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - b); }
+float we_cdodge(float a, float b){ return b >= 1.0 ? 1.0 : min(a / (1.0 - b), 1.0); }
+vec3 BlendColorDodge(vec3 a, vec3 b){ return vec3(we_cdodge(a.r, b.r), we_cdodge(a.g, b.g), we_cdodge(a.b, b.b)); }
+vec3 BlendLinearDodge(vec3 a, vec3 b){ return min(a + b, 1.0); }
+vec3 BlendLighterColor(vec3 a, vec3 b){ return dot(a, vec3(0.3, 0.59, 0.11)) > dot(b, vec3(0.3, 0.59, 0.11)) ? a : b; }
+float we_ov(float a, float b){ return a < 0.5 ? 2.0 * a * b : 1.0 - 2.0 * (1.0 - a) * (1.0 - b); }
+vec3 BlendOverlay(vec3 a, vec3 b){ return vec3(we_ov(a.r, b.r), we_ov(a.g, b.g), we_ov(a.b, b.b)); }
+float we_sl(float a, float b){ return b < 0.5 ? 2.0 * a * b + a * a * (1.0 - 2.0 * b) : sqrt(a) * (2.0 * b - 1.0) + 2.0 * a * (1.0 - b); }
+vec3 BlendSoftLight(vec3 a, vec3 b){ return vec3(we_sl(a.r, b.r), we_sl(a.g, b.g), we_sl(a.b, b.b)); }
+vec3 BlendHardLight(vec3 a, vec3 b){ return BlendOverlay(b, a); }
+float we_vl(float a, float b){ return b < 0.5 ? we_cburn(a, 2.0 * b) : we_cdodge(a, 2.0 * (b - 0.5)); }
+vec3 BlendVividLight(vec3 a, vec3 b){ return vec3(we_vl(a.r, b.r), we_vl(a.g, b.g), we_vl(a.b, b.b)); }
+vec3 BlendLinearLight(vec3 a, vec3 b){ return clamp(a + 2.0 * b - 1.0, 0.0, 1.0); }
+vec3 BlendPinLight(vec3 a, vec3 b){ return mix(min(a, 2.0 * b), max(a, 2.0 * b - 1.0), step(0.5, b)); }
+vec3 BlendHardMix(vec3 a, vec3 b){ return step(1.0, a + b); }
+vec3 BlendDifference(vec3 a, vec3 b){ return abs(a - b); }
+vec3 BlendExclusion(vec3 a, vec3 b){ return a + b - 2.0 * a * b; }
+vec3 BlendSubtract(vec3 a, vec3 b){ return max(a - b, 0.0); }
+vec3 BlendReflect(vec3 a, vec3 b){ return min(a * a / max(1.0 - b, 0.001), 1.0); }
+vec3 BlendGlow(vec3 a, vec3 b){ return BlendReflect(b, a); }
+vec3 BlendPhoenix(vec3 a, vec3 b){ return min(a, b) - max(a, b) + 1.0; }
+vec3 BlendAverage(vec3 a, vec3 b){ return (a + b) * 0.5; }
+vec3 BlendNegation(vec3 a, vec3 b){ return 1.0 - abs(1.0 - a - b); }
+vec3 we_rgb2hsv(vec3 c){ vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y);
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x); }
+vec3 we_hsv2rgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0); return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y); }
+vec3 BlendHue(vec3 a, vec3 b){ vec3 h = we_rgb2hsv(a); h.x = we_rgb2hsv(b).x; return we_hsv2rgb(h); }
+vec3 BlendSaturation(vec3 a, vec3 b){ vec3 h = we_rgb2hsv(a); h.y = we_rgb2hsv(b).y; return we_hsv2rgb(h); }
+vec3 BlendColor(vec3 a, vec3 b){ vec3 h = we_rgb2hsv(b); h.z = we_rgb2hsv(a).z; return we_hsv2rgb(h); }
+vec3 BlendLuminosity(vec3 a, vec3 b){ vec3 h = we_rgb2hsv(a); h.z = we_rgb2hsv(b).z; return we_hsv2rgb(h); }
+vec3 BlendTint(vec3 a, vec3 b){ return dot(a, vec3(0.3, 0.59, 0.11)) * b; }
+#define BlendOpacity(base, blend, F, O) (F(base, blend) * (O) + (base) * (1.0 - (O)))
+vec3 ApplyBlending(int m, vec3 A, vec3 B, float o){
+  vec3 r = B;
+  if (m == 1) r = BlendDarken(A, B); else if (m == 2) r = BlendMultiply(A, B); else if (m == 3) r = BlendColorBurn(A, B);
+  else if (m == 4) r = BlendLinearBurn(A, B); else if (m == 5) r = BlendDarkerColor(A, B); else if (m == 6) r = BlendLighten(A, B);
+  else if (m == 7) r = BlendScreen(A, B); else if (m == 8) r = BlendColorDodge(A, B); else if (m == 9) r = BlendLinearDodge(A, B);
+  else if (m == 10) r = BlendLighterColor(A, B); else if (m == 11) r = BlendOverlay(A, B); else if (m == 12) r = BlendSoftLight(A, B);
+  else if (m == 13) r = BlendHardLight(A, B); else if (m == 14) r = BlendVividLight(A, B); else if (m == 15) r = BlendLinearLight(A, B);
+  else if (m == 16) r = BlendPinLight(A, B); else if (m == 17) r = BlendHardMix(A, B); else if (m == 18) r = BlendDifference(A, B);
+  else if (m == 19) r = BlendExclusion(A, B); else if (m == 20) r = BlendSubtract(A, B); else if (m == 21) r = BlendReflect(A, B);
+  else if (m == 22) r = BlendGlow(A, B); else if (m == 23) r = BlendPhoenix(A, B); else if (m == 24) r = BlendAverage(A, B);
+  else if (m == 25) r = BlendNegation(A, B); else if (m == 26) r = BlendHue(A, B); else if (m == 27) r = BlendSaturation(A, B);
+  else if (m == 28) r = BlendColor(A, B); else if (m == 29) r = BlendLuminosity(A, B); else if (m == 30) r = BlendTint(A, B);
+  return mix(A, r, o);
+}
+vec3 ApplyBlending(float m, vec3 A, vec3 B, float o){ return ApplyBlending(int(m + 0.5), A, B, o); }
+`;
+const WE_HELPERS = {
+  rotateVec2: { code: 'vec2 rotateVec2(vec2 v, float r){ vec2 cs = vec2(cos(r), sin(r)); return vec2(v.x * cs.x - v.y * cs.y, v.x * cs.y + v.y * cs.x); }' },
+  greyscale: { code: 'float greyscale(vec3 c){ return dot(c, vec3(0.11, 0.59, 0.3)); }' },
+  ApplyBlending: { code: WE_BLEND_FUNCS, provides: ['BlendOpacity', 'BlendNormal', 'BlendDarken', 'BlendMultiply', 'BlendScreen', 'BlendLinearDodge',
+    'BlendOverlay', 'BlendSoftLight', 'BlendHardLight', 'BlendColorDodge', 'BlendLighten', 'BlendDifference', 'BlendAdd', 'BlendTint'] },
+  squareToQuad: { code: `mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3){
+  float sx = p0.x - p1.x + p2.x - p3.x, sy = p0.y - p1.y + p2.y - p3.y;
+  float dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dy1 = p1.y - p2.y, dy2 = p3.y - p2.y;
+  float z = dx1 * dy2 - dy1 * dx2; if (abs(z) < 1e-6) z = 1e-6;
+  float g = (sx * dy2 - sy * dx2) / z, h = (sy * dx1 - sx * dy1) / z;
+  return mat3(p1.x - p0.x + g * p1.x, p1.y - p0.y + g * p1.y, g, p3.x - p0.x + h * p3.x, p3.y - p0.y + h * p3.y, h, p0.x, p0.y, 1.0); }` },
+  blur13a: { code: `vec4 we_blurN(vec2 uv, vec2 o, int n){
+  float w[7]; w[0] = 0.171834; w[1] = 0.156756; w[2] = 0.119007; w[3] = 0.075189; w[4] = 0.039533; w[5] = 0.017298; w[6] = 0.006299;
+  if (n == 3) { w[0] = 0.214607; w[1] = 0.189879; w[2] = 0.131514; w[3] = 0.071303; }
+  if (n == 1) { w[0] = 0.5; w[1] = 0.25; }
+  vec4 s = texture(g_Texture0, uv) * w[0];
+  for (int i = 1; i <= 6; i++) { if (i > n) break; s += (texture(g_Texture0, uv + o * float(i)) + texture(g_Texture0, uv - o * float(i))) * w[i]; }
+  return s; }
+vec4 blur13a(vec2 uv, vec2 o){ return we_blurN(uv, o, 6); }
+vec4 blur7a(vec2 uv, vec2 o){ return we_blurN(uv, o, 3); }
+vec4 blur3a(vec2 uv, vec2 o){ return we_blurN(uv, o, 1); }`, provides: ['blur7a', 'blur3a'] },
+  ApplyComposite: { code: `vec2 ApplyCompositeOffset(vec2 c, vec2 r){ return c; }
+vec4 ApplyComposite(vec4 base, vec4 b){
+#if COMPOSITE == 1
+  return vec4(ApplyBlending(BLENDMODE, base.rgb, b.rgb, b.a), max(base.a, b.a));
+#elif COMPOSITE == 2
+  return vec4(mix(b.rgb, base.rgb, base.a), max(base.a, b.a));
+#elif COMPOSITE == 3
+  return vec4(b.rgb, b.a * (1.0 - base.a));
+#else
+  return b;
+#endif
+}`, needs: ['ApplyBlending'], provides: ['ApplyCompositeOffset'] },
+};
+
+function weStrip(src) {   // убрать комментарии, сохранив переводы строк
+  return src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, '');
+}
+function weAnnotations(src, out) {   // uniform-ы с подсказками {"material":…,"default":…}
+  for (const m of src.matchAll(/uniform\s+(\w+)\s+(\w+)\s*(?:\[\s*\d+\s*\])?\s*;[ \t]*\/\/[ \t]*(\{[^\n]*\})/g)) {
+    let a = null;
+    try { a = JSON.parse(m[3]); } catch (e) { try { a = JSON.parse(m[3].replace(/,\s*}/, '}')); } catch (e2) {} }
+    if (a) out[m[2]] = Object.assign({}, a, { glsl: m[1] });
+  }
+}
+function weCombos(src, out) {
+  for (const m of src.matchAll(/\/\/\s*\[COMBO\]\s*(\{[^\n]*\})/g)) {
+    try { const c = JSON.parse(m[1]); if (c.combo) out[c.combo] = c.default != null ? +c.default : 0; } catch (e) {}
+  }
+}
+// целые числа → дробные (в HLSL 2 * 0.5 работает, в GLSL — ошибка)
+function weFixTypes(code) {
+  const keep = new Set();
+  for (const m of code.matchAll(/\[([^\]\[]*)\]/g)) for (const id of m[1].matchAll(/[A-Za-z_]\w*/g)) keep.add(id[0]);
+  const isId = c => /[A-Za-z0-9_]/.test(c);
+  let out = '', i = 0, depth = 0, regionEnd = -1;
+  const n = code.length;
+  const skipWs = j => { while (j < n && /\s/.test(code[j])) j++; return j; };
+  const matchParen = j => { let d = 0; for (; j < n; j++) { if (code[j] === '(') d++; else if (code[j] === ')') { d--; if (!d) return j; } } return n; };
+  while (i < n) {
+    const c = code[i];
+    if ((c === '#') && /(^|\n)\s*$/.test(code.slice(Math.max(0, i - 40), i))) {   // строка препроцессора
+      const e = code.indexOf('\n', i); const end = e < 0 ? n : e;
+      out += code.slice(i, end); i = end; continue;
+    }
+    if (c === '[') depth++;
+    if (c === ']') depth = Math.max(0, depth - 1);
+    if (isId(c) && (i === 0 || !isId(code[i - 1]))) {
+      let j = i; while (j < n && isId(code[j])) j++;
+      const w = code.slice(i, j);
+      if (/^\d/.test(w) || (w[0] === '.' )) { /* число — ниже */ }
+      else {
+        if (depth === 0 && i >= regionEnd) {
+          if (w === 'for') {   // for (int i …) с индексом массива — заголовок оставляем целым
+            const p = skipWs(j);
+            if (code[p] === '(') {
+              const head = code.slice(p, matchParen(p) + 1);
+              const mm = /^\(\s*int\s+([A-Za-z_]\w*)/.exec(head);
+              if (mm && keep.has(mm[1])) { const e = matchParen(p) + 1; out += code.slice(i, e); i = e; continue; }
+            }
+          }
+          if (w === 'int') {
+            const p = skipWs(j);
+            const mm = /^([A-Za-z_]\w*)/.exec(code.slice(p));
+            if (mm && code[skipWs(p + mm[1].length)] !== '(') {   // объявление переменной, не функции
+              if (keep.has(mm[1])) { const e = code.indexOf(';', p); regionEnd = e < 0 ? n : e; out += w; i = j; continue; }
+              out += 'float'; i = j; continue;
+            }
+          }
+          if (keep.has(w) && code[i - 1] !== '.') {   // целый индекс в дробном выражении → float(i)
+            const a = code.slice(skipWs(j), skipWs(j) + 2), b = out.replace(/\s+$/, '').slice(-2);
+            const lhs = /^(\+\+|--|=[^=]|\+=|-=|\*=|\/=)/.test(a + ' ') || b === '++' || b === '--';
+            const decl = /\b(int|float|vec\d|in|out|uniform)\s*$/.test(out.slice(-12));
+            if (!lhs && !decl && !/^\s*\(/.test(code.slice(j))) { out += 'float(' + w + ')'; i = j; continue; }
+          }
+        }
+        out += w; i = j; continue;
+      }
+    }
+    if (/[0-9.]/.test(c) && (i === 0 || !isId(code[i - 1]))) {
+      const m = /^(0[xX][0-9a-fA-F]+[uU]?|\d+\.\d*(?:[eE][+-]?\d+)?[fF]?|\.\d+(?:[eE][+-]?\d+)?[fF]?|\d+[eE][+-]?\d+[fF]?|\d+[uU]?)/.exec(code.slice(i, i + 40));
+      if (m) {
+        let t = m[1];
+        if (/^\d+$/.test(t) && depth === 0 && i >= regionEnd) t += '.0';
+        out += t; i += m[1].length; continue;
+      }
+    }
+    out += c; i++;
+  }
+  return out;
+}
+function wePrepare(src, stage, combos) {
+  const includes = [...src.matchAll(/^[ \t]*#include\s+"([^"]+)"/gm)].map(m => m[1]);
+  let code = weStrip(src);
+  code = code.replace(new RegExp('\\b(' + WE_RESERVED.join('|') + ')\\b', 'g'), '$1_we');
+  code = code.replace(/^[ \t]*#include[^\n]*/m, '/*@INC@*/').replace(/^[ \t]*#include[^\n]*/gm, '');
+  code = weFixTypes(code);
+  if (stage === 'v') code = code.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out');
+  else code = code.replace(/\bvarying\b/g, 'in').replace(/\bgl_FragColor\b/g, 'we_FragColor').replace(/\btexture2D\b/g, 'texture');
+  // нужные вспомогательные функции
+  const definedFn = name => new RegExp('\\b(?:void|float|int|bool|vec[234]|mat[234])\\s+' + name + '\\s*\\(').test(code);
+  const used = new Set();
+  const want = name => {
+    if (used.has(name)) return;
+    const h = WE_HELPERS[name];
+    if (!h) return;
+    used.add(name);
+    for (const d of h.needs || []) want(d);
+  };
+  for (const name in WE_HELPERS) {
+    const h = WE_HELPERS[name];
+    const names = [name].concat(h.provides || []);
+    if (names.some(x => new RegExp('\\b' + x + '\\b').test(code)) && !definedFn(name)) want(name);
+  }
+  let helpers = '';
+  for (const name of Object.keys(WE_HELPERS)) if (used.has(name)) helpers += WE_HELPERS[name].code + '\n';
+  // #define из шапки — только если шейдер не определяет сам
+  let head = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+  for (const k in WE_DEFINES) {
+    const nm = k.replace(/\(.*/, '');
+    if (new RegExp('#\\s*define\\s+' + nm + '\\b').test(code)) continue;
+    head += '#define ' + k + ' ' + WE_DEFINES[k] + '\n';
+  }
+  const defined = new Set(Object.keys(combos));
+  for (const k in combos) head += '#define ' + k + ' ' + (combos[k] | 0) + '\n';
+  for (const m of code.matchAll(/#\s*define\s+(\w+)/g)) defined.add(m[1]);
+  for (const k in WE_DEFINES) defined.add(k.replace(/\(.*/, ''));
+  // все имена в #if должны быть определены (в GLSL ES неизвестное имя — ошибка)
+  const testText = code + '\n' + helpers;
+  for (const m of testText.matchAll(/^[ \t]*#\s*(?:if|elif)\b([^\n]*)/gm)) {
+    for (const id of m[1].replace(/defined\s*\(?\s*\w+\s*\)?/g, '').matchAll(/[A-Za-z_]\w*/g)) {
+      if (!defined.has(id[0])) { defined.add(id[0]); head += '#define ' + id[0] + ' 0\n'; }
+    }
+  }
+  if (stage === 'f') head += 'out vec4 we_FragColor;\n';
+  if (code.includes('/*@INC@*/')) code = code.replace('/*@INC@*/', helpers);
+  else code = helpers + code;
+  return head + '#line 1\n' + code;
+}
+
+const weProgCache = new Map();
+async function weProgram(shader, combos) {
+  const key = shader + '|' + JSON.stringify(Object.keys(combos).sort().map(k => [k, combos[k]]));
+  if (weProgCache.has(key)) return weProgCache.get(key);
+  const td = new TextDecoder();
+  const vb = await getFile('shaders/' + shader + '.vert'), fb = await getFile('shaders/' + shader + '.frag');
+  if (!vb || !fb) { weProgCache.set(key, null); log('no shader', shader); return null; }
+  const vs = td.decode(vb), fs = td.decode(fb);
+  let r = null;
+  try {
+    const p = gl.createProgram();
+    const s1 = gl.createShader(gl.VERTEX_SHADER), s2 = gl.createShader(gl.FRAGMENT_SHADER);
+    const vsrc = wePrepare(vs, 'v', combos), fsrc = wePrepare(fs, 'f', combos);
+    gl.shaderSource(s1, vsrc); gl.compileShader(s1);
+    if (!gl.getShaderParameter(s1, gl.COMPILE_STATUS)) throw new Error('vert: ' + gl.getShaderInfoLog(s1));
+    gl.shaderSource(s2, fsrc); gl.compileShader(s2);
+    if (!gl.getShaderParameter(s2, gl.COMPILE_STATUS)) throw new Error('frag: ' + gl.getShaderInfoLog(s2));
+    gl.attachShader(p, s1); gl.attachShader(p, s2);
+    gl.bindAttribLocation(p, 0, 'a_Position'); gl.bindAttribLocation(p, 1, 'a_TexCoord');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+    const u = {};
+    const cnt = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < cnt; i++) {
+      const info = gl.getActiveUniform(p, i);
+      u[info.name.replace(/\[0\]$/, '')] = { loc: gl.getUniformLocation(p, info.name), type: info.type, size: info.size };
+    }
+    // проход рисуется сразу в пикселях слоя или в координатах экрана (-1..1)?
+    const clip = !/gl_Position\s*=\s*mul\s*\(/.test(weStrip(vs)) && /gl_Position\s*=\s*vec4\s*\(\s*a_Position/.test(weStrip(vs));
+    const ann = {};
+    weAnnotations(vs, ann); weAnnotations(fs, ann);
+    const dyn = { time: /g_Time\b/.test(vs + fs), mouse: /g_PointerPosition|g_ParallaxPosition/.test(vs + fs) };
+    r = { p, u, clip, ann, dyn };
+  } catch (e) {
+    log('shader failed', shader, e.message.slice(0, 400));
+  }
+  weProgCache.set(key, r);
+  return r;
+}
+
+// значения uniform-ов прохода: из сцены, из материала, по умолчанию из шейдера
+function weValue(type, v) {
+  if (v == null) return null;
+  if (typeof v === 'boolean') v = v ? 1 : 0;
+  const n = { [gl.FLOAT]: 1, [gl.INT]: 1, [gl.BOOL]: 1, [gl.FLOAT_VEC2]: 2, [gl.FLOAT_VEC3]: 3, [gl.FLOAT_VEC4]: 4 }[type];
+  if (!n) return null;
+  if (typeof v === 'string' && n === 1) return [parseFloat(v) || 0];
+  return vec(v, n, 0).map(x => +x || 0);
+}
+function weFindCv(cv, mat) {
+  if (!cv || mat == null) return undefined;
+  if (cv[mat] !== undefined) return cv[mat];
+  const lm = String(mat).toLowerCase();
+  for (const k in cv) if (k.toLowerCase() === lm) return cv[k];
+  return undefined;
+}
+
+// эффект слоя: проходы, материалы, текстуры, промежуточные буферы
+async function weLoadEffect(e) {
+  const ej = await getJson(e.file);
+  if (!ej || !ej.passes) return null;
+  const eff = { name: e.file, passes: [], fbos: {} };
+  for (const f of ej.fbos || []) eff.fbos[f.name] = { scale: Math.max(1, num(f.scale, 1)), fit: num(f.fit, 0) };
+  for (let i = 0; i < ej.passes.length; i++) {
+    const ep = ej.passes[i];
+    const sp = (e.passes && e.passes[i]) || {};
+    const mat = ep.material ? await getJson(ep.material) : null;
+    const mp = mat && mat.passes && mat.passes[0];
+    if (!mp || !mp.shader) { log('effect pass without shader', e.file); return null; }
+    const pass = await weLoadPass(mp, sp, ep.bind || [], ep.target || null, mp.shader);
+    if (!pass) return null;
+    eff.passes.push(pass);
+  }
+  return eff;
+}
+async function weLoadPass(mp, sp, binds, target, shader) {
+  const td = new TextDecoder();
+  const vb = await getFile('shaders/' + shader + '.vert'), fb = await getFile('shaders/' + shader + '.frag');
+  if (!vb || !fb) { log('no shader', shader); return null; }
+  const combos = {};
+  weCombos(td.decode(vb), combos); weCombos(td.decode(fb), combos);
+  const ann = {};
+  weAnnotations(td.decode(vb), ann); weAnnotations(td.decode(fb), ann);
+  Object.assign(combos, mp.combos || {}, sp.combos || {});
+  // текстуры по слотам
+  const slots = [];
+  for (let k = 0; k < 8; k++) {
+    const a = ann['g_Texture' + k] || {};
+    let src = null, explicit = false;
+    const b = binds.find(x => x.index === k);
+    if (b) src = b.name;
+    else if (sp.textures && sp.textures[k]) { src = sp.textures[k]; explicit = true; }
+    else if (mp.textures && mp.textures[k]) { src = mp.textures[k]; explicit = true; }
+    else if (k === 0) src = 'previous';
+    else if (a.default) src = a.default;
+    if (a.combo && explicit && src) combos[a.combo] = 1;
+    slots.push(src);
+  }
+  for (const k in combos) combos[k] = +val(combos[k], 0) || 0;
+  const prog = await weProgram(shader, combos);
+  if (!prog) return null;
+  const tex = [];
+  for (let k = 0; k < 8; k++) {
+    const s = slots[k];
+    if (!s) { tex.push(null); continue; }
+    if (s === 'previous' || /^_rt_/i.test(s)) tex.push({ rt: s });
+    else tex.push({ t: await loadTexture(s) });
+  }
+  // значения
+  const vals = [];
+  const cvS = sp.constantshadervalues || {}, cvM = mp.constantshadervalues || {};
+  for (const name in prog.u) {
+    const a = ann[name];
+    if (!a || a.material == null) continue;
+    let v = weFindCv(cvS, a.material);
+    if (v === undefined) v = weFindCv(cvM, a.material);
+    if (v === undefined) v = a.default;
+    v = val(v, a.default);
+    const arr = weValue(prog.u[name].type, v);
+    if (arr) vals.push([prog.u[name], arr]);
+  }
+  return { prog, tex, vals, target, blending: mp.blending || 'normal' };
+}
+
+// буфер кадра (RGBA8)
+function weFbo(w, h) {
+  const f = makeFbo(w, h);
+  return f;
+}
+function weSetUniform(u, v) {
+  const l = u.loc, t = u.type;
+  if (t === gl.FLOAT) gl.uniform1fv(l, v.length >= u.size ? v : padArr(v, u.size));
+  else if (t === gl.FLOAT_VEC2) gl.uniform2f(l, v[0], v[1] != null ? v[1] : v[0]);
+  else if (t === gl.FLOAT_VEC3) gl.uniform3f(l, v[0], v[1] != null ? v[1] : v[0], v[2] != null ? v[2] : v[0]);
+  else if (t === gl.FLOAT_VEC4) gl.uniform4f(l, v[0], v[1] != null ? v[1] : v[0], v[2] != null ? v[2] : v[0], v[3] != null ? v[3] : 1);
+  else if (t === gl.INT || t === gl.BOOL) gl.uniform1i(l, v[0] | 0);
+}
+const padArr = (v, n) => { const a = new Float32Array(n); a.set(v.slice(0, n)); return a; };
+const IDENT4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+// четыре вершины прохода: позиция (x, y, z) и координаты текстуры
+const weQuad = { clip: null, vaoClip: null };
+function weMakeVao(pos, uv) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const b1 = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  const b2 = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  return { vao, bufs: [b1, b2] };
+}
+function weFreeVao(v) { if (v) { gl.deleteVertexArray(v.vao); for (const b of v.bufs) gl.deleteBuffer(b); } }
+// строка 0 буфера = верх картинки (как у текстур Wallpaper Engine): v = 0 сверху
+function weVaos(w, h, su = 1, sv = 1) {
+  const uv = [0, 0, 1, 0, 0, 1, 1, 1];
+  const uvs = [0, 0, su, 0, 0, sv, su, sv];
+  const clip = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0];
+  const px = [-w / 2, h / 2, 0, w / 2, h / 2, 0, -w / 2, -h / 2, 0, w / 2, -h / 2, 0];
+  return { clip: weMakeVao(clip, uv), px: weMakeVao(px, uv), pxs: weMakeVao(px, uvs), clips: weMakeVao(clip, uvs) };
+}
+function weMvp(w, h) {   // пиксели слоя (y вверх) → буфер (строка 0 = верх)
+  return new Float32Array([2 / w, 0, 0, 0, 0, -2 / h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+}
+
+// один проход: target — буфер, rt — именованные буферы, prev — текущая картинка слоя
+function weRunPass(pass, target, rts, prev, g, base) {
+  const P = pass.prog, U = P.u;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
+  gl.viewport(0, 0, target.w, target.h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (pass.blending === 'translucent') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+  else if (pass.blending === 'additive') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); }
+  else gl.disable(gl.BLEND);
+  gl.useProgram(P.p);
+  for (const [u, v] of pass.vals) weSetUniform(u, v);
+  const set = (n, f) => { const u = U[n]; if (u) f(u.loc, u); };
+  set('g_Time', l => gl.uniform1f(l, tNow));
+  set('g_Frametime', l => gl.uniform1f(l, 1 / 30));
+  set('g_Daytime', l => { const d = new Date(); gl.uniform1f(l, (d.getHours() * 60 + d.getMinutes()) / 1440); });
+  set('g_ModelViewProjectionMatrix', l => gl.uniformMatrix4fv(l, false, g.mvp));
+  for (const n of ['g_EffectModelViewProjectionMatrix', 'g_EffectTextureProjectionMatrix', 'g_EffectTextureProjectionMatrixInverse',
+    'g_EffectModelViewProjectionMatrixInverse', 'g_ModelMatrix', 'g_ViewProjectionMatrix', 'g_ModelMatrixInverse']) set(n, l => gl.uniformMatrix4fv(l, false, IDENT4));
+  set('g_PointerPosition', l => gl.uniform2f(l, mouse[0], mouse[1]));
+  set('g_PointerPositionLast', l => gl.uniform2f(l, mouse[0], mouse[1]));
+  set('g_ParallaxPosition', l => gl.uniform2f(l, 0.5 + (mouse[0] - 0.5) * PSTR, 0.5 + (mouse[1] - 0.5) * PSTR));
+  set('g_Screen', l => gl.uniform3f(l, canvas.width, canvas.height, canvas.width / canvas.height));
+  set('g_TexelSize', l => gl.uniform2f(l, 1 / target.w, 1 / target.h));
+  set('g_TexelSizeHalf', l => gl.uniform2f(l, 0.5 / target.w, 0.5 / target.h));
+  set('g_Alpha', l => gl.uniform1f(l, 1));
+  set('g_UserAlpha', l => gl.uniform1f(l, 1));
+  set('g_Color', l => gl.uniform3f(l, 1, 1, 1));
+  set('g_Color4', l => gl.uniform4f(l, 1, 1, 1, 1));
+  // спектр звука: 64 полосы сжимаем до 16/32, как в Wallpaper Engine
+  for (const n of ['g_AudioSpectrum16Left', 'g_AudioSpectrum16Right', 'g_AudioSpectrum32Left', 'g_AudioSpectrum32Right', 'g_AudioSpectrum64Left', 'g_AudioSpectrum64Right'])
+    set(n, (l, u) => {
+      const a = new Float32Array(u.size);
+      if (AUDIO) { const off = /Right/.test(n) ? 64 : 0, k = 64 / u.size; for (let i = 0; i < u.size; i++) { let m = 0; for (let j = 0; j < k; j++) m = Math.max(m, AUDIO[off + i * k + j] || 0); a[i] = m; } }
+      gl.uniform1fv(l, a);
+    });
+  let unit = 0;
+  for (let k = 0; k < 8; k++) {
+    const t = pass.tex[k];
+    const u = U['g_Texture' + k], ur = U['g_Texture' + k + 'Resolution'];
+    if (!u && !ur) continue;
+    let gt = null, w = 1, h = 1, iw = 1, ih = 1;
+    if (t && t.rt) {
+      const r = t.rt === 'previous' ? prev : (rts[t.rt] || (/fullframe/i.test(t.rt) ? SCN.copy : null) || prev);
+      if (r) { gt = r.tex; w = iw = r.w; h = ih = r.h; }
+    } else if (t && t.t) { gt = t.t.tex; w = t.t.w; h = t.t.h; iw = t.t.imgW; ih = t.t.imgH; }
+    else if (base && k === 0) { gt = base.tex; w = base.w; h = base.h; iw = base.imgW; ih = base.imgH; }
+    if (!gt) { const wt = builtinFor('util/white'); gt = wt.tex; w = h = iw = ih = 4; }
+    if (u) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gt); gl.uniform1i(u.loc, unit); unit++; }
+    if (ur) gl.uniform4f(ur.loc, w, h, iw, ih);
+  }
+  const v = base ? (P.clip ? g.vao.clips : g.vao.pxs) : (P.clip ? g.vao.clip : g.vao.px);
+  gl.bindVertexArray(v.vao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.bindVertexArray(null);
+}
+
+
+// ---------------------------------------------------------------- текстуры
+function lz4(src, outLen) {
+  const dst = new Uint8Array(outLen);
+  let s = 0, d = 0;
+  while (s < src.length) {
+    const tok = src[s++];
+    let lit = tok >> 4;
+    if (lit === 15) { let b; do { b = src[s++]; lit += b; } while (b === 255); }
+    dst.set(src.subarray(s, s + lit), d); s += lit; d += lit;
+    if (s >= src.length || d >= outLen) break;
+    const off = src[s] | (src[s + 1] << 8); s += 2;
+    let ml = tok & 15;
+    if (ml === 15) { let b; do { b = src[s++]; ml += b; } while (b === 255); }
+    ml += 4;
+    let m = d - off;
+    for (let i = 0; i < ml; i++) dst[d++] = dst[m++];
+  }
+  return dst;
+}
+// запасной разбор DXT на процессоре, если видеокарта не умеет сжатые текстуры
+function dxtDecode(data, w, h, fmt) {
+  const out = new Uint8Array(w * h * 4), bs = fmt === 7 ? 8 : 16;
+  const c565 = v => [((v >> 11) & 31) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31];
+  let p = 0;
+  for (let by = 0; by < h; by += 4) for (let bx = 0; bx < w; bx += 4) {
+    const alpha = new Uint8Array(16).fill(255);
+    let cp = p;
+    if (fmt === 6) { for (let i = 0; i < 8; i++) { const b = data[p + i]; alpha[i * 2] = (b & 15) * 17; alpha[i * 2 + 1] = (b >> 4) * 17; } cp = p + 8; }
+    if (fmt === 4) {
+      const a0 = data[p], a1 = data[p + 1], av = [a0, a1];
+      if (a0 > a1) for (let i = 1; i < 7; i++) av.push(((7 - i) * a0 + i * a1) / 7 | 0);
+      else { for (let i = 1; i < 5; i++) av.push(((5 - i) * a0 + i * a1) / 5 | 0); av.push(0, 255); }
+      let bits = 0n;
+      for (let i = 0; i < 6; i++) bits |= BigInt(data[p + 2 + i]) << BigInt(8 * i);
+      for (let i = 0; i < 16; i++) alpha[i] = av[Number((bits >> BigInt(3 * i)) & 7n)];
+      cp = p + 8;
+    }
+    const v0 = data[cp] | (data[cp + 1] << 8), v1 = data[cp + 2] | (data[cp + 3] << 8);
+    const c0 = c565(v0), c1 = c565(v1), pal = [c0, c1];
+    if (v0 > v1 || fmt !== 7) { pal.push(c0.map((x, i) => (2 * x + c1[i]) / 3), c0.map((x, i) => (x + 2 * c1[i]) / 3)); }
+    else { pal.push(c0.map((x, i) => (x + c1[i]) / 2), [0, 0, 0, 0]); }
+    const idx = data[cp + 4] | (data[cp + 5] << 8) | (data[cp + 6] << 16) | (data[cp + 7] << 24);
+    for (let i = 0; i < 16; i++) {
+      const x = bx + (i & 3), y = by + (i >> 2);
+      if (x >= w || y >= h) continue;
+      const k = (idx >>> (2 * i)) & 3, c = pal[k], o = (y * w + x) * 4;
+      out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2];
+      out[o + 3] = fmt === 7 ? (v0 <= v1 && k === 3 ? 0 : 255) : alpha[i];
+    }
+    p += bs;
+  }
+  return out;
+}
+function cstr(b, p) { let e = p; while (b[e]) e++; return [new TextDecoder().decode(b.subarray(p, e)), e + 1]; }
+async function parseTex(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let p = 0, s;
+  [s, p] = cstr(bytes, p); [s, p] = cstr(bytes, p);
+  const fmt = dv.getUint32(p, true), flags = dv.getUint32(p + 4, true);
+  const texW = dv.getUint32(p + 8, true), texH = dv.getUint32(p + 12, true), imgW = dv.getUint32(p + 16, true), imgH = dv.getUint32(p + 20, true);
+  p += 28;
+  let cont; [cont, p] = cstr(bytes, p);
+  const nImg = dv.getUint32(p, true); p += 4;
+  let fif = -1;
+  if (cont === 'TEXB0003' || cont === 'TEXB0004') { fif = dv.getInt32(p, true); p += 4; }
+  if (cont === 'TEXB0004') p += 4;
+  const images = [];
+  for (let i = 0; i < nImg; i++) {
+    const nm = dv.getUint32(p, true); p += 4;
+    const mips = [];
+    for (let m = 0; m < nm; m++) {
+      const w = dv.getUint32(p, true), h = dv.getUint32(p + 4, true); p += 8;
+      let isLz4 = 0, dec = 0;
+      if (cont !== 'TEXB0001') { isLz4 = dv.getUint32(p, true); dec = dv.getUint32(p + 4, true); p += 8; }
+      const n = dv.getUint32(p, true); p += 4;
+      let data = bytes.subarray(p, p + n); p += n;
+      if (isLz4) data = lz4(data, dec);
+      mips.push({ w, h, data });
+    }
+    images.push(mips);
+  }
+  // кадры спрайт-листа
+  let frames = null;
+  if (p < bytes.length - 8) {
+    let tag; [tag, p] = cstr(bytes, p);
+    if (tag.startsWith('TEXS')) {
+      const cnt = dv.getUint32(p, true); p += 4;
+      if (tag === 'TEXS0003') p += 8;
+      frames = [];
+      for (let i = 0; i < cnt && p + 32 <= bytes.length; i++) {
+        frames.push({ img: dv.getUint32(p, true), t: dv.getFloat32(p + 4, true), x: dv.getFloat32(p + 8, true), y: dv.getFloat32(p + 12, true),
+                      w: dv.getFloat32(p + 16, true), h: dv.getFloat32(p + 28, true) });
+        p += 32;
+      }
+    }
+  }
+  return { fmt, flags, texW, texH, imgW, imgH, fif, images, frames };
+}
+function makeTex(clamp) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  const wrap = clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
+async function uploadTex(t) {
+  const mips = t.images[0];
+  if (!mips || !mips.length) return null;
+  const clamp = (t.flags & 2) !== 0 || !isPow2(mips[0].w) || !isPow2(mips[0].h);
+  const tex = makeTex(clamp);
+  let w = mips[0].w, h = mips[0].h, levels = 1;
+  if (t.fif !== -1) {   // внутри обычная картинка (PNG/JPG)
+    const bmp = await createImageBitmap(new Blob([mips[0].data]));
+    w = bmp.width; h = bmp.height;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+    if (bmp.close) bmp.close();
+    gl.generateMipmap(gl.TEXTURE_2D);
+    levels = 99;
+  } else {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    const fmt = t.fmt;
+    const comp = fmt === 4 || fmt === 6 || fmt === 7;
+    for (let l = 0; l < mips.length; l++) {
+      const m = mips[l];
+      if (comp && S3TC) {
+        const f = fmt === 7 ? S3TC.COMPRESSED_RGBA_S3TC_DXT1_EXT : fmt === 6 ? S3TC.COMPRESSED_RGBA_S3TC_DXT3_EXT : S3TC.COMPRESSED_RGBA_S3TC_DXT5_EXT;
+        gl.compressedTexImage2D(gl.TEXTURE_2D, l, f, m.w, m.h, 0, m.data);
+      } else if (comp) {
+        if (l > 0) break;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, dxtDecode(m.data, m.w, m.h, fmt));
+      } else if (fmt === 9) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, l, gl.R8, m.w, m.h, 0, gl.RED, gl.UNSIGNED_BYTE, m.data);
+      } else if (fmt === 8) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, l, gl.RG8, m.w, m.h, 0, gl.RG, gl.UNSIGNED_BYTE, m.data);
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, l, gl.RGBA8, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.data);
+      }
+      levels = l + 1;
+    }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, Math.max(0, levels - 1));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  // картинка может лежать в текстуре с отступами справа и снизу
+  const sx = t.fif !== -1 ? 1 : Math.min(1, t.imgW / w), sy = t.fif !== -1 ? 1 : Math.min(1, t.imgH / h);
+  return { tex, w, h, imgW: t.imgW || w, imgH: t.imgH || h, sx, sy, frames: t.frames };
+}
+const isPow2 = v => (v & (v - 1)) === 0;
+
+// встроенные текстуры Wallpaper Engine (их нет в паках) — рисуем похожие сами
+function canvasTex(w, h, draw, clamp = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); draw(x, w, h);
+  const tex = makeTex(clamp);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return { tex, w, h, imgW: w, imgH: h, sx: 1, sy: 1, frames: null };
+}
+function radial(x, w, h, stops) {
+  const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) / 2);
+  for (const [o, a] of stops) g.addColorStop(o, `rgba(255,255,255,${a})`);
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+}
+function noiseImg(x, w, h, cells, alphaFn) {
+  const d = x.createImageData(w, h);
+  const grid = [];
+  for (let i = 0; i < (cells + 1) * (cells + 1) * 3; i++) grid.push(Math.random());
+  const g = (i, j, c) => grid[((j % cells) * (cells + 1) + (i % cells)) * 3 + c];
+  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+    const fx = X / w * cells, fy = y / h * cells, i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), o = (y * w + X) * 4;
+    for (let c = 0; c < 3; c++) {
+      const a = g(i, j, c) * (1 - sx) + g(i + 1, j, c) * sx, b = g(i, j + 1, c) * (1 - sx) + g(i + 1, j + 1, c) * sx;
+      d.data[o + c] = (a * (1 - sy) + b * sy) * 255;
+    }
+    d.data[o + 3] = alphaFn ? alphaFn(X / w, y / h, d.data[o] / 255) * 255 : 255;
+  }
+  x.putImageData(d, 0, 0);
+}
+const BUILTIN = {
+  'util/white': () => canvasTex(4, 4, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }),
+  'util/black': () => canvasTex(4, 4, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); }),
+  'util/noise': () => canvasTex(256, 256, (x, w, h) => noiseImg(x, w, h, 16), false),
+  halo: () => canvasTex(64, 64, (x, w, h) => radial(x, w, h, [[0, 1], [0.35, 0.55], [1, 0]])),
+  halo2: () => canvasTex(128, 128, (x, w, h) => radial(x, w, h, [[0, 0.9], [0.25, 0.35], [1, 0]])),
+  fog: () => canvasTex(256, 256, (x, w, h) => noiseImg(x, w, h, 5, (u, v, n) => {
+    const d = Math.hypot(u - 0.5, v - 0.5) * 2; return Math.max(0, 1 - d) ** 1.6 * (0.45 + 0.55 * n);
+  })),
+  drop: () => canvasTex(8, 64, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.6, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(w / 2 - 1.5, 0, 3, h);
+  }),
+  ripple: () => canvasTex(128, 128, (x, w, h) => {
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 4; x.beginPath(); x.arc(w / 2, h / 2, w / 2 - 6, 0, 7); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.arc(w / 2, h / 2, w / 2 - 18, 0, 7); x.stroke();
+  }),
+  leaf: () => canvasTex(64, 64, (x, w, h) => {
+    x.translate(w / 2, h / 2); x.rotate(0.6);
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-26, 0); x.quadraticCurveTo(0, -17, 26, 0); x.quadraticCurveTo(0, 17, -26, 0); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-28, 0); x.lineTo(22, 0); x.stroke();
+  }),
+  shafts: () => canvasTex(128, 256, (x, w, h) => {
+    for (let i = 0; i < 4; i++) {   // несколько тонких лучей
+      const cx = w / 2 + rnd(-w * 0.3, w * 0.3), bw = rnd(2, 7);
+      const g = x.createLinearGradient(cx - bw, 0, cx + bw, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${rnd(0.3, 0.7)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(cx - bw, 0, bw * 2, h);
+    }
+    x.globalCompositeOperation = 'destination-in';
+    const v = x.createLinearGradient(0, 0, 0, h);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.3, '#000'); v.addColorStop(0.7, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = v; x.fillRect(0, 0, w, h);
+  }),
+  lightning: () => canvasTex(512, 128, (x, w, h) => {
+    const bolt = (x0, y0, len, ang, width, depth) => {
+      let px = x0, py = y0;
+      x.lineWidth = width; x.beginPath(); x.moveTo(px, py);
+      const steps = 14;
+      for (let i = 0; i < steps; i++) {
+        px += Math.cos(ang) * len / steps; py += Math.sin(ang) * len / steps + rnd(-9, 9);
+        x.lineTo(px, py);
+        if (depth < 2 && Math.random() < 0.18) { x.stroke(); bolt(px, py, len * rnd(0.2, 0.4), ang + rnd(-0.7, 0.7), width * 0.5, depth + 1); x.lineWidth = width; x.beginPath(); x.moveTo(px, py); }
+      }
+      x.stroke();
+    };
+    x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 10; x.lineCap = 'round';
+    bolt(4, h / 2, w - 8, 0, 3.5, 0);
+  }),
+};
+const builtinCache = {};
+function builtinFor(name) {
+  const n = name.toLowerCase();
+  let k = null;
+  if (n === 'util/white' || n === 'util/black' || n === 'util/noise') k = n;
+  else if (n.includes('noise')) k = 'util/noise';
+  else if (n.includes('fog') || n.includes('smoke') || n.includes('cloud') || n.includes('mist')) k = 'fog';
+  else if (n.includes('leaves') || n.includes('leaf') || n.includes('petal')) k = 'leaf';
+  else if (n.includes('lightning')) k = 'lightning';
+  else if (n.includes('shaft') || n.includes('ray') || n.includes('beam')) k = 'shafts';
+  else if (n.includes('ripple')) k = 'ripple';
+  else if (n.includes('drop') || n.includes('rain') || n.includes('streak')) k = 'drop';
+  else if (n.includes('halo_2') || n.includes('glow')) k = 'halo2';
+  else if (n.startsWith('particle/') || n.includes('halo') || n.includes('dot') || n.includes('spark') || n.includes('snow') || n.includes('star')) k = 'halo';
+  if (!k) return null;
+  if (!builtinCache[k]) builtinCache[k] = BUILTIN[k]();
+  return builtinCache[k];
+}
+const texCache = new Map();
+async function loadTexture(name) {
+  if (!name) return null;
+  if (texCache.has(name)) return texCache.get(name);
+  let r = null;
+  const bytes = await getFile('materials/' + name + '.tex');
+  if (bytes) { try { r = await uploadTex(await parseTex(bytes)); } catch (e) { log('tex error', name, e.message); } }
+  if (!r) { r = builtinFor(name); if (r) log('builtin texture', name); }
+  if (!r) log('no texture', name);
+  texCache.set(name, r);
+  return r;
+}
+
+// ---------------------------------------------------------------- сцена
+let SCENE = null, GEN = {}, OBJ = [], W = 3840, H = 2160;
+let mouseTarget = [0.5, 0.5], mouse = [0.5, 0.5], parallax = [0, 0];
+let tNow = 0;
+const PSTR = 0.6;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+  const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; for (const o of OBJ) if (o.fbo) o.fbo.dirty = true; }
+}
+// масштаб сцены: «авто» — заполнить экран, но если в обоях есть часы или текст, а пропорции сцены и экрана
+// разные, не обрезать края (чуть растянуть или вписать целиком)
+function chooseFit(sw, sh) {
+  const f = Q.get('fit') || 'auto';
+  if (f !== 'auto') return f;
+  if (!(sw > 0 && sh > 0) || Q.get('text') !== '1') return 'cover';
+  const m = Math.abs((sw / sh) / (innerWidth / Math.max(1, innerHeight)) - 1);
+  return m < 0.02 ? 'cover' : m <= 0.2 ? 'stretch' : 'fit';
+}
+let FIT = null;
+// сцена (y вверх) → экран: «заполнить» (лишнее обрезать), «целиком» или «растянуть»
+function viewParams() {
+  const cw = canvas.width, ch = canvas.height;
+  if (!FIT) FIT = chooseFit(W, H);
+  const z = GEN.zoom || 1;
+  let kx, ky;
+  if (FIT === 'stretch') { kx = cw / W * z; ky = ch / H * z; }
+  else { const k = (FIT === 'fit' ? Math.min(cw / W, ch / H) : Math.max(cw / W, ch / H)) * z; kx = ky = k; }
+  return { k: Math.max(kx, ky), kx, ky, cx: W / 2, cy: H / 2, cw, ch };
+}
+function objMatrix(cx, cy, w, h, ang) {   // единичный квадрат → clip
+  const v = viewParams();
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const ax = v.kx * 2 / v.cw, ay = v.ky * 2 / v.ch;
+  // p = R*(aPos-0.5)*size + center
+  const m00 = c * w * ax, m01 = -s * h * ax, m10 = s * w * ay, m11 = c * h * ay;
+  const tx = (cx - v.cx) * ax - 0.5 * (m00 + m01), ty = (cy - v.cy) * ay - 0.5 * (m10 + m11);
+  return new Float32Array([m00, m10, 0, m01, m11, 0, tx, ty, 1]);
+}
+function parallaxOffset(o) {
+  if (!GEN.cameraparallax) return [0, 0];
+  const d = o.parallaxDepth;
+  const a = (GEN.cameraparallaxamount || 0.5) * (GEN.cameraparallaxmouseinfluence != null ? GEN.cameraparallaxmouseinfluence : 0.1);
+  return [-parallax[0] * d[0] * a * W, -parallax[1] * d[1] * a * H];
+}
+function blend(mode) {
+  gl.enable(gl.BLEND);
+  if (mode === 'additive') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
+  else if (mode === 'disabled' || mode === 'opaque') gl.disable(gl.BLEND);
+  else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+}
+
+// ---- буфер слоя для эффектов
+function makeFbo(w, h) {
+  const tex = makeTex(true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fb, tex, w, h };
+}
+function freeFbo(f) { if (f) { gl.deleteFramebuffer(f.fb); gl.deleteTexture(f.tex); } }
+
+async function loadImageLayer(o, def) {
+  const special = /util\/(composelayer|fullscreenlayer)/i.exec(def.image || '');
+  const model = special ? null : await getJson(def.image);
+  let tex = null, blendMode = 'translucent', solid = false, basePass = null;
+  if (special) {
+    o.compose = special[1].toLowerCase() === 'fullscreenlayer' ? 'full' : 'compose';
+  } else if (/solidlayer/i.test(def.image) || (model && model.solidlayer)) solid = true;
+  else if (model) {
+    if (model.puppet || model.passthrough) log('unsupported model', def.image);
+    const mat = model.material ? await getJson(model.material) : null;
+    const pass = mat && mat.passes && mat.passes[0];
+    if (pass) {
+      blendMode = pass.blending || 'translucent';
+      const tname = pass.textures && pass.textures[0];
+      if (tname && /^_rt_/i.test(tname)) return null;   // слой-композиция — не поддерживается
+      tex = await loadTexture(tname);
+      // свой шейдер у самой картинки (например, «текущая вода» flowimage)
+      if (tex && pass.shader && !/^generic/i.test(pass.shader)) {
+        basePass = await weLoadPass(pass, {}, [], null, pass.shader);
+        if (!basePass) log('base shader skipped', pass.shader);
+      }
+    }
+    if (!tex) return null;
+  } else return null;
+  o.kind = 'image'; o.tex = tex; o.solid = solid; o.blend = blendMode;
+  const size = vec(def.size, 2, 0);
+  o.w = size[0] || (tex ? tex.imgW : 100); o.h = size[1] || (tex ? tex.imgH : 100);
+  if (model && model.autosize && tex) { o.w = tex.imgW; o.h = tex.imgH; }
+  if (model && !model.autosize && model.width && model.height && !size[0]) { o.w = model.width; o.h = model.height; }
+  if (o.compose === 'full') { o.w = W; o.h = H; }
+  // эффекты
+  const list = [];
+  for (const e of def.effects || []) {
+    if (!val(e.visible, true)) continue;
+    const m = /effects\/(?:workshop\/\d+\/)?([^/]+)\//i.exec(e.file || '');
+    if (FXOFF.includes(m ? m[1].toLowerCase() : '')) continue;
+    list.push({ e, kind: m ? m[1].toLowerCase() : '' });
+  }
+  o.effects = [];
+  // слой с параллаксом по глубине — быстрый «сплавленный» шейдер (проверен и ускорен отдельно)
+  const fused = !basePass && !o.compose && list.length && list.every(x => FX_KINDS[x.kind]) && list.some(x => x.kind === 'depthparallax');
+  if (fused) {
+    for (const { e, kind } of list) {
+      const pass = (e.passes && e.passes[0]) || {};
+      const cv = pass.constantshadervalues || {}, combos = pass.combos || {};
+      const tx = [];
+      for (const t of pass.textures || []) tx.push(t ? await loadTexture(t) : null);
+      o.effects.push({ kind, cv, combos, tx });
+    }
+    try { o.prog = buildLayerProgram(o.effects); } catch (e) { log('shader', e.message); o.effects = []; }
+    return o;
+  }
+  // остальное — родные шейдеры эффектов из пака
+  const fx = [];
+  for (const { e, kind } of list) {
+    try {
+      const eff = await weLoadEffect(e);
+      if (eff) fx.push(eff); else log('effect skipped', kind);
+    } catch (err) { log('effect failed', kind, err.message); }
+  }
+  if (fx.length || basePass || o.compose) {
+    if (o.compose && !fx.length) return null;
+    const dyn = { time: false, mouse: false };
+    for (const p of [basePass].concat(...fx.map(f => f.passes))) if (p) { dyn.time = dyn.time || p.prog.dyn.time; dyn.mouse = dyn.mouse || p.prog.dyn.mouse; }
+    o.g = { fx, base: basePass, dyn, t: -1, pp: [-1, -1] };
+    if (o.compose) SCN.need = true;
+  }
+  return o;
+}
+
+// ---- текст (часы и подписи), в том числе со сценарием SceneScript
+async function loadTextLayer(o, def) {
+  o.kind = 'text';
+  o.w = vec(def.size, 2, 512)[0]; o.h = vec(def.size, 2, 512)[1];
+  o.font = 'sans-serif';
+  if (def.font && !/^systemfont/i.test(def.font)) {
+    const fb = await getFile(def.font);
+    if (fb) { try { const ff = new FontFace('wefont' + o.id, fb.slice().buffer); await ff.load(); document.fonts.add(ff); o.font = 'wefont' + o.id; } catch (e) { log('font', e.message); } }
+  }
+  o.point = num(def.pointsize, 32);
+  o.align = def.horizontalalign || 'center';
+  o.valign = def.verticalalign || 'center';
+  const t = def.text || {};
+  o.text = typeof t === 'object' ? String(t.value != null ? t.value : '') : String(t);
+  o.script = null;
+  if (typeof t === 'object' && t.script) o.script = compileScript(t.script, t.scriptproperties || {});
+  // «облака»/размытие на тексте — светлая заливка как стекло
+  o.fill = o.color.slice(0, 3);
+  for (const e of def.effects || []) {
+    if (/clouds/i.test(e.file || '')) {
+      const cv = (e.passes && e.passes[0] && e.passes[0].constantshadervalues) || {};
+      o.fill = vec(cv.colorstart, 3, 1); o.fill2 = vec(cv.colorend, 3, 1);
+    }
+    if (/blur/i.test(e.file || '')) o.glass = true;
+  }
+  o.canvas = document.createElement('canvas');
+  o.tex = { tex: makeTex(true), w: 1, h: 1, imgW: 1, imgH: 1, sx: 1, sy: 1 };
+  o.lastText = null;
+  return o;
+}
+function compileScript(src, props) {
+  try {
+    const code = src.replace(/^\s*['"]use strict['"];?/, '').replace(/export\s+(var|let|const|function|async\s+function|class)\b/g, '$1');
+    const builder = () => {
+      const out = {};
+      const b = {
+        finish: () => out,
+      };
+      for (const m of ['addCheckbox', 'addSlider', 'addText', 'addCombo', 'addColor', 'addTextInput', 'addFile', 'addDirectory']) {
+        b[m] = (opt) => { const v = props[opt.name]; out[opt.name] = v != null ? val(v, opt.value) : opt.value; return b; };
+      }
+      return b;
+    };
+    const engine = { frametime: 1 / 30, runtime: 0, registerAudioBuffers: (n) => audioBuffers(n || 64), screenResolution: { x: innerWidth, y: innerHeight }, isDesktopDevice: () => true, isWallpaper: () => true, userProperties: {} };
+    const f = new Function('createScriptProperties', 'engine', 'input', 'thisLayer', 'thisScene', 'shared', 'localStorage',
+      code + '\n;return { update: typeof update === "function" ? update : null, init: typeof init === "function" ? init : null };');
+    const s = f(builder, engine, { cursorWorldPosition: { x: 0, y: 0 } }, {}, {}, {}, { get: () => null, set: () => {} });
+    return s;
+  } catch (e) { log('script error', e.message); return null; }
+}
+function renderTextTex(o) {
+  let txt = o.text;
+  if (o.script && o.script.update) { try { const r = o.script.update(txt); if (r != null) txt = String(r); } catch (e) {} }
+  if (txt === o.lastText) return;
+  o.lastText = txt;
+  let px = o.point * 3;
+  const c = o.canvas, x = c.getContext('2d');
+  c.width = Math.max(4, Math.ceil(o.w)); c.height = Math.max(4, Math.ceil(o.h));
+  x.clearRect(0, 0, c.width, c.height);
+  x.font = `${px}px "${o.font}", sans-serif`;
+  // размер шрифта в Wallpaper Engine крупнее обычных пунктов; если не влезает — уменьшаем
+  { const lines0 = txt.split('\n'); let mw = 0; for (const l of lines0) mw = Math.max(mw, x.measureText(l).width);
+    const fit = Math.min(1, c.width * 0.96 / Math.max(1, mw), c.height * 0.9 / (px * 1.1 * lines0.length));
+    if (fit < 1) { px *= fit; x.font = `${px}px "${o.font}", sans-serif`; } }
+  x.textAlign = o.align === 'left' ? 'left' : o.align === 'right' ? 'right' : 'center';
+  x.textBaseline = 'middle';
+  const tx = o.align === 'left' ? 0 : o.align === 'right' ? c.width : c.width / 2;
+  const ty = o.valign === 'top' ? px * 0.6 : o.valign === 'bottom' ? c.height - px * 0.6 : c.height / 2;
+  const col = (a, k = 1) => `rgba(${a[0] * 255 * k | 0},${a[1] * 255 * k | 0},${a[2] * 255 * k | 0},1)`;
+  let fill = col(o.fill);
+  if (o.fill2) { const g = x.createLinearGradient(0, ty - px / 2, 0, ty + px / 2); g.addColorStop(0, col(o.fill)); g.addColorStop(1, col(o.fill2)); fill = g; }
+  if (o.glass) { x.shadowColor = 'rgba(255,255,255,.55)'; x.shadowBlur = px * 0.12; }
+  x.fillStyle = fill;
+  const lines = txt.split('\n');
+  x.textBaseline = 'alphabetic';
+  lines.forEach((ln, i) => {
+    const m = x.measureText(ln), asc = m.actualBoundingBoxAscent || px * 0.7, desc = m.actualBoundingBoxDescent || 0;
+    x.fillText(ln, tx, ty + (i - (lines.length - 1) / 2) * px * 1.1 + (asc - desc) / 2);   // по центру самих букв
+  });
+  gl.bindTexture(gl.TEXTURE_2D, o.tex.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  o.tex.w = o.tex.imgW = c.width; o.tex.h = o.tex.imgH = c.height;
+}
+
+// ---------------------------------------------------------------- частицы
+const VS_PART = `#version 300 es
+in vec2 aPos;
+in vec4 iPos;    // x, y, размер, поворот
+in vec4 iCol;    // цвет и прозрачность
+in vec4 iFrame;  // прямоугольник кадра в текстуре
+in vec4 iTrail;  // направление и длина следа; w — сжатие по высоте
+uniform mat3 uView;
+out vec2 vUv; out vec4 vCol;
+void main(){
+  vec2 c = aPos - 0.5;
+  vec2 p;
+  if (iTrail.z > 0.0) {
+    vec2 ax = iTrail.xy, pe = vec2(-ax.y, ax.x);
+    p = iPos.xy + ax * (c.y * iTrail.z) + pe * (c.x * iPos.z);
+  } else {
+    float s = sin(iPos.w), co = cos(iPos.w);
+    vec2 q = vec2(c.x, c.y * iTrail.w) * iPos.z;
+    p = iPos.xy + vec2(q.x * co - q.y * s, q.x * s + q.y * co);
+  }
+  vUv = iFrame.xy + vec2(aPos.x, 1.0 - aPos.y) * iFrame.zw;
+  vCol = iCol;
+  gl_Position = vec4((uView * vec3(p, 1.0)).xy, 0.0, 1.0);
+}`;
+const FS_PART = `#version 300 es
+precision highp float; in vec2 vUv; in vec4 vCol; uniform sampler2D uT; out vec4 o;
+void main(){ vec4 t = texture(uT, vUv); o = vec4(t.rgb * vCol.rgb, t.a * vCol.a); }`;
+const STRIDE = 16;
+class PSys {
+  constructor(def, obj, ov, origin, tex, blendMode) {
+    this.def = def; this.obj = obj; this.ov = ov || {}; this.origin = origin; this.tex = tex; this.blend = blendMode;
+    const cnt = this.ov.count != null ? this.ov.count : 1;
+    this.max = Math.max(1, Math.round((def.maxcount || 64) * cnt));
+    this.parts = [];
+    this.emitters = (def.emitter || []).map(e => ({ e, acc: 0, done: false }));
+    this.init = def.initializer || [];
+    this.ops = def.operator || [];
+    const r = (def.renderer || [{ name: 'sprite' }])[0] || { name: 'sprite' };
+    this.trail = /trail/.test(r.name || '') ? { len: num(r.length, 0.05), max: num(r.maxlength, 10) } : null;
+    this.children = [];
+    this.spawnKids = [];
+    this.seq = def.animationmode === 'sequence' || def.animationmode === 'randomframe' ? def.animationmode : (tex && tex.frames ? 'sequence' : null);
+    this.seqMult = num(def.sequencemultiplier, 1);
+    this.data = new Float32Array(this.max * STRIDE);
+    this.vao = gl.createVertexArray();
+    this.buf = gl.createBuffer();
+    gl.bindVertexArray(this.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+    for (let i = 0; i < 4; i++) {
+      gl.enableVertexAttribArray(1 + i);
+      gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
+      gl.vertexAttribDivisor(1 + i, 1);
+    }
+    gl.bindVertexArray(null);
+  }
+  ang() { return this.obj.angles[2]; }
+  toWorld(x, y) {   // смещение от центра системы → сцена (масштаб и поворот объекта)
+    const a = this.ang(), c = Math.cos(a), s = Math.sin(a), sx = this.obj.scale[0], sy = this.obj.scale[1];
+    x *= sx; y *= sy;
+    return [this.origin[0] + x * c - y * s, this.origin[1] + x * s + y * c];
+  }
+  rotVel(vx, vy) { const a = this.ang(), c = Math.cos(a), s = Math.sin(a); return [vx * c - vy * s, vx * s + vy * c]; }
+  spawn(e, at) {
+    if (this.parts.length >= this.max) return null;
+    const o = vec(e.origin, 3, 0);
+    let x = o[0], y = o[1], vx = 0, vy = 0;
+    if (e.name === 'boxrandom') {
+      const dm = vec(e.distancemax, 3, 0), dn = vec(e.distancemin, 3, 0);
+      const pick = (mn, mx) => { const v = rnd(mn, mx); return Math.random() < 0.5 ? -v : v; };
+      x += pick(dn[0], dm[0]); y += pick(dn[1], dm[1]);
+    } else {
+      const dirs = vec(e.directions, 3, 1), sign = e.sign != null ? vec(e.sign, 3, 0) : null;
+      let ux = rnd(-1, 1) * dirs[0], uy = rnd(-1, 1) * dirs[1];
+      if (sign) { if (sign[0]) ux = Math.abs(ux) * Math.sign(sign[0]); if (sign[1]) uy = Math.abs(uy) * Math.sign(sign[1]); }
+      const l = Math.hypot(ux, uy) || 1;
+      const dmin = num(e.distancemin, 0), dmax = num(e.distancemax, 0);
+      const d = rnd(dmin, dmax);
+      x += ux / l * d; y += uy / l * d;
+      const sp = rnd(num(e.speedmin, 0), num(e.speedmax, 0));
+      vx += ux / l * sp; vy += uy / l * sp;
+    }
+    let wp;
+    if (at) { wp = [at[0] + x, at[1] + y]; } else wp = this.toWorld(x, y);
+    const rv = this.rotVel(vx, vy);
+    const p = { x: wp[0], y: wp[1], vx: rv[0], vy: rv[1], age: 0, life: 1, size: 20, rot: 0, av: 0, r: 1, g: 1, b: 1, a: 1, squash: 1, frame: 0, osc: Math.random() * 6.28 };
+    const ov = this.ov, ss = (Math.abs(this.obj.scale[0]) + Math.abs(this.obj.scale[1])) / 2;
+    for (const it of this.init) {
+      const n = it.name;
+      if (n === 'lifetimerandom') p.life = rnd(num(it.min, 1), num(it.max, 1));
+      else if (n === 'sizerandom') { const ex = num(it.exponent, 1); p.size = num(it.min, 20) + Math.pow(Math.random(), ex) * (num(it.max, 20) - num(it.min, 20)); }
+      else if (n === 'velocityrandom') { const a = vec(it.min, 3, 0), b = vec(it.max, 3, 0); const v = this.rotVel(rnd(a[0], b[0]), rnd(a[1], b[1])); p.vx += v[0]; p.vy += v[1]; }
+      else if (n === 'colorrandom') { const a = vec(it.min, 3, 255), b = vec(it.max, 3, 255); const t = Math.random(); p.r = (a[0] + (b[0] - a[0]) * t) / 255; p.g = (a[1] + (b[1] - a[1]) * t) / 255; p.b = (a[2] + (b[2] - a[2]) * t) / 255; }
+      else if (n === 'alpharandom') p.a = rnd(num(it.min, 1), num(it.max, 1));
+      else if (n === 'rotationrandom') {
+        if (it.min == null && it.max == null) p.rot = rnd(0, 6.283);
+        else if (typeof it.min === 'number' || typeof it.max === 'number' || !/\s/.test(String(it.min))) p.rot = rnd(num(it.min, 0), num(it.max, 6.283));
+        else { const a = vec(it.min, 3, 0), b = vec(it.max, 3, 0); p.rot = rnd(a[2], b[2]); const rx = rnd(a[0], b[0]); if (rx) p.squash = Math.max(0.15, Math.abs(Math.cos(rx))); }
+      }
+      else if (n === 'angularvelocityrandom') { const a = vec(it.min, 3, 0), b = vec(it.max, 3, 0); p.av = rnd(a[2], b[2]); }
+      else if (n === 'turbulentvelocityrandom') { const sp = rnd(num(it.speedmin, 0), num(it.speedmax, 100)), an = rnd(0, 6.283); p.vx += Math.cos(an) * sp * 0.5; p.vy += Math.sin(an) * sp * 0.5; }
+    }
+    if (ov.lifetime != null) p.life *= ov.lifetime;
+    if (ov.size != null) p.size *= ov.size;
+    if (ov.speed != null) { p.vx *= ov.speed; p.vy *= ov.speed; }
+    if (ov.alpha != null) p.a *= ov.alpha;
+    // цвет из настроек объекта заменяет цвет частиц (как в Wallpaper Engine)
+    if (ov.colorn) { const c = vec(ov.colorn, 3, 1); p.r = c[0]; p.g = c[1]; p.b = c[2]; }
+    else if (ov.color) { const c = vec(ov.color, 3, 255); p.r = c[0] / 255; p.g = c[1] / 255; p.b = c[2] / 255; }
+    if (!at) p.size *= ss;
+    p.size0 = p.size; p.a0 = p.a;
+    if (this.seq === 'randomframe' && this.tex && this.tex.frames) p.frame = (Math.random() * this.tex.frames.length) | 0;
+    this.parts.push(p);
+    for (const k of this.spawnKids) k.burst(p);
+    return p;
+  }
+  burst(p) {   // «событие появления»: дочерняя система выпускает частицы в точке родителя
+    for (const em of this.emitters) {
+      const n = num(em.e.instantaneous, 0) || 1;
+      for (let i = 0; i < n; i++) this.spawn(em.e, [p.x, p.y]);
+    }
+  }
+  update(dt) {
+    const rateMul = this.ov.rate != null ? this.ov.rate : 1;
+    if (!this.event) for (const em of this.emitters) {
+      const e = em.e;
+      const inst = num(e.instantaneous, 0);
+      if (inst && !em.done) { em.done = true; for (let i = 0; i < inst; i++) this.spawn(e); }
+      const rate = num(e.rate, 0) * rateMul;
+      if (rate > 0) {
+        em.acc += rate * dt;
+        let n = 0;
+        while (em.acc >= 1 && n++ < 400) { em.acc -= 1; this.spawn(e); }
+        if (em.acc > 4) em.acc = 4;
+      }
+    }
+    const ps = this.parts;
+    let w = 0;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      p.age += dt;
+      const t = p.age / p.life;
+      if (t >= 1) continue;
+      let alpha = p.a0, size = p.size0;
+      for (const op of this.ops) {
+        const n = op.name;
+        if (n === 'movement') {
+          const g = vec(op.gravity, 3, 0), drag = num(op.drag, 0);
+          p.vx += g[0] * dt; p.vy += g[1] * dt;
+          if (drag) { const k = Math.max(0, 1 - drag * dt); p.vx *= k; p.vy *= k; }
+        } else if (n === 'alphafade') {
+          const fi = num(op.fadeintime, 0.5), fo = num(op.fadeouttime, 0.5);
+          if (fi > 0 && t < fi) alpha *= t / fi;
+          if (t > fo && fo < 1) alpha *= Math.max(0, 1 - (t - fo) / (1 - fo));
+        } else if (n === 'sizechange') {
+          const s0 = num(op.startvalue, 1), s1 = num(op.endvalue, 0);
+          size *= s0 + (s1 - s0) * t;
+        } else if (n === 'angularmovement') {
+          const f = vec(op.force, 3, 0), drag = num(op.drag, 0);
+          p.av += f[2] * dt; if (drag) p.av *= Math.max(0, 1 - drag * dt);
+        } else if (n === 'oscillateposition') {
+          const m = vec(op.mask, 3, 1), sc = num(op.scalemax, 1) * 20, fq = (num(op.frequencymin, 0) + num(op.frequencymax, 3)) * 0.05 + 0.5;
+          const d = Math.cos(p.age * fq * 6.283 + p.osc) * sc * dt * fq * 6.283;
+          p.x += d * m[0]; p.y += d * m[1];
+        } else if (n === 'oscillatealpha') {
+          const fq = (num(op.frequencymin, 0) + num(op.frequencymax, 3)) * 0.5;
+          alpha *= 1 - (num(op.scalemax, 1) * 0.5) * (0.5 + 0.5 * Math.sin(p.age * fq * 6.283 + p.osc));
+        } else if (n === 'oscillatesize') {
+          const fq = (num(op.frequencymin, 0) + num(op.frequencymax, 3)) * 0.5;
+          size *= 1 + (num(op.scalemax, 1.2) - 1) * Math.sin(p.age * fq * 6.283 + p.osc);
+        }
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.av * dt;
+      p.curA = alpha; p.curS = size;
+      if (this.seq === 'sequence' && this.tex && this.tex.frames) p.frame = Math.floor(t * this.tex.frames.length * this.seqMult) % this.tex.frames.length;
+      ps[w++] = p;
+    }
+    ps.length = w;
+    for (const k of this.children) k.update(dt);
+    for (const k of this.spawnKids) k.update(dt);
+  }
+  draw(view) {
+    const ps = this.parts, d = this.data, tex = this.tex;
+    if (ps.length && tex) {
+      const fr = tex.frames, fw = tex.imgW, fh = tex.imgH;
+      const off = parallaxOffset(this.obj);
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i], o = i * STRIDE;
+        d[o] = p.x + off[0]; d[o + 1] = p.y + off[1]; d[o + 2] = Math.min(p.curS, W * 0.8); d[o + 3] = p.rot;
+        d[o + 4] = p.r; d[o + 5] = p.g; d[o + 6] = p.b; d[o + 7] = Math.max(0, Math.min(1, p.curA));
+        if (fr && fr.length) { const f = fr[p.frame] || fr[0]; d[o + 8] = f.x / fw * tex.sx; d[o + 9] = f.y / fh * tex.sy; d[o + 10] = f.w / fw * tex.sx; d[o + 11] = f.h / fh * tex.sy; }
+        else { d[o + 8] = 0; d[o + 9] = 0; d[o + 10] = tex.sx; d[o + 11] = tex.sy; }
+        if (this.trail) {
+          const sp = Math.hypot(p.vx, p.vy) || 1;
+          d[o + 12] = p.vx / sp; d[o + 13] = p.vy / sp; d[o + 14] = Math.max(p.curS, Math.min(this.trail.max * 10, sp * this.trail.len * 10));
+        } else { d[o + 12] = 0; d[o + 13] = 0; d[o + 14] = 0; }
+        d[o + 15] = p.squash;
+      }
+      gl.useProgram(P_PART.p);
+      gl.uniformMatrix3fv(P_PART.u.uView, false, view);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.tex);
+      gl.uniform1i(P_PART.u.uT, 0);
+      blend(this.blend);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, ps.length * STRIDE);
+      gl.bindVertexArray(this.vao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ps.length);
+      gl.bindVertexArray(null);
+    }
+    for (const k of this.children) k.draw(view);
+    for (const k of this.spawnKids) k.draw(view);
+  }
+}
+async function loadParticleSystem(path, obj, ov, origin, depth = 0) {
+  const def = await getJson(path);
+  if (!def) return null;
+  const mat = def.material ? await getJson(def.material) : null;
+  const pass = mat && mat.passes && mat.passes[0];
+  const tex = pass && pass.textures ? await loadTexture(pass.textures[0]) : null;
+  const sys = new PSys(def, obj, ov, origin, tex, pass ? pass.blending || 'translucent' : 'translucent');
+  if (depth < 2) for (const ch of def.children || []) {
+    if (!ch || !ch.name) continue;
+    const o = vec(ch.origin, 3, 0);
+    const kid = await loadParticleSystem(ch.name, obj, ov, [origin[0] + o[0], origin[1] + o[1]], depth + 1);
+    if (!kid) continue;
+    if (ch.type === 'eventspawn' || ch.type === 'eventfollow' || ch.type === 'eventdeath') { kid.event = true; sys.spawnKids.push(kid); }
+    else sys.children.push(kid);
+  }
+  const st = num(def.starttime, 0);
+  if (st > 0 && depth === 0) for (let t = 0; t < Math.min(st, 30); t += 1 / 15) sys.update(1 / 15);
+  return sys;
+}
+
+// ---------------------------------------------------------------- загрузка сцены
+async function load() {
+  let proj = null;
+  const pb = await xhr(DIR + '/project.json');
+  if (pb) { try { proj = JSON.parse(new TextDecoder().decode(pb).replace(/^\uFEFF/, '')); } catch (e) {} }
+  const base = ((proj && proj.file) || 'scene.json').replace(/\.json$/i, '');
+  let pk = await xhr(DIR + '/' + encodeURIComponent(base) + '.pkg');
+  if (!pk && base !== 'scene') pk = await xhr(DIR + '/scene.pkg');
+  if (pk) { try { PKG = parsePkg(pk); } catch (e) { log('pkg error', e.message); } }
+  USERPROPS = (proj && proj.general && proj.general.properties) || {};
+  // то, что пользователь поменял в настройках обоев
+  try { const ov = JSON.parse(Q.get('props') || '{}'); for (const k in ov) USERPROPS[k] = Object.assign({}, USERPROPS[k] || {}, { value: ov[k] }); } catch (e) {}
+  SCENE = await getJson((proj && proj.file) || 'scene.json');
+  if (!SCENE) throw new Error('нет scene.json');
+  GEN = SCENE.general || {};
+  const ortho = GEN.orthogonalprojection;
+  if (ortho && ortho.width) { W = ortho.width; H = ortho.height; }
+  else {   // «авто»: размер сцены — по первой картинке
+    const first = (SCENE.objects || []).find(x => x.image && x.size);
+    if (first) { const sz = vec(first.size, 2, 0); if (sz[0] > 0 && sz[1] > 0) { W = sz[0]; H = sz[1]; } }
+  }
+  buildPrograms();
+  const clear = vec(GEN.clearcolor, 3, 0);
+  GEN._clear = clear;
+  for (const def of SCENE.objects || []) {
+    if (!val(def.visible, true)) continue;
+    const o = {
+      id: def.id, name: def.name,
+      origin: vec(def.origin, 3, 0), scale: vec(def.scale, 3, 1), angles: vec(def.angles, 3, 0),
+      parallaxDepth: vec(def.parallaxDepth, 2, 1), alpha: num(def.alpha, 1), color: vec(def.color, 3, 1),
+    };
+    try {
+      if (def.image) { if (await loadImageLayer(o, def)) OBJ.push(o); }
+      else if (def.particle) {
+        const sys = await loadParticleSystem(def.particle, o, def.instanceoverride, [o.origin[0], o.origin[1]]);
+        if (sys) { o.kind = 'particles'; o.sys = sys; OBJ.push(o); }
+      } else if (def.text != null) { if (await loadTextLayer(o, def)) OBJ.push(o); }
+      else if (def.sound) { setupSound(def); }
+    } catch (e) { log('object failed', def.name, e.message); }
+  }
+  log('objects', OBJ.length);
+  if (Q.get('lite') === '1') setLevel(3, 'lite');
+}
+
+// ---------------------------------------------------------------- звук
+const sounds = [];
+function setupSound(def) {
+  const list = def.sound || [];
+  (async () => {
+    for (const s of list) {
+      const b = await getFile(s);
+      if (!b) continue;
+      const a = new Audio(URL.createObjectURL(new Blob([b])));
+      a.loop = def.playbackmode !== 'random';
+      a.volume = Math.max(0, Math.min(1, num(def.volume, 1)));
+      a.muted = MUTED;
+      sounds.push(a);
+      if (!paused) a.play().catch(() => {});
+      break;
+    }
+  })();
+}
+
+// ---------------------------------------------------------------- кадр
+function drawFused(o, M, colorAlpha) {   // слой с эффектами одним шейдером
+  const tex = o.tex;
+  const P = o.prog || P_LAYER, U = P.u;
+  gl.useProgram(P.p);
+  gl.uniformMatrix3fv(U.uM, false, M);
+  const sx = tex ? tex.sx : 1, sy = tex ? tex.sy : 1;
+  if (o.prog) { gl.uniform4f(U.uUvRect, 0, 0, 1, 1); gl.uniform2f(U.uS, sx, sy); gl.uniform1f(U.uTime, tNow); gl.uniform1f(U.uAspect, o.w / o.h); }
+  else { const r = frameRect(tex); gl.uniform4f(U.uUvRect, r[0], r[1], r[2], r[3]); }
+  gl.uniform4f(U.uColor, colorAlpha[0], colorAlpha[1], colorAlpha[2], colorAlpha[3]);
+  gl.uniform1i(U.uSolid, o.solid ? 1 : 0);
+  bindTex(0, o.solid || !tex ? null : tex, U.uT);
+  if (o.prog) {
+    let unit = 1;
+    o.effects.forEach((e, i) => {
+      const p = 'e' + (i + 1) + '_', cv = e.cv, t1 = e.tx[1], t2 = e.tx[2];
+      const u = n => U[p + n];
+      const tx = (name, t, sname) => { bindTex(unit++, t, u(name)); if (sname) gl.uniform2f(u(sname), t ? t.sx : 1, t ? t.sy : 1); };
+      if (e.kind === 'opacity') {
+        gl.uniform1f(u('alpha'), num(cv.alpha, 1)); gl.uniform1i(u('hm'), t1 ? 1 : 0); tx('M', t1, 'MS');
+      } else if (e.kind === 'foliagesway') {
+        gl.uniform1f(u('speed'), num(cv.speeduv, 5)); gl.uniform1f(u('strength'), num(cv.strength, 0.4)); gl.uniform1f(u('phase'), num(cv.phase, 0.5));
+        gl.uniform1f(u('power'), num(cv.power, 1)); gl.uniform1f(u('nscale'), num(cv.scale, 0.05)); gl.uniform1f(u('ratio'), num(cv.ratio, 0.3));
+        gl.uniform1f(u('dir'), num(cv.scrolldirection, 0)); gl.uniform1i(u('hm'), t1 ? 1 : 0);
+        tx('M', t1, 'MS'); tx('N', t2 || builtinFor('util/noise'));
+      } else if (e.kind === 'depthparallax') {
+        const sc = vec(cv.scale, 2, 1);
+        gl.uniform2f(u('scale'), sc[0], sc[1]); gl.uniform1f(u('sens'), num(cv.sens, 1)); gl.uniform1f(u('center'), num(cv.center, 0.3));
+        // сила параллакса: мышь у края экрана сдвигает картинку примерно на 6%
+        gl.uniform2f(u('pp'), 0.5 + (mouse[0] - 0.5) * PSTR, 0.5 + (mouse[1] - 0.5) * PSTR);
+        let q = e.combos.QUALITY != null ? e.combos.QUALITY : 1;
+        if (FPS > 0 && FPS <= 20) q = Math.min(q, 1);   // экономный режим — проще и быстрее
+        const lf = LADDER[LVL].layers;
+        if (lf === 0) q = 0;   // самая лёгкая ступень: простой сдвиг по глубине
+        gl.uniform1i(u('q'), q); gl.uniform1f(u('layers'), Math.max(6, Math.round((q >= 2 ? 32 : 16) * lf)));
+        gl.uniform1i(u('hm'), t2 ? 1 : 0);
+        tx('D', t1, 'DS'); tx('M', t2, 'MS');
+      }
+    });
+  }
+  gl.bindVertexArray(quadVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// Тяжёлый слой (параллакс по глубине) считаем в отдельную картинку пониженного размера
+// и пересчитываем, только когда сдвинулась мышь или пора качнуть листву. Остальные кадры — готовая картинка.
+// Ступени качества для тяжёлых слоёв: если видеокарта не успевает — спускаемся ниже,
+// если долго успевает с запасом — поднимаемся обратно.
+const LADDER = [
+  { rs: 0.85, layers: 1 }, { rs: 0.7, layers: 1 }, { rs: 0.6, layers: 0.5 },
+  { rs: 0.5, layers: 0.5 }, { rs: 0.5, layers: 0 }, { rs: 0.4, layers: 0 },
+];
+let LVL = 0, RS = LADDER[0].rs;
+const FULLQUAD = new Float32Array([2, 0, 0, 0, 2, 0, -1, -1, 1]);
+// кадр анимированной текстуры (спрайт-лист, GIF-сцены) → прямоугольник в текстуре
+function frameRect(tex) {
+  if (!tex) return [0, 0, 1, 1];
+  const fr = tex.frames;
+  if (!fr || !fr.length) return [0, 0, tex.sx, tex.sy];
+  if (!tex.frameTotal) { tex.frameTotal = 0; for (const f of fr) tex.frameTotal += f.t > 0 ? f.t : 1 / 15; }
+  let t = tNow % tex.frameTotal, f = fr[0];
+  for (const x of fr) { const d = x.t > 0 ? x.t : 1 / 15; if (t < d) { f = x; break; } t -= d; }
+  return [f.x / tex.imgW * tex.sx, f.y / tex.imgH * tex.sy, f.w / tex.imgW * tex.sx, f.h / tex.imgH * tex.sy];
+}
+// куда сейчас рисуется сцена: экран или промежуточный буфер (нужен для fullscreen/compose-слоёв и свечения)
+const SCN = { need: false, fbo: null, copy: null, b1: null, b2: null };
+let curTarget = null;
+function bindScene() {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, curTarget);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+
+// слой с эффектами из пака: картинка → проходы эффектов → готовая текстура на экран
+function drawGeneric(o, M, tint) {
+  const g = o.g, v = viewParams();
+  const sw = Math.abs(o.w * o.scale[0]) * v.k, sh = Math.abs(o.h * o.scale[1]) * v.k;
+  let fw, fh;
+  if (o.compose === 'full') { fw = canvas.width; fh = canvas.height; }
+  else if (o.compose) { fw = Math.max(16, Math.ceil(sw)); fh = Math.max(16, Math.ceil(sh)); }
+  else {
+    const k = Math.max(RS, 0.6);
+    fw = Math.max(16, Math.min(o.tex.imgW, Math.ceil(sw * k))); fh = Math.max(16, Math.min(o.tex.imgH, Math.ceil(sh * k)));
+  }
+  fw = Math.min(fw, 4096); fh = Math.min(fh, 4096);
+  if (!g.A || g.A.w !== fw || g.A.h !== fh) {
+    for (const f of [g.A, g.B].concat(Object.values(g.rts || {}))) freeFbo(f);
+    if (g.vao) for (const k in g.vao) weFreeVao(g.vao[k]);
+    g.A = makeFbo(fw, fh); g.B = makeFbo(fw, fh); g.rts = {};
+    for (const eff of g.fx) for (const n in eff.fbos) if (!g.rts[n]) {
+      const s = eff.fbos[n].scale;
+      g.rts[n] = makeFbo(Math.max(4, Math.round(fw / s)), Math.max(4, Math.round(fh / s)));
+    }
+    const t = o.tex;
+    g.vao = weVaos(o.w, o.h, t ? t.sx : 1, t ? t.sy : 1);
+    g.mvp = weMvp(o.w, o.h);
+    g.t = -1;
+  }
+  const pp = [mouse[0], mouse[1]];
+  let need = g.t < 0 || !!o.compose || (o.tex && o.tex.frames && o.tex.frames.length > 1);
+  if (!need && g.dyn.time && tNow - g.t >= 1 / 62) need = true;
+  if (!need && g.dyn.mouse && tNow - g.t >= 1 / 62 && (Math.abs(pp[0] - g.pp[0]) > 0.0004 || Math.abs(pp[1] - g.pp[1]) > 0.0004)) need = true;
+  if (need) {
+    g.t = tNow; g.pp = pp;
+    gl.disable(gl.BLEND);
+    // основа
+    gl.bindFramebuffer(gl.FRAMEBUFFER, g.A.fb);
+    gl.viewport(0, 0, fw, fh);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (o.compose) {
+      gl.useProgram(P_GRAB.p);
+      gl.uniformMatrix3fv(P_GRAB.u.uM, false, o.compose === 'full' ? FULLQUAD : M);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SCN.copy.tex); gl.uniform1i(P_GRAB.u.uT, 0);
+      gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else if (g.base) {
+      weRunPass(g.base, g.A, g.rts, null, g, o.tex);
+    } else {
+      const r = frameRect(o.tex);
+      gl.useProgram(P_LAYER.p);
+      gl.uniformMatrix3fv(P_LAYER.u.uM, false, FULLQUAD);
+      gl.uniform4f(P_LAYER.u.uUvRect, r[0], r[1] + r[3], r[2], -r[3]);
+      gl.uniform4f(P_LAYER.u.uColor, 1, 1, 1, 1);
+      gl.uniform1i(P_LAYER.u.uSolid, o.solid ? 1 : 0);
+      bindTex(0, o.solid ? null : o.tex, P_LAYER.u.uT);
+      gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    // эффекты по порядку
+    let cur = g.A, other = g.B;
+    for (const eff of g.fx) for (const pass of eff.passes) {
+      const tg = pass.target ? g.rts[pass.target] : other;
+      if (!tg) continue;
+      weRunPass(pass, tg, g.rts, cur, g, null);
+      if (!pass.target) { const t = cur; cur = other; other = t; }
+    }
+    g.out = cur;
+    bindScene();
+  }
+  blend(o.compose ? 'translucent' : (o.blend || 'translucent'));
+  gl.useProgram(P_LAYER.p);
+  gl.uniformMatrix3fv(P_LAYER.u.uM, false, o.compose === 'full' ? FULLQUAD : M);
+  gl.uniform4f(P_LAYER.u.uUvRect, 0, 0, 1, 1);
+  gl.uniform4f(P_LAYER.u.uColor, tint[0], tint[1], tint[2], o.alpha);
+  gl.uniform1i(P_LAYER.u.uSolid, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.out.tex);
+  gl.uniform1i(P_LAYER.u.uT, 0);
+  gl.bindVertexArray(quadVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function drawLayer(o) {
+  if (o.kind === 'text') renderTextTex(o);
+  const off = o.compose === 'full' ? [0, 0] : parallaxOffset(o);
+  const w = o.w * o.scale[0], h = o.h * o.scale[1];
+  const M = objMatrix(o.origin[0] + off[0], o.origin[1] + off[1], w, h, o.angles[2]);
+  const tint = o.kind === 'text' ? [1, 1, 1] : o.color;
+  if (o.g) {
+    if (o.compose) {   // снимок того, что уже нарисовано под слоем
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, SCN.fbo.fb);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, SCN.copy.fb);
+      gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      bindScene();
+    }
+    drawGeneric(o, M, tint);
+    return;
+  }
+  blend(o.blend || 'translucent');
+  if (!o.prog) { drawFused(o, M, [tint[0], tint[1], tint[2], o.alpha]); return; }
+  const v = viewParams();
+  const fw = Math.max(16, Math.min(o.tex.imgW, Math.ceil(w * v.k * RS)));
+  const fh = Math.max(16, Math.min(o.tex.imgH, Math.ceil(h * v.k * RS)));
+  const pp = [mouse[0], mouse[1]];
+  const sway = o.effects.some(e => e.kind === 'foliagesway');
+  let need = !o.cache || o.cache.w !== fw || o.cache.h !== fh;
+  // параллакс пересчитываем не чаще 60 раз в секунду, даже на мониторе 144 Гц — разницы не видно, а нагрузка в 2 раза меньше
+  if (!need && tNow - o.cache.t >= 1 / 62 && (Math.abs(pp[0] - o.cache.pp[0]) > 0.0004 || Math.abs(pp[1] - o.cache.pp[1]) > 0.0004)) need = true;
+  if (!need && sway && tNow - o.cache.t > 1 / 24) need = true;
+  if (need) {
+    if (!o.cache || o.cache.w !== fw || o.cache.h !== fh) { if (o.cache) freeFbo(o.cache.f); o.cache = { f: makeFbo(fw, fh), w: fw, h: fh, pp: [-1, -1], t: -1 }; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, o.cache.f.fb);
+    gl.viewport(0, 0, fw, fh);
+    gl.disable(gl.BLEND);
+    drawFused(o, FULLQUAD, [1, 1, 1, 1]);
+    bindScene();
+    o.cache.pp = pp; o.cache.t = tNow;
+    blend(o.blend || 'translucent');
+  }
+  // готовая картинка на экран (в буфере строка 0 — низ картинки)
+  gl.useProgram(P_LAYER.p);
+  gl.uniformMatrix3fv(P_LAYER.u.uM, false, M);
+  gl.uniform4f(P_LAYER.u.uUvRect, 0, 1, 1, -1);
+  gl.uniform4f(P_LAYER.u.uColor, tint[0], tint[1], tint[2], o.alpha);
+  gl.uniform1i(P_LAYER.u.uSolid, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.cache.f.tex);
+  gl.uniform1i(P_LAYER.u.uT, 0);
+  gl.bindVertexArray(quadVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function bindTex(unit, t, loc) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, t ? t.tex : builtinFor('util/white').tex);
+  if (loc) gl.uniform1i(loc, unit);
+}
+
+// свечение ярких мест, как «Bloom» в настройках сцены Wallpaper Engine
+function bloom() {
+  const b1 = SCN.b1, b2 = SCN.b2;
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(quadVao);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, b1.fb); gl.viewport(0, 0, b1.w, b1.h);
+  gl.useProgram(P_BRIGHT.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SCN.fbo.tex); gl.uniform1i(P_BRIGHT.u.uT, 0);
+  gl.uniform1f(P_BRIGHT.u.uThr, num(GEN.bloomthreshold, 0.65));
+  gl.uniform2f(P_BRIGHT.u.uPx, 1 / SCN.fbo.w, 1 / SCN.fbo.h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.useProgram(P_BLUR.p); gl.uniform1i(P_BLUR.u.uT, 0);
+  for (let i = 0; i < 2; i++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b2.fb); gl.bindTexture(gl.TEXTURE_2D, b1.tex);
+    gl.uniform2f(P_BLUR.u.uD, (1 + i) / b1.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b1.fb); gl.bindTexture(gl.TEXTURE_2D, b2.tex);
+    gl.uniform2f(P_BLUR.u.uD, 0, (1 + i) / b1.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  bindScene();
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  gl.useProgram(P_ADD.p);
+  gl.bindTexture(gl.TEXTURE_2D, b1.tex); gl.uniform1i(P_ADD.u.uT, 0);
+  gl.uniform1f(P_ADD.u.uK, Math.min(3, num(GEN.bloomstrength, 2)) * 0.5);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+let paused = false, last = 0, acc = 0, shown = false;
+let AUDIO = null;   // звук компьютера: 64 полосы левого и 64 правого канала
+// SceneScript: engine.registerAudioBuffers(n) — массивы, которые обновляются с каждым кадром звука
+const AUDIO_BUFS = [];
+function audioBuffers(n) {
+  n = [16, 32, 64].includes(n) ? n : 64;
+  const b = { left: new Float32Array(n), right: new Float32Array(n), average: new Float32Array(n), n };
+  AUDIO_BUFS.push(b);
+  return b;
+}
+function audioFill(a) {
+  for (const b of AUDIO_BUFS) {
+    const k = 64 / b.n;
+    for (let i = 0; i < b.n; i++) {
+      let l = 0, r = 0;
+      for (let j = 0; j < k; j++) { l = Math.max(l, a[i * k + j] || 0); r = Math.max(r, a[64 + i * k + j] || 0); }
+      b.left[i] = Math.min(1, l); b.right[i] = Math.min(1, r); b.average[i] = Math.min(1, (l + r) / 2);
+    }
+  }
+}
+// следим, успевает ли компьютер: если нет — тяжёлые слои считаем в меньшем разрешении
+let pfN = 0, pfT = 0, pfGood = 0, pfLog = 0, pfFrames = 0, pfStart = 0;
+function setLevel(l, why) {
+  l = Math.max(0, Math.min(LADDER.length - 1, l));
+  if (l === LVL) return;
+  LVL = l; RS = LADDER[l].rs;
+  for (const o of OBJ) if (o.cache) o.cache.pp = [-1, -1];   // пересчитать
+  log(why, '-> level', l, 'scale', RS);
+}
+function perfTick(dtReal) {
+  if (!dtReal || dtReal > 0.25) return;   // пауза или разовая заминка — не повод снижать качество
+  pfStart += dtReal;
+  if (pfStart < 3) return;   // первые секунды (и после паузы) — не судим
+  const target = 1 / Math.max(30, FPS > 0 ? Math.min(FPS, 60) : 60);
+  pfN++; pfT += dtReal; pfFrames++;
+  if (pfStart < 4.5) { pfN = 0; pfT = 0; return; }
+  if (pfN >= 30) {
+    const avg = pfT / pfN;
+    if (avg > target * 1.5) { setLevel(LVL + 1, 'slow ' + (1 / avg).toFixed(1) + ' fps'); pfGood = 0; }
+    else if (avg < target * 1.1) { if (++pfGood >= 12 && LVL > 0) { setLevel(LVL - 1, 'fast again'); pfGood = 0; } }
+    else pfGood = 0;
+    pfN = 0; pfT = 0;
+  }
+  pfLog += dtReal;
+  if (pfLog > 20) { log('fps', (pfFrames / pfLog).toFixed(1), 'level', LVL, 'canvas', canvas.width + 'x' + canvas.height); pfLog = 0; pfFrames = 0; }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (paused) { last = now; return; }
+  const dtReal = last ? (now - last) / 1000 : 0;
+  last = now;
+  acc += dtReal;
+  // FPS = 0 — рисуем каждый кадр монитора
+  if (FPS > 0 && acc < (1 / Math.max(10, FPS)) * 0.95) return;
+  const dt = Math.min(0.1, acc);
+  acc = 0;
+  perfTick(dtReal);
+  tNow += dt;
+  // сглаживание мыши — как задержка параллакса в Wallpaper Engine
+  // сглаживание мыши: плавно, но без заметной задержки
+  const k = 1 - Math.exp(-dt / 0.09);
+  mouse[0] += (mouseTarget[0] - mouse[0]) * k; mouse[1] += (mouseTarget[1] - mouse[1]) * k;
+  parallax[0] = mouse[0] * 2 - 1; parallax[1] = -(mouse[1] * 2 - 1);
+  resize();
+  for (const o of OBJ) if (o.kind === 'particles') o.sys.update(dt);
+  // сцена рисуется в промежуточный буфер, если есть слои, которым нужна картинка под ними, или свечение
+  const useScn = SCN.need || (GEN.bloom && LVL < 4);
+  if (useScn) {
+    if (!SCN.fbo || SCN.fbo.w !== canvas.width || SCN.fbo.h !== canvas.height) {
+      for (const f of [SCN.fbo, SCN.copy, SCN.b1, SCN.b2]) freeFbo(f);
+      SCN.fbo = makeFbo(canvas.width, canvas.height);
+      SCN.copy = makeFbo(canvas.width, canvas.height);
+      const bw = Math.max(8, canvas.width >> 2), bh = Math.max(8, canvas.height >> 2);
+      SCN.b1 = makeFbo(bw, bh); SCN.b2 = makeFbo(bw, bh);
+    }
+    curTarget = SCN.fbo.fb;
+  } else curTarget = null;
+  bindScene();
+  const c = GEN._clear || [0, 0, 0];
+  gl.clearColor(c[0], c[1], c[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  const v = viewParams();
+  const view = new Float32Array([v.kx * 2 / v.cw, 0, 0, 0, v.ky * 2 / v.ch, 0, -v.cx * v.kx * 2 / v.cw, -v.cy * v.ky * 2 / v.ch, 1]);
+  for (const o of OBJ) {
+    if (o.kind === 'particles') o.sys.draw(view);
+    else drawLayer(o);
+  }
+  if (useScn) {
+    if (GEN.bloom && LVL < 4) bloom();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, SCN.fbo.fb);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  if (!shown) { shown = true; canvas.classList.add('on'); }
+}
+
+// ---------------------------------------------------------------- связь с программой
+function onHost(m) {
+  if (!m) return;
+  if (m.cmd === 'mouse') { mouseTarget = [Math.max(0, Math.min(1, +m.x)), Math.max(0, Math.min(1, +m.y))]; }
+  else if (m.cmd === 'pause') { paused = true; for (const a of sounds) a.pause(); }
+  else if (m.cmd === 'play') { paused = false; last = 0; acc = 0; pfStart = 0; pfN = 0; pfT = 0; for (const a of sounds) a.play().catch(() => {}); }
+  else if (m.cmd === 'audio' && m.a) { AUDIO = m.a; audioFill(m.a); }
+  else if (m.cmd === 'lite') { setLevel(m.value ? Math.max(LVL, 3) : 0); }
+  else if (m.cmd === 'props' && m.props) {   // настройка поменялась — перезапуск с новыми значениями
+    let ov = {}; try { ov = JSON.parse(Q.get('props') || '{}'); } catch (e) {}
+    for (const k in m.props) ov[k] = m.props[k] && typeof m.props[k] === 'object' ? m.props[k].value : m.props[k];
+    Q.set('props', JSON.stringify(ov)); location.replace(location.pathname + '?' + Q.toString());
+  }
+  else if (m.cmd === 'mute') { MUTED = !!m.value; for (const a of sounds) a.muted = MUTED; }
+  else if (m.cmd === 'fps') { FPS = +m.value; if (!(FPS >= 0)) FPS = 30; }
+}
+window.onHostMessage = onHost;
+document.addEventListener('visibilitychange', () => { last = 0; acc = 0; pfStart = 0; });
+if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', e => onHost(e.data));
+// Подоконник 6: обои в окне менеджера обоев — курсор и пауза приходят сообщениями от него
+addEventListener('message', e => { if (e.data && typeof e.data === 'object' && e.data.cmd) onHost(e.data); });
+
+load().then(() => requestAnimationFrame(frame)).catch(e => {
+  log('scene failed', e.message);
+  document.body.innerHTML = '<div style="color:#9ab;font:16px sans-serif;padding:40px">Не получилось открыть сцену: ' + e.message + '</div>';
+});
+</script></body></html>

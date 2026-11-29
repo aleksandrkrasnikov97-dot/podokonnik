@@ -116,9 +116,8 @@ devtools:
     widget_id: Widget ID
 discord_banner:
   message: >-
-    Connect with other Podokonnik users, get help, share themes, and stay up to
-    date with the latest news.
-  title: Join our Community
+    Podokonnik news, help and new wallpapers in our Telegram channel.
+  title: Podokonnik on Telegram
 extras:
   backup_group: Cloud Backup
   backup_last_sync: Last sync
@@ -486,3 +485,40 @@ wm:
   workspace_offset: Workspaces Offset (Margins)
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
+podokonnik:
+  based_on: Based on Seelen UI © eythaann
+  license: Free software under the AGPL-3.0 license. The source code of this build is open.
+  source_code: Source code
+  app_name: Podokonnik
+  enabled: Live effects
+  enabled_description: Snow, falling leaves, petals and rain over the desktop; snowdrifts and grass on windows
+  weather: Weather
+  season_mode: Season
+  season:
+    "0": Winter
+    "1": Spring
+    "2": Summer
+    "3": Autumn
+    "4": By calendar
+  intensity: Intensity
+  wind: Wind
+  rain_mode: Rain
+  rain:
+    "0": Never
+    "1": Sometimes
+    "2": Always
+  caps: Snowdrifts and grass
+  caps_windows: On windows
+  caps_taskbar: On the taskbar
+  life: Wildlife
+  critters: Butterflies and birds
+  fireflies_label: Fireflies (summer)
+  fireflies:
+    "0": "Off"
+    "1": In the evening
+    "2": Always
+  performance: Performance
+  hide_fullscreen: Hide in games and fullscreen video
+  hide_maximized: Hide over a maximized window
+  bg_only: Only over the desktop
+  fps: Frames per second

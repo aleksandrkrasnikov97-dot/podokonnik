@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import cs from "./News.module.css";
 
 const PRODUCT_API_URL = "https://product.seelen.io";
+const SHOW_SEELEN_BLOG = false;
 
 interface BlogPromotion {
   type: "None" | "ShowEverywhere" | "ShowInApp";
@@ -56,20 +57,23 @@ async function getPromotedNews(): Promise<New[]> {
 export function NoticeSlider() {
   const { t } = useTranslation();
 
-  const discordBanner: New = {
+  const telegramBanner: New = {
     title: t("discord_banner.title"),
     message: t("discord_banner.message"),
-    url: "https://discord.seelen.io",
-    image: "discord.webp",
+    url: "https://t.me/KrasnenkiySasha",
+    image: "telegram.webp",
   };
 
-  const [news, setNews] = useState<New[]>([discordBanner]);
+  const [news, setNews] = useState<New[]>([telegramBanner]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
 
   const [scope, animate] = useAnimate<HTMLDivElement>();
 
   useEffect(() => {
-    getPromotedNews().then((promoted) => setNews([discordBanner, ...promoted]));
+    // новости — только наши (блог Seelen UI не показываем)
+    if (SHOW_SEELEN_BLOG) {
+      getPromotedNews().then((promoted) => setNews([telegramBanner, ...promoted]));
+    }
   }, []);
 
   useInterval(

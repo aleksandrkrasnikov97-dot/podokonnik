@@ -1,0 +1,317 @@
+//! Подоконник: живые эффекты поверх рабочего стола — снегопад, листопад, лепестки, пух, дождь, сугробы и трава
+//! на окнах и панели задач, бабочки, светлячки, птицы. Перенос движка Подоконника 5.x (C++) на Rust.
+//!
+//! Работает в своём потоке со своим прозрачным окном: `start` запускает, `Fx::apply` меняет настройки на ходу,
+//! `Fx::stop` (или drop) останавливает.
+
+pub mod caps;
+pub mod draw;
+pub mod engine;
+#[cfg(windows)]
+mod os;
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+
+use serde::{Deserialize, Serialize};
+
+/// настройки эффектов (как в Подоконнике 5.x)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FxSettings {
+    /// идёт ли снег / листопад; выключено — то, что уже лежит, понемногу тает
+    pub enabled: bool,
+    /// сила снегопада 0..100
+    pub intensity: i32,
+    /// ветер 0..100 (50 — без постоянного ветра)
+    pub wind: i32,
+    /// 0 зима, 1 весна, 2 лето, 3 осень, 4 — по календарю
+    pub season_mode: i32,
+    /// дождь: 0 нет, 1 иногда, 2 всё время
+    pub rain_mode: i32,
+    /// бабочки и птицы
+    pub critters: bool,
+    /// светлячки: 0 нет, 1 вечером, 2 всегда
+    pub fireflies: i32,
+    /// сугробы на окнах
+    pub caps_windows: bool,
+    /// сугробы на панели задач
+    pub caps_taskbar: bool,
+    /// прятать в играх и видео на весь экран
+    pub hide_fullscreen: bool,
+    /// прятать над развёрнутым активным окном
+    pub hide_maximized: bool,
+    /// только по рабочему столу — не поверх окон
+    pub bg_only: bool,
+    /// кадров в секунду
+    pub fps: i32,
+}
+
+impl Default for FxSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            intensity: 50,
+            wind: 50,
+            season_mode: 4,
+            rain_mode: 1,
+            critters: true,
+            fireflies: 1,
+            caps_windows: true,
+            caps_taskbar: true,
+            hide_fullscreen: true,
+            hide_maximized: false,
+            bg_only: false,
+            fps: 60,
+        }
+    }
+}
+
+/// общее между вызывающим и потоком эффектов
+pub struct Shared {
+    pub settings: Mutex<FxSettings>,
+    pub dirty: AtomicBool,
+    pub quit: AtomicBool,
+    pub thread_id: AtomicU32,
+}
+
+/// запущенные эффекты
+pub struct Fx {
+    shared: Arc<Shared>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Fx {
+    pub fn settings(&self) -> FxSettings {
+        self.shared
+            .settings
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
+    }
+
+    /// поменять настройки на ходу
+    pub fn apply(&self, s: FxSettings) {
+        if let Ok(mut g) = self.shared.settings.lock() {
+            *g = s;
+        }
+        self.shared.dirty.store(true, Ordering::SeqCst);
+    }
+
+    pub fn stop(mut self) {
+        self.shutdown();
+    }
+
+    fn shutdown(&mut self) {
+        self.shared.quit.store(true, Ordering::SeqCst);
+        #[cfg(windows)]
+        os::post_quit(self.shared.thread_id.load(Ordering::SeqCst));
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+impl Drop for Fx {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+/// запустить эффекты в отдельном потоке
+pub fn start(settings: FxSettings) -> Fx {
+    let shared = Arc::new(Shared {
+        settings: Mutex::new(settings),
+        dirty: AtomicBool::new(false),
+        quit: AtomicBool::new(false),
+        thread_id: AtomicU32::new(0),
+    });
+    let sh = shared.clone();
+    let thread = std::thread::Builder::new()
+        .name("podokonnik-fx".into())
+        .spawn(move || {
+            #[cfg(windows)]
+            os::run(sh);
+            #[cfg(not(windows))]
+            drop(sh);
+        })
+        .ok();
+    Fx { shared, thread }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::caps::*;
+    use crate::draw::Canvas;
+    use crate::engine::*;
+
+    fn world() -> World {
+        World {
+            vx: 0,
+            vy: 0,
+            w: 800,
+            h: 600,
+            mons: vec![Rect {
+                l: 0,
+                t: 0,
+                r: 800,
+                b: 600,
+            }],
+            cursor: (-9999, -9999),
+            hour: 21,
+        }
+    }
+
+    fn canvas(buf: &mut Vec<u32>, w: i32, h: i32) -> Canvas {
+        let mut cv = Canvas::empty();
+        buf.resize((w * h) as usize, 0);
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        cv
+    }
+
+    #[test]
+    fn settings_roundtrip_and_defaults() {
+        let s: FxSettings =
+            serde_json::from_str(r#"{"intensity":80,"capsTaskbar":false}"#).unwrap();
+        assert_eq!(s.intensity, 80);
+        assert!(!s.caps_taskbar);
+        assert!(s.caps_windows);
+        let j = serde_json::to_string(&s).unwrap();
+        assert!(j.contains("seasonMode"));
+    }
+
+    #[test]
+    fn auto_season_by_month() {
+        assert_eq!(auto_season(12), SEA_WINTER);
+        assert_eq!(auto_season(4), SEA_SPRING);
+        assert_eq!(auto_season(7), SEA_SUMMER);
+        assert_eq!(auto_season(11), SEA_AUTUMN);
+    }
+
+    /// снег идёт, копится на окне, при закрытии окна осыпается комьями
+    #[test]
+    fn winter_snow_piles_and_shakes() {
+        let w = world();
+        let mut e = Engine::new(
+            1.0,
+            8.0,
+            FxSettings {
+                intensity: 100,
+                ..Default::default()
+            },
+            7,
+        );
+        e.apply_season(SEA_WINTER);
+        let win = Wi {
+            h: 1,
+            r: Rect {
+                l: 100,
+                t: 300,
+                r: 500,
+                b: 550,
+            },
+            radius: -1.0,
+            ..Default::default()
+        };
+        e.set_windows(vec![win], &w);
+        for _ in 0..1800 {
+            e.update(1.0 / 60.0, &w);
+        }
+        let c = &e.caps[&1];
+        let total: f32 = c.d.iter().sum();
+        assert!(total > 10.0, "снег не накопился: {total}");
+        assert!(
+            c.d.iter()
+                .all(|&d| d <= max_depth(SEA_WINTER, false, 1.0) + 0.01)
+        );
+        let mut buf = Vec::new();
+        let mut cv = canvas(&mut buf, 800, 600);
+        e.draw(&mut cv, &w);
+        assert!(buf.iter().any(|&p| p != 0));
+        // окно закрыли — сугроб осыпался
+        let before = e.parts.iter().filter(|p| p.clump).count();
+        e.set_windows(vec![], &w);
+        assert!(e.caps.is_empty());
+        assert!(e.parts.iter().filter(|p| p.clump).count() > before);
+    }
+
+    /// окно выше по Z закрывает часть сугроба нижнего окна
+    #[test]
+    fn upper_window_hides_cells() {
+        let w = world();
+        let mut e = Engine::new(1.0, 0.0, FxSettings::default(), 3);
+        e.apply_season(SEA_WINTER);
+        let top = Wi {
+            h: 2,
+            r: Rect {
+                l: 0,
+                t: 200,
+                r: 300,
+                b: 500,
+            },
+            radius: -1.0,
+            ..Default::default()
+        };
+        let low = Wi {
+            h: 1,
+            r: Rect {
+                l: 100,
+                t: 300,
+                r: 500,
+                b: 550,
+            },
+            radius: -1.0,
+            ..Default::default()
+        };
+        e.set_windows(vec![top, low], &w);
+        let c = &e.caps[&1];
+        // x=200 под верхним окном, x=400 — открыто
+        assert_eq!(c.vis[(100 / CW) as usize], 0);
+        assert_eq!(c.vis[(300 / CW) as usize], 1);
+    }
+
+    #[test]
+    fn other_seasons_run() {
+        let w = world();
+        for sea in [SEA_SPRING, SEA_SUMMER, SEA_AUTUMN] {
+            let mut e = Engine::new(
+                1.25,
+                10.0,
+                FxSettings {
+                    rain_mode: 2,
+                    fireflies: 2,
+                    ..Default::default()
+                },
+                11,
+            );
+            e.apply_season(sea);
+            let win = Wi {
+                h: 5,
+                r: Rect {
+                    l: 50,
+                    t: 250,
+                    r: 700,
+                    b: 590,
+                },
+                radius: -1.0,
+                ..Default::default()
+            };
+            e.set_windows(vec![win], &w);
+            for _ in 0..1200 {
+                e.update(1.0 / 30.0, &w);
+            }
+            assert!(e.any_snow());
+            let mut buf = Vec::new();
+            let mut cv = canvas(&mut buf, 800, 600);
+            cv.clear_dirty();
+            e.draw(&mut cv, &w);
+            assert!(buf.iter().any(|&p| p != 0), "сезон {sea}: пустой кадр");
+            e.set_windows(vec![], &w);
+        }
+    }
+}

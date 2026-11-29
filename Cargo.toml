@@ -18,6 +18,7 @@ codegen-units = 1
 [workspace]
 members = [
   "libs/core",
+  "libs/podokonnik-fx",
   "libs/positioning",
   "libs/slu-ipc",
   "libs/slu-macros",
@@ -71,6 +72,7 @@ slu-ipc = { path = "libs/slu-ipc" }
 slu-macros = { path = "libs/slu-macros" }
 slu-utils = { path = "libs/utils" }
 positioning = { path = "libs/positioning" }
+podokonnik-fx = { path = "libs/podokonnik-fx" }
 sysinfo = "0.39.6"
 tauri = "2.12.0"
 tauri-build = "2.7.0"

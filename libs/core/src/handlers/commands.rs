@@ -738,4 +738,10 @@ slu_commands_declaration! {
     SetNotificationsMode =
         @fallible()
         set_notifications_mode(mode: NotificationsMode),
+
+    // Подоконник: живые эффекты
+    PodokonnikGetFx = podokonnik_get_fx() -> PodokonnikFxSettings,
+    PodokonnikSetFx =
+        @fallible()
+        podokonnik_set_fx(settings: PodokonnikFxSettings),
 }

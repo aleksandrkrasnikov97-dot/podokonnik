@@ -1,0 +1,112 @@
+//! Подоконник поверх Seelen UI: наши функции (живые эффекты, перенос настроек из Подоконника 5.x).
+//!
+//! Эффекты рисует крейт `podokonnik-fx` в своём потоке и своём прозрачном окне; здесь — запуск при старте,
+//! хранение настроек (`<папка данных>/podokonnik/fx.json`) и команды для окна настроек.
+
+#[cfg(windows)]
+mod legacy_windows;
+
+use std::path::PathBuf;
+use std::sync::LazyLock;
+
+use podokonnik_fx::{Fx, FxSettings};
+use seelen_core::state::PodokonnikFxSettings;
+
+use crate::error::{Result, ResultLogExt};
+use crate::utils::constants::SEELEN_COMMON;
+use crate::utils::lock_free::TracedMutex;
+
+static FX: LazyLock<TracedMutex<Option<Fx>>> = LazyLock::new(|| TracedMutex::new(None));
+static FX_SETTINGS: LazyLock<TracedMutex<PodokonnikFxSettings>> =
+    LazyLock::new(|| TracedMutex::new(load_settings()));
+
+/// запуск при старте приложения
+pub fn start() {
+    let settings = FX_SETTINGS.lock().clone();
+    let fx = podokonnik_fx::start(to_fx(&settings));
+    *FX.lock() = Some(fx);
+    log::info!("Подоконник: эффекты запущены");
+}
+
+pub fn stop() {
+    let fx = FX.lock().take();
+    if let Some(fx) = fx {
+        fx.stop();
+    }
+}
+
+impl crate::tauri_handlers::Handlers {
+    pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
+        FX_SETTINGS.lock().clone()
+    }
+
+    pub fn podokonnik_set_fx(settings: PodokonnikFxSettings) -> Result<()> {
+        save_settings(&settings)?;
+        *FX_SETTINGS.lock() = settings.clone();
+        if let Some(fx) = FX.lock().as_ref() {
+            fx.apply(to_fx(&settings));
+        }
+        Ok(())
+    }
+}
+
+fn settings_path() -> PathBuf {
+    SEELEN_COMMON.app_data_dir().join("podokonnik").join("fx.json")
+}
+
+fn load_settings() -> PodokonnikFxSettings {
+    let path = settings_path();
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        match serde_json::from_str(&text) {
+            Ok(s) => return s,
+            Err(e) => log::warn!("Подоконник: не прочитать {}: {e}", path.display()),
+        }
+    }
+    // первый запуск: берём настройки Подоконника 5.x, если он стоял
+    #[cfg(windows)]
+    if let Some(s) = legacy_windows::import_fx_settings() {
+        log::info!("Подоконник: настройки эффектов перенесены из версии 5.x");
+        save_settings(&s).log_error();
+        return s;
+    }
+    PodokonnikFxSettings::default()
+}
+
+fn save_settings(s: &PodokonnikFxSettings) -> Result<()> {
+    let path = settings_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&path, serde_json::to_string_pretty(s)?)?;
+    Ok(())
+}
+
+/// поля одинаковые — переводим через JSON, чтобы не держать два списка
+fn to_fx(s: &PodokonnikFxSettings) -> FxSettings {
+    serde_json::to_value(s).ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fields_match_engine_settings() {
+        let s = PodokonnikFxSettings {
+            intensity: 77,
+            season_mode: 3,
+            caps_taskbar: false,
+            fps: 30,
+            ..Default::default()
+        };
+        let f = to_fx(&s);
+        assert_eq!(f.intensity, 77);
+        assert_eq!(f.season_mode, 3);
+        assert!(!f.caps_taskbar);
+        assert_eq!(f.fps, 30);
+        assert_eq!(
+            serde_json::to_value(&s).unwrap(),
+            serde_json::to_value(&f).unwrap()
+        );
+    }
+}

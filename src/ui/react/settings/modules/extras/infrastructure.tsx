@@ -23,6 +23,8 @@ import { UpdateChannel } from "@seelen-ui/lib/types";
 import { SessionView } from "./session/infra.tsx";
 import { session } from "../../state/session.ts";
 
+const SHOW_SEELEN_ACCOUNT = false;
+
 const [isDevMode, isMsixBuild, isFixed] = await Promise.all([
   invoke(SeelenCommand.IsDevMode),
   invoke(SeelenCommand.IsAppxPackage),
@@ -60,12 +62,15 @@ export function Information() {
 
   return (
     <div className={cs.info}>
-      <div className={cs.sessionContainer}>
-        <SessionView />
-      </div>
+      {/* вход в аккаунт Seelen Corp. в Подоконнике не нужен */}
+      {SHOW_SEELEN_ACCOUNT && (
+        <div className={cs.sessionContainer}>
+          <SessionView />
+        </div>
+      )}
 
       <SettingsGroup>
-        <SettingsSubGroup label="Seelen UI">
+        <SettingsSubGroup label={t("podokonnik.app_name")}>
           <SettingsOption
             label={t("extras.version")}
             description={isFixed ? t("extras.version_fixed") : false}
@@ -76,7 +81,7 @@ export function Information() {
             }
           />
 
-          {!isFixed && !isMsixBuild && (
+          {SHOW_SEELEN_ACCOUNT && !isFixed && !isMsixBuild && (
             <SettingsOption
               label={t("update.channel")}
               action={
@@ -91,10 +96,20 @@ export function Information() {
               }
             />
           )}
+
+          <SettingsOption
+            label={t("podokonnik.based_on")}
+            description={t("podokonnik.license")}
+            action={
+              <a href="https://github.com/aleksandrkrasnikov97-dot/podokonnik/tree/app" target="_blank">
+                {t("podokonnik.source_code")}
+              </a>
+            }
+          />
         </SettingsSubGroup>
       </SettingsGroup>
 
-      {session.value && (
+      {SHOW_SEELEN_ACCOUNT && session.value && (
         <SettingsGroup>
           <SettingsSubGroup
             label={

@@ -1,0 +1,57 @@
+//! Подоконник: настройки живых эффектов на рабочем столе (снег, листопад, сугробы на окнах).
+//! Те же поля, что у `podokonnik_fx::FxSettings` — между ними гоняем через serde.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikFxSettings {
+    /// идёт ли снег / листопад
+    pub enabled: bool,
+    /// сила 0..100
+    pub intensity: i32,
+    /// ветер 0..100 (50 — без постоянного ветра)
+    pub wind: i32,
+    /// 0 зима, 1 весна, 2 лето, 3 осень, 4 — по календарю
+    pub season_mode: i32,
+    /// дождь: 0 нет, 1 иногда, 2 всё время
+    pub rain_mode: i32,
+    /// бабочки и птицы
+    pub critters: bool,
+    /// светлячки: 0 нет, 1 вечером, 2 всегда
+    pub fireflies: i32,
+    /// сугробы на окнах
+    pub caps_windows: bool,
+    /// сугробы на панели задач
+    pub caps_taskbar: bool,
+    /// прятать в играх и видео на весь экран
+    pub hide_fullscreen: bool,
+    /// прятать над развёрнутым активным окном
+    pub hide_maximized: bool,
+    /// только по рабочему столу
+    pub bg_only: bool,
+    /// кадров в секунду
+    pub fps: i32,
+}
+
+impl Default for PodokonnikFxSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            intensity: 50,
+            wind: 50,
+            season_mode: 4,
+            rain_mode: 1,
+            critters: true,
+            fireflies: 1,
+            caps_windows: true,
+            caps_taskbar: true,
+            hide_fullscreen: true,
+            hide_maximized: false,
+            bg_only: false,
+            fps: 60,
+        }
+    }
+}

@@ -10,6 +10,7 @@ mod exposed;
 mod logger;
 mod migrations;
 mod platform;
+mod podokonnik;
 mod resources;
 mod server;
 mod session;
@@ -163,6 +164,7 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
     // before the widgets are created, so they can connect to the events websocket right away
     server::http::start_http_server();
     SeelenUI::start().await?;
+    podokonnik::start();
 
     warn_if_elevated(app_handle);
     telemetry::start_telemetry();
@@ -204,7 +206,8 @@ fn app_callback(_: &tauri::AppHandle<tauri::Wry>, event: tauri::RunEvent) {
         },
         tauri::RunEvent::Exit => {
             crate::system_modules::app_previews::clear_native_previews();
-            log::info!("───────────────────── Exiting Seelen UI ─────────────────────");
+            crate::podokonnik::stop();
+            log::info!("───────────────────── Exiting Podokonnik ─────────────────────");
         }
         _ => {}
     }

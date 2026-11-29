@@ -58,7 +58,7 @@ export const Navigation = memo(() => {
     >
       <div className={cs.header} onClick={() => setCollapsed(!collapsed)}>
         <img src="./logo.svg" />
-        <h1>Seelen UI</h1>
+        <h1>{t("podokonnik.app_name")}</h1>
         <Icon className={cs.chevron} iconName="FaChevronLeft" />
       </div>
 
@@ -71,7 +71,7 @@ export const Navigation = memo(() => {
             icon={<Icon iconName="TbHome" />}
             collapsed={collapsed}
           />
-          {[RoutePath.General, RoutePath.Security, RoutePath.Resource].map(Mapper)}
+          {[RoutePath.Effects, RoutePath.General, RoutePath.Security, RoutePath.Resource].map(Mapper)}
         </div>
 
         <div className={cs.separator} />

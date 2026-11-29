@@ -4176,6 +4176,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "podokonnik-fx"
+version = "6.0.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "polyval"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5535,6 +5545,7 @@ dependencies = [
  "owo-colors",
  "parking_lot 0.12.5",
  "phf 0.13.1",
+ "podokonnik-fx",
  "positioning",
  "quick-xml 0.42.0",
  "rand 0.10.3",

@@ -1,0 +1,778 @@
+//! Windows: прозрачное окно поверх всего, сбор окон для сугробов, полноэкранные игры, отправка кадра на экран.
+//! Перенос setupScreen/virtualArea/present/presentFrame/eligible/gatherWindows/isFullscreenForeground из sugrob.cpp.
+
+use std::ffi::c_void;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+use windows_sys::Win32::Foundation::*;
+use windows_sys::Win32::Graphics::Dwm::*;
+use windows_sys::Win32::Graphics::Gdi::*;
+use windows_sys::Win32::Media::{timeBeginPeriod, timeEndPeriod};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetTickCount};
+use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+use windows_sys::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForSystem, SetThreadDpiAwarenessContext,
+};
+use windows_sys::Win32::UI::Shell::*;
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+use windows_sys::core::BOOL;
+
+use crate::caps::{Rect, Wi};
+use crate::draw::{Canvas, TILE_SHIFT};
+use crate::engine::{Engine, World, auto_season};
+use crate::{FxSettings, Shared};
+
+static WINS_DIRTY: AtomicBool = AtomicBool::new(true);
+static WINS_MOVING: AtomicBool = AtomicBool::new(false);
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn class_of(h: HWND) -> String {
+    let mut buf = [0u16; 96];
+    let n = unsafe { GetClassNameW(h, buf.as_mut_ptr(), 95) };
+    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+fn rect(r: RECT) -> Rect {
+    Rect {
+        l: r.left,
+        t: r.top,
+        r: r.right,
+        b: r.bottom,
+    }
+}
+
+const SHELL_CLASSES: [&str; 4] = [
+    "Progman",
+    "WorkerW",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+];
+
+struct Surface {
+    hwnd: HWND,
+    mem_dc: HDC,
+    dib: HBITMAP,
+    old: HGDIOBJ,
+    vx: i32,
+    vy: i32,
+    w: i32,
+    h: i32,
+}
+
+impl Surface {
+    fn free(&mut self) {
+        unsafe {
+            if !self.mem_dc.is_null() {
+                SelectObject(self.mem_dc, self.old);
+                DeleteDC(self.mem_dc);
+            }
+            if !self.dib.is_null() {
+                DeleteObject(self.dib);
+            }
+        }
+        self.mem_dc = std::ptr::null_mut();
+        self.dib = std::ptr::null_mut();
+    }
+}
+
+/// виртуальный экран; при автоскрытии панели задач окно не закрывает строку пикселей у её края —
+/// иначе Windows считает окно полноэкранным и спрятанная панель перестаёт выезжать
+fn virtual_area() -> (i32, i32, i32, i32) {
+    unsafe {
+        let mut vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let mut vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        let mut w = GetSystemMetrics(SM_CXVIRTUALSCREEN).max(1);
+        let mut h = GetSystemMetrics(SM_CYVIRTUALSCREEN).max(1);
+        let mut ab: APPBARDATA = std::mem::zeroed();
+        ab.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+        let (mut cl, mut ct, mut cr, mut cb) = (0, 0, 0, 0);
+        if SHAppBarMessage(ABM_GETSTATE, &mut ab) as u32 & ABS_AUTOHIDE != 0 {
+            cb = 1;
+            if SHAppBarMessage(ABM_GETTASKBARPOS, &mut ab) != 0 {
+                match ab.uEdge {
+                    ABE_LEFT => (cl, cb) = (1, 0),
+                    ABE_TOP => (ct, cb) = (1, 0),
+                    ABE_RIGHT => (cr, cb) = (1, 0),
+                    _ => {}
+                }
+            }
+        }
+        vx += cl;
+        vy += ct;
+        w = (w - cl - cr).max(1);
+        h = (h - ct - cb).max(1);
+        (vx, vy, w, h)
+    }
+}
+
+unsafe extern "system" fn mon_enum(_m: HMONITOR, _dc: HDC, r: *mut RECT, lp: LPARAM) -> BOOL {
+    let v = unsafe { &mut *(lp as *mut Vec<Rect>) };
+    v.push(rect(unsafe { *r }));
+    1
+}
+
+fn monitors() -> Vec<Rect> {
+    let mut v: Vec<Rect> = Vec::new();
+    unsafe {
+        EnumDisplayMonitors(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            Some(mon_enum),
+            &mut v as *mut _ as LPARAM,
+        )
+    };
+    v
+}
+
+fn setup_surface(sf: &mut Surface, cv: &mut Canvas) {
+    sf.free();
+    let (vx, vy, w, h) = virtual_area();
+    sf.vx = vx;
+    sf.vy = vy;
+    sf.w = w;
+    sf.h = h;
+    unsafe {
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        let screen = GetDC(std::ptr::null_mut());
+        sf.mem_dc = CreateCompatibleDC(screen);
+        let mut bits: *mut c_void = std::ptr::null_mut();
+        sf.dib = CreateDIBSection(
+            screen,
+            &bi,
+            DIB_RGB_COLORS,
+            &mut bits,
+            std::ptr::null_mut(),
+            0,
+        );
+        ReleaseDC(std::ptr::null_mut(), screen);
+        sf.old = SelectObject(sf.mem_dc, sf.dib);
+        cv.pix = bits as *mut u32;
+        cv.w = if bits.is_null() { 0 } else { w };
+        cv.h = if bits.is_null() { 0 } else { h };
+        cv.reset_tiles();
+        cv.clear_all();
+        SetWindowPos(sf.hwnd, HWND_TOPMOST, vx, vy, w, h, SWP_NOACTIVATE);
+    }
+    present(sf, None);
+}
+
+fn present(sf: &Surface, dirty: Option<RECT>) {
+    if sf.mem_dc.is_null() {
+        return;
+    }
+    unsafe {
+        let dst = POINT { x: sf.vx, y: sf.vy };
+        let src = POINT { x: 0, y: 0 };
+        let sz = SIZE { cx: sf.w, cy: sf.h };
+        let bf = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        let mut info: UPDATELAYEREDWINDOWINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<UPDATELAYEREDWINDOWINFO>() as u32;
+        info.pptDst = &dst;
+        info.psize = &sz;
+        info.hdcSrc = sf.mem_dc;
+        info.pptSrc = &src;
+        info.pblend = &bf;
+        info.dwFlags = ULW_ALPHA;
+        let d = dirty.unwrap_or(RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        });
+        info.prcDirty = if dirty.is_some() {
+            &d
+        } else {
+            std::ptr::null()
+        };
+        if UpdateLayeredWindowIndirect(sf.hwnd, &info) == 0 && dirty.is_some() {
+            info.prcDirty = std::ptr::null();
+            UpdateLayeredWindowIndirect(sf.hwnd, &info);
+        }
+    }
+}
+
+/// на экран — только прямоугольник вокруг плиток, где рисовали сейчас или в прошлом кадре
+fn present_frame(sf: &Surface, cv: &mut Canvas) -> bool {
+    let t = 1 << TILE_SHIFT;
+    let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, -1, -1);
+    for ty in 0..cv.th {
+        for tx in 0..cv.tw {
+            let k = (ty * cv.tw + tx) as usize;
+            if cv.tile_now[k] == 0 && cv.tile_prev[k] == 0 {
+                continue;
+            }
+            x0 = x0.min(tx);
+            y0 = y0.min(ty);
+            x1 = x1.max(tx);
+            y1 = y1.max(ty);
+        }
+    }
+    std::mem::swap(&mut cv.tile_prev, &mut cv.tile_now);
+    if x1 < 0 {
+        return false;
+    }
+    let d = RECT {
+        left: x0 * t,
+        top: y0 * t,
+        right: ((x1 + 1) * t).min(cv.w),
+        bottom: ((y1 + 1) * t).min(cv.h),
+    };
+    present(sf, Some(d));
+    true
+}
+
+struct WinCtx<'a> {
+    overlay: HWND,
+    s: f32,
+    set: &'a FxSettings,
+    out: Vec<Wi>,
+}
+
+fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
+    unsafe {
+        if h == cx.overlay || IsWindowVisible(h) == 0 || IsIconic(h) != 0 {
+            return None;
+        }
+        let cls = class_of(h);
+        let tb = cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd";
+        let no_snow = if tb {
+            !cx.set.caps_taskbar
+        } else {
+            !cx.set.caps_windows
+        };
+        if no_snow && !cx.set.bg_only {
+            return None;
+        }
+        if !tb {
+            if matches!(
+                cls.as_str(),
+                "Progman" | "WorkerW" | "Windows.UI.Core.CoreWindow" | "#32768"
+            ) {
+                return None;
+            }
+            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+            if ex & WS_EX_TOOLWINDOW != 0
+                || (ex & WS_EX_TRANSPARENT != 0 && ex & WS_EX_LAYERED != 0)
+            {
+                return None;
+            }
+            if GetWindowTextLengthW(h) == 0 {
+                return None;
+            }
+        }
+        let mut wr: RECT = std::mem::zeroed();
+        if GetWindowRect(h, &mut wr) == 0 {
+            return None;
+        }
+        let s = cx.s;
+        if !tb
+            && (((wr.right - wr.left) as f32) < 100.0 * s
+                || ((wr.bottom - wr.top) as f32) < 50.0 * s)
+        {
+            return None;
+        }
+        let mut cloaked: u32 = 0;
+        if DwmGetWindowAttribute(
+            h,
+            DWMWA_CLOAKED as u32,
+            &mut cloaked as *mut _ as *mut c_void,
+            4,
+        ) >= 0
+            && cloaked != 0
+        {
+            return None;
+        }
+        // рамка без невидимых краёв; если ответ странный — обычная
+        let mut r: RECT = std::mem::zeroed();
+        let ok = DwmGetWindowAttribute(
+            h,
+            DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+            &mut r as *mut _ as *mut c_void,
+            std::mem::size_of::<RECT>() as u32,
+        ) >= 0;
+        if !ok
+            || r.left < wr.left - 2
+            || r.top < wr.top - 2
+            || r.right > wr.right + 2
+            || r.bottom > wr.bottom + 2
+            || r.right - r.left < (wr.right - wr.left) / 2
+            || r.bottom - r.top < (wr.bottom - wr.top) / 2
+        {
+            r = wr;
+        }
+        let w = r.right - r.left;
+        let hh = r.bottom - r.top;
+        if w <= 0 || hh <= 0 || (!tb && ((w as f32) < 100.0 * s || (hh as f32) < 50.0 * s)) {
+            return None;
+        }
+        let mut out = Wi {
+            h: h as isize,
+            tb,
+            no_snow,
+            radius: -1.0,
+            ..Default::default()
+        };
+        if tb {
+            // автоскрываемая панель: снег копится у самого низа экрана
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi) == 0 {
+                return None;
+            }
+            let m = mi.rcMonitor;
+            let vis_w = r.right.min(m.right) - r.left.max(m.left);
+            let vis_h = r.bottom.min(m.bottom) - r.top.max(m.top);
+            let shown = vis_w > 0 && vis_h > 0 && (vis_w.min(vis_h) as f32) >= 12.0 * s;
+            let mut ab: APPBARDATA = std::mem::zeroed();
+            ab.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+            ab.hWnd = h;
+            let auto_hide = SHAppBarMessage(ABM_GETSTATE, &mut ab) as u32 & ABS_AUTOHIDE != 0;
+            let bottom = r.top > (m.top + m.bottom) / 2 && (r.right - r.left) > (r.bottom - r.top);
+            if auto_hide || !shown {
+                if !bottom {
+                    return None;
+                }
+                out.auto_hid = true;
+                out.tb_shown = shown;
+                r = RECT {
+                    left: m.left,
+                    top: m.bottom,
+                    right: m.right,
+                    bottom: m.bottom + 1,
+                };
+            }
+        }
+        out.r = rect(r);
+        out.topmost = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST != 0;
+        out.zoomed = IsZoomed(h) != 0;
+        if !tb && !out.zoomed {
+            // на Win10 атрибута нет — углы прямые; на Win11 круглые, если окно само не попросило иначе
+            let mut pref: u32 = 0;
+            out.round = DwmGetWindowAttribute(
+                h,
+                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+                &mut pref as *mut _ as *mut c_void,
+                4,
+            ) >= 0
+                && pref != DWMWCP_DONOTROUND as u32;
+        }
+        Some(out)
+    }
+}
+
+unsafe extern "system" fn win_enum(h: HWND, lp: LPARAM) -> BOOL {
+    let cx = unsafe { &mut *(lp as *mut WinCtx) };
+    if let Some(w) = eligible(h, cx) {
+        cx.out.push(w);
+    }
+    1
+}
+
+/// игра или видео на весь экран — возвращает монитор, где прятать эффекты
+fn fullscreen_monitor(overlay: HWND, maximized_too: bool) -> Option<Rect> {
+    unsafe {
+        let f = GetForegroundWindow();
+        let mut fs = false;
+        if !f.is_null() && f != overlay {
+            let cls = class_of(f);
+            if !SHELL_CLASSES.contains(&cls.as_str()) {
+                let mut mi: MONITORINFO = std::mem::zeroed();
+                mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                if GetMonitorInfoW(MonitorFromWindow(f, MONITOR_DEFAULTTONEAREST), &mut mi) != 0 {
+                    let m = mi.rcMonitor;
+                    let covers = |x: RECT| {
+                        x.left <= m.left
+                            && x.top <= m.top
+                            && x.right >= m.right
+                            && x.bottom >= m.bottom
+                    };
+                    let st = GetWindowLongW(f, GWL_STYLE) as u32;
+                    let caption = st & WS_CAPTION == WS_CAPTION;
+                    let zoomed = IsZoomed(f) != 0;
+                    if zoomed && maximized_too && IsWindowVisible(f) != 0 && IsIconic(f) == 0 {
+                        fs = true;
+                    } else if zoomed && caption {
+                        // развёрнутое окно с заголовком — смотрим на «рабочую» часть: видео на весь экран в браузере
+                        let mut c: RECT = std::mem::zeroed();
+                        if GetClientRect(f, &mut c) != 0 {
+                            let mut a = POINT {
+                                x: c.left,
+                                y: c.top,
+                            };
+                            let mut b = POINT {
+                                x: c.right,
+                                y: c.bottom,
+                            };
+                            ClientToScreen(f, &mut a);
+                            ClientToScreen(f, &mut b);
+                            fs = covers(RECT {
+                                left: a.x,
+                                top: a.y,
+                                right: b.x,
+                                bottom: b.y,
+                            });
+                        }
+                    } else {
+                        let mut r: RECT = std::mem::zeroed();
+                        if GetWindowRect(f, &mut r) != 0 {
+                            fs = covers(r);
+                        }
+                    }
+                }
+            }
+        }
+        // так же, как Windows решает, прятать ли уведомления
+        let mut q: QUERY_USER_NOTIFICATION_STATE = 0;
+        if SHQueryUserNotificationState(&mut q) >= 0
+            && (q == QUNS_RUNNING_D3D_FULL_SCREEN || q == QUNS_PRESENTATION_MODE)
+        {
+            fs = true;
+        }
+        if !fs {
+            return None;
+        }
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        let hw = if f.is_null() { GetDesktopWindow() } else { f };
+        if GetMonitorInfoW(MonitorFromWindow(hw, MONITOR_DEFAULTTOPRIMARY), &mut mi) != 0 {
+            return Some(rect(mi.rcMonitor));
+        }
+        None
+    }
+}
+
+unsafe extern "system" fn win_event(
+    _h: HWINEVENTHOOK,
+    ev: u32,
+    _hwnd: HWND,
+    id_obj: i32,
+    _child: i32,
+    _tid: u32,
+    _t: u32,
+) {
+    match ev {
+        EVENT_SYSTEM_MOVESIZESTART => WINS_MOVING.store(true, Ordering::Relaxed),
+        EVENT_SYSTEM_MOVESIZEEND => {
+            WINS_MOVING.store(false, Ordering::Relaxed);
+            WINS_DIRTY.store(true, Ordering::Relaxed);
+        }
+        _ => {
+            if id_obj == OBJID_WINDOW {
+                WINS_DIRTY.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+}
+
+fn local_time() -> (i32, i32) {
+    let mut t: windows_sys::Win32::Foundation::SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut t) };
+    (t.wMonth as i32, t.wHour as i32)
+}
+
+fn season_for(set: &FxSettings) -> i32 {
+    if (0..4).contains(&set.season_mode) {
+        set.season_mode
+    } else {
+        auto_season(local_time().0)
+    }
+}
+
+/// поток эффектов: окно, цикл кадров, до команды «стоп»
+pub fn run(shared: Arc<Shared>) {
+    unsafe {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let inst = GetModuleHandleW(std::ptr::null());
+        let cls = wide("PodokonnikFx");
+        let mut wc: WNDCLASSEXW = std::mem::zeroed();
+        wc.cbSize = std::mem::size_of::<WNDCLASSEXW>() as u32;
+        wc.lpfnWndProc = Some(DefWindowProcW);
+        wc.hInstance = inst;
+        wc.lpszClassName = cls.as_ptr();
+        RegisterClassExW(&wc);
+        let title = wide("Подоконник — эффекты");
+        let hwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            cls.as_ptr(),
+            title.as_ptr(),
+            WS_POPUP,
+            0,
+            0,
+            1,
+            1,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            inst,
+            std::ptr::null(),
+        );
+        if hwnd.is_null() {
+            log::error!("podokonnik-fx: не удалось создать окно эффектов");
+            return;
+        }
+        // окно эффектов не должно попадать в снимки экрана «для себя» и в Alt+Tab
+        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        shared.thread_id.store(
+            windows_sys::Win32::System::Threading::GetCurrentThreadId(),
+            Ordering::SeqCst,
+        );
+
+        let hooks = [
+            SetWinEventHook(
+                EVENT_SYSTEM_MOVESIZESTART,
+                EVENT_SYSTEM_MOVESIZEEND,
+                std::ptr::null_mut(),
+                Some(win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            ),
+            SetWinEventHook(
+                EVENT_OBJECT_CREATE,
+                EVENT_OBJECT_HIDE,
+                std::ptr::null_mut(),
+                Some(win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            ),
+            SetWinEventHook(
+                EVENT_OBJECT_LOCATIONCHANGE,
+                EVENT_OBJECT_LOCATIONCHANGE,
+                std::ptr::null_mut(),
+                Some(win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            ),
+            SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                std::ptr::null_mut(),
+                Some(win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            ),
+            SetWinEventHook(
+                EVENT_SYSTEM_MINIMIZESTART,
+                EVENT_SYSTEM_MINIMIZEEND,
+                std::ptr::null_mut(),
+                Some(win_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            ),
+        ];
+
+        let s = GetDpiForSystem() as f32 / 96.0;
+        let mut set = shared
+            .settings
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        let mut eng = Engine::new(s, 8.0 * s, set.clone(), 0x9E37_79B9 ^ GetTickCount());
+        eng.apply_season(season_for(&set));
+        let mut cv = Canvas::empty();
+        let mut sf = Surface {
+            hwnd,
+            mem_dc: std::ptr::null_mut(),
+            dib: std::ptr::null_mut(),
+            old: std::ptr::null_mut(),
+            vx: 0,
+            vy: 0,
+            w: 0,
+            h: 0,
+        };
+        setup_surface(&mut sf, &mut cv);
+        let mut mons = monitors();
+        let mut period = false;
+        let mut last = Instant::now();
+        let mut win_age = 1e9f32;
+        let mut fs_age = 1e9f32;
+        let mut top_age = 0f32;
+        let mut scr_age = 0f32;
+        let mut sea_age = 0f32;
+        let mut hole: Option<Rect> = None;
+        let (_, mut hour) = local_time();
+        let mut drew = true;
+
+        'main: loop {
+            let mut msg: MSG = std::mem::zeroed();
+            while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                if msg.message == WM_QUIT {
+                    break 'main;
+                }
+                if msg.message == WM_DISPLAYCHANGE || msg.message == WM_SETTINGCHANGE {
+                    scr_age = 1e9;
+                }
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            if shared.quit.load(Ordering::SeqCst) {
+                break;
+            }
+            let now = Instant::now();
+            let dt = now.duration_since(last).as_secs_f32().min(0.1);
+            last = now;
+
+            if shared.dirty.swap(false, Ordering::SeqCst) {
+                if let Ok(g) = shared.settings.lock() {
+                    set = g.clone();
+                }
+                eng.set = set.clone();
+                eng.apply_season(season_for(&set));
+                WINS_DIRTY.store(true, Ordering::Relaxed);
+            }
+
+            // экран поменялся (подключили монитор, сменили масштаб, панель стала прятаться)
+            scr_age += dt;
+            if scr_age > 1.0 {
+                scr_age = 0.0;
+                let va = virtual_area();
+                if va != (sf.vx, sf.vy, sf.w, sf.h) {
+                    setup_surface(&mut sf, &mut cv);
+                    eng.caps.clear();
+                    WINS_DIRTY.store(true, Ordering::Relaxed);
+                }
+                mons = monitors();
+            }
+            sea_age += dt;
+            if sea_age > 60.0 {
+                sea_age = 0.0;
+                eng.apply_season(season_for(&set));
+                hour = local_time().1;
+            }
+
+            // игра на весь экран — на её мониторе не рисуем; если монитор один — спим
+            fs_age += dt;
+            if fs_age > 0.25 {
+                fs_age = 0.0;
+                hole = if set.hide_fullscreen || set.hide_maximized {
+                    fullscreen_monitor(hwnd, set.hide_maximized)
+                } else {
+                    None
+                };
+            }
+            let w = World {
+                vx: sf.vx,
+                vy: sf.vy,
+                w: sf.w,
+                h: sf.h,
+                mons: mons.clone(),
+                cursor: {
+                    let mut p = POINT {
+                        x: -100000,
+                        y: -100000,
+                    };
+                    GetCursorPos(&mut p);
+                    (p.x, p.y)
+                },
+                hour,
+            };
+            let covered = hole.is_some_and(|h| {
+                h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
+            });
+
+            if !covered {
+                win_age += dt;
+                let want_wins = eng.any_caps() || set.bg_only;
+                if want_wins
+                    && (WINS_DIRTY.swap(false, Ordering::Relaxed)
+                        || WINS_MOVING.load(Ordering::Relaxed)
+                        || win_age > 0.1)
+                {
+                    win_age = 0.0;
+                    let mut cx = WinCtx {
+                        overlay: hwnd,
+                        s,
+                        set: &set,
+                        out: Vec::new(),
+                    };
+                    EnumWindows(Some(win_enum), &mut cx as *mut _ as LPARAM);
+                    let list = std::mem::take(&mut cx.out);
+                    eng.set_windows(list, &w);
+                } else if !want_wins && !eng.wins.is_empty() {
+                    eng.set_windows(Vec::new(), &w);
+                }
+                eng.update(dt, &w);
+            }
+
+            top_age += dt;
+            if top_age > 2.0 {
+                top_age = 0.0;
+                SetWindowPos(
+                    hwnd,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+            }
+
+            // кадр
+            let active = !covered && (set.enabled || eng.any_snow());
+            if active || drew {
+                cv.clear_dirty();
+                cv.hole = match hole {
+                    Some(h) => (h.l - sf.vx, h.t - sf.vy, h.r - sf.vx, h.b - sf.vy),
+                    None => (0, 0, 0, 0),
+                };
+                if active {
+                    eng.draw(&mut cv, &w);
+                }
+                drew = present_frame(&sf, &mut cv) && active;
+            }
+
+            // темп: пока что-то движется — fps из настроек, иначе редко
+            let fps = set.fps.clamp(15, 144) as u32;
+            let ms = if active { 1000 / fps } else { 250 };
+            if ms < 30 && !period {
+                timeBeginPeriod(1);
+                period = true;
+            } else if ms >= 30 && period {
+                timeEndPeriod(1);
+                period = false;
+            }
+            let spent = now.elapsed().as_millis() as u32;
+            let wait = ms.saturating_sub(spent).max(1);
+            MsgWaitForMultipleObjects(0, std::ptr::null(), 0, wait, QS_ALLINPUT);
+        }
+
+        for h in hooks {
+            if !h.is_null() {
+                UnhookWinEvent(h);
+            }
+        }
+        if period {
+            timeEndPeriod(1);
+        }
+        sf.free();
+        DestroyWindow(hwnd);
+        UnregisterClassW(cls.as_ptr(), inst);
+    }
+}
+
+pub fn post_quit(thread_id: u32) {
+    if thread_id != 0 {
+        unsafe { PostThreadMessageW(thread_id, WM_QUIT, 0, 0) };
+    }
+}

@@ -1,6 +1,7 @@
 mod icon_pack;
 mod placeholder;
 mod plugin;
+mod podokonnik;
 pub mod settings;
 mod theme;
 mod wallpaper;
@@ -12,6 +13,7 @@ mod workspaces;
 pub use icon_pack::*;
 pub use placeholder::*;
 pub use plugin::*;
+pub use podokonnik::*;
 pub use settings::*;
 pub use theme::*;
 pub use wallpaper::*;

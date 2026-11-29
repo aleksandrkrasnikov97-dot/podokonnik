@@ -7,6 +7,7 @@
 mod legacy_windows;
 mod tray;
 pub mod update;
+pub mod wallpapers;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -33,6 +34,7 @@ pub fn start() {
     log::info!("Подоконник: эффекты запущены");
     tray::create(settings.enabled).log_error();
     update::start();
+    tokio::spawn(wallpapers::import_from_5x());
     // как в 5.x: при первом запуске Подоконник включается вместе с Windows (выключить — в «Общих»)
     if FIRST_RUN.swap(false, Ordering::SeqCst) {
         crate::app::SeelenUI::set_auto_start(true).log_error();
@@ -62,6 +64,18 @@ pub fn calendar_season() -> i32 {
 }
 
 impl crate::tauri_handlers::Handlers {
+    pub async fn podokonnik_install_wallpaper(item: seelen_core::state::PodokonnikWallpaperSource) -> Result<String> {
+        wallpapers::install(item).await
+    }
+
+    pub fn podokonnik_apply_wallpaper(id: String) -> Result<()> {
+        wallpapers::apply(&id)
+    }
+
+    pub fn podokonnik_wallpapers_folder() -> Result<()> {
+        crate::platform::shell::open(&wallpapers::folder().to_string_lossy())
+    }
+
     pub fn podokonnik_get_fx() -> PodokonnikFxSettings {
         FX_SETTINGS.lock().clone()
     }

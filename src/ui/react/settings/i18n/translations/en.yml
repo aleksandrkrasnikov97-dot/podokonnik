@@ -26,20 +26,14 @@ apps_configurations:
     wm_options_label: Window Manager Options
     workspace: Workspace
     workspace_placeholder: None
-  bundled_msg: >-
-    These bundled configurations are not editable and are designed to provide
-    you with the best experience without customization. They automatically
-    configure the most common applications for you.
+  bundled_msg: These bundled configurations are not editable and are designed to provide you with the best experience without customization. They automatically configure the most common applications for you.
   bundled_title: App Config Bundled with Podokonnik
   confirm_delete: Are you sure you want to delete this configuration/s?
   confirm_delete_title: Confirm Delete
   delete: Delete
   export: Export
   export_full: Export settings by application
-  extra_info: >-
-    Podokonnik use only one identifier per app (first match found) so the order
-    in how are specificated is important, the latest added will be prioritized,
-    as note the table is sorted by default from latest to old.
+  extra_info: Podokonnik use only one identifier per app (first match found) so the order in how are specificated is important, the latest added will be prioritized, as note the table is sorted by default from latest to old.
   identifier:
     add_block: Add Block
     and: AND
@@ -71,16 +65,11 @@ delete: Delete
 devtools:
   app_folders: App Folders
   color_palette: Color Palette
-  color_palette_note: >-
-    These colors automatically adapt to light/dark mode — each shade is
-    contrast-relative to the current background, not a fixed value. Use them
-    instead of hardcoded colors to get automatic theme support.
+  color_palette_note: These colors automatically adapt to light/dark mode — each shade is contrast-relative to the current background, not a fixed value. Use them instead of hardcoded colors to get automatic theme support.
   custom_config_file: Load Custom Config File
   data_folder: Data Folder
   enable: Enable Developer Tools
-  enable_description: >-
-    Unlocks advanced tools for inspecting and debugging Podokonnik internals. Not
-    intended for regular use.
+  enable_description: Unlocks advanced tools for inspecting and debugging Podokonnik internals. Not intended for regular use.
   icons: Cached Icons
   install_folder: Installation Folder
   load: Load
@@ -99,11 +88,9 @@ devtools:
   unlock_shortcuts: Unlock Read-Only Shortcuts
   unlock_shortcuts_description: Allow editing shortcuts that are normally read-only (e.g. system overrides).
   unstable_optimizations: Unstable Optimizations
-  unstable_optimizations_description: >-
-    Enable experimental Chromium flags that reduce RAM usage.
+  unstable_optimizations_description: 'Enable experimental Chromium flags that reduce RAM usage.
 
-    Warning: if a widget crashes, all widgets sharing the same loader will crash
-    together.
+    Warning: if a widget crashes, all widgets sharing the same loader will crash together.'
   widgets_debug:
     actions: Actions
     empty: No widgets loaded. Click Refresh.
@@ -115,8 +102,7 @@ devtools:
     tab: Widgets
     widget_id: Widget ID
 discord_banner:
-  message: >-
-    Podokonnik news, help and new wallpapers in our Telegram channel.
+  message: Podokonnik news, help and new wallpapers in our Telegram channel.
   title: Podokonnik on Telegram
 extras:
   backup_group: Cloud Backup
@@ -131,23 +117,15 @@ extras:
   exit: Quit/Exit
   relaunch: Relaunch
   streaming_mode: Streaming Mode
-  streaming_mode_description: >-
-    Replaces sensitive information (e.g. emails) with placeholders to protect
-    privacy during recordings or screenshots.
+  streaming_mode_description: Replaces sensitive information (e.g. emails) with placeholders to protect privacy during recordings or screenshots.
   version: Version
-  version_fixed: >-
-    The application and WebView2 Runtime versions are fixed. This means that the
-    application will not receive updates and the WebView2 Runtime will not be
-    automatically updated with Windows updates.
+  version_fixed: The application and WebView2 Runtime versions are fixed. This means that the application will not receive updates and the WebView2 Runtime will not be automatically updated with Windows updates.
 general:
   accent_color: Accent color
   date_format: Date format
   date_format_how_to: How to write a date format?
   hardware_acceleration: Hardware acceleration
-  hardware_acceleration_description: >-
-    Disabling hardware acceleration will reduce memory usage. It is safe to
-    disable if you are not using heavy animations, though individual widgets may
-    still force GPU usage regardless of this setting.
+  hardware_acceleration_description: Disabling hardware acceleration will reduce memory usage. It is safe to disable if you are not using heavy animations, though individual widgets may still force GPU usage regardless of this setting.
   icon_pack:
     available: Available Icon Packs
     selected: Active Icon Packs
@@ -167,19 +145,13 @@ general:
       minimal: Minimal
     plugged: Plugged or charging
   polling_interval: System polling interval
-  polling_interval_description: >-
-    How often (in seconds) Podokonnik checks system resources like CPU, RAM,
-    network, and disk activity. A smaller number means more frequent updates,
-    but slightly higher resource usage.
+  polling_interval_description: How often (in seconds) Podokonnik checks system resources like CPU, RAM, network, and disk activity. A smaller number means more frequent updates, but slightly higher resource usage.
   saturday: Saturday
   start_of_week: Start of week
   startup: Run on startup?
   sunday: Sunday
   suspend_on_game_mode: Suspend widgets on Game Mode
-  suspend_on_game_mode_description: >-
-    When Windows Game Mode is active, all widget webviews are destroyed to free
-    CPU and memory for the game. Widgets are automatically restored when Game
-    Mode ends.
+  suspend_on_game_mode_description: When Windows Game Mode is active, all widget webviews are destroyed to free CPU and memory for the game. Widgets are automatically restored when Game Mode ends.
   theme:
     available: Available Themes
     selected: Active Themes
@@ -236,9 +208,7 @@ resources:
   included_plugins: Included Plugins
   modified: Modified
   open_folder: Open resource folder
-  outdated: >-
-    This resource was designed for an older version of Podokonnik and might not
-    work properly.
+  outdated: This resource was designed for an older version of Podokonnik and might not work properly.
   see_on_website: See on website
   update_now: Update
   updates_available: Updates Available
@@ -268,13 +238,9 @@ session:
 shortcuts:
   disabled_tooltip: The widget and its shortcuts are disabled
   duplicate_error: Conflicting shortcuts detected
-  duplicate_error_hint: >-
-    Some shortcuts are assigned to multiple actions. Disable one of the
-    conflicting widgets or reassign the duplicate key binding to resolve.
+  duplicate_error_hint: Some shortcuts are assigned to multiple actions. Disable one of the conflicting widgets or reassign the duplicate key binding to resolve.
   enable: Enable built-in shortcuts system
-  enable_tooltip: >-
-    Disable if you will implement your own shortcuts system using the Podokonnik
-    Client
+  enable_tooltip: Disable if you will implement your own shortcuts system using the Podokonnik Client
   labels:
     create_new_workspace: Create new Workspace
     create_new_workspace_row: Create New Workspace Row
@@ -332,9 +298,7 @@ wall:
   create: Create
   create_collection: Create Collection
   default_collection: Default wallpaper or collection
-  default_collection_description: >-
-    Applied to all monitors and workspaces that do not have a specific override
-    set.
+  default_collection_description: Applied to all monitors and workspaces that do not have a specific override set.
   delete_collection: Delete Collection
   edit_collection: Edit Collection
   extend: Extend primary
@@ -433,14 +397,9 @@ weg:
   width: Width
 welcome:
   give_a_review: Give a Review
-  message: >-
-    Podokonnik is a free and open source desktop environment for Windows. Here
-    you have full control over how your desktop looks and behaves, allowing you
-    to customize every detail to match your workflow and style.
+  message: Podokonnik is a free and open source desktop environment for Windows. Here you have full control over how your desktop looks and behaves, allowing you to customize every detail to match your workflow and style.
   ok: Let's start!
-  review: >-
-    If you enjoy using Podokonnik, consider leaving a review on the store — your
-    feedback helps the project grow and improve.
+  review: If you enjoy using Podokonnik, consider leaving a review on the store — your feedback helps the project grow and improve.
   title: Welcome to Podokonnik!
 widget:
   add_workspace_override: Override on a workspace
@@ -573,6 +532,7 @@ podokonnik:
     widget_wallpaper_manager: Videos and pictures instead of a plain desktop wallpaper.
     widget_weg: 'App dock at the bottom of the screen: pinned and open windows.'
     widget_window_manager: Windows arrange themselves in tiles.
+    wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
@@ -643,3 +603,75 @@ podokonnik:
   source_code: Source code
   weather: Weather
   wind: Wind
+  wp:
+    add_file: Add file
+    folder: Wallpaper folder
+    advanced: Collections and fine-tuning
+    off_title: Live wallpapers are off
+    off_d: Pick a wallpaper below and it goes on your desktop
+    on_d: On your desktop now
+    turn_off: Turn off
+    turn_on: Turn on
+    f_season: This season
+    f_all: All
+    f_fav: ★ Favorites
+    f_catalog: Catalog
+    f_community: Community
+    f_mine: Mine
+    s0: Winter
+    s1: Spring
+    s2: Summer
+    s3: Autumn
+    downloaded: Downloaded
+    downloading: Downloading…
+    error: Download failed
+    current: On desktop
+    web: Live scene
+    scene: Needs Wallpaper Engine
+    fav: Favorite
+    report: Report
+    report_title: What is wrong with this wallpaper?
+    report_ok: Thanks, report sent
+    report_fail: Server did not respond, try later
+    why_nsfw: Indecent
+    why_violence: Violence
+    why_copyright: Stolen / not theirs
+    why_broken: Does not work
+    why_other: Other
+    search: Find wallpapers
+    new: New
+    top: Popular
+    more: Show more
+    loading: Loading…
+    spare: Community server is not responding — showing the backup list. Search and reports are unavailable.
+    net_error: Could not load the list. Check your internet.
+    retry: Retry
+    empty: Nothing here yet
+    empty_fav: Press ☆ on a card to add it to favorites
+    empty_mine: Add your own video or picture with “Add file”
+    settings: Wallpaper settings
+    enabled: Live wallpapers
+    enabled_d: A video, picture or scene instead of the usual desktop background
+    rotate: Change wallpapers automatically
+    rotate_d: Favorites (★) are used, or all downloaded if there are none
+    r0: 'No'
+    r5: 5 min
+    r15: 15 min
+    r30: 30 min
+    r60: 1 hour
+    r180: 3 hours
+    random: Random order
+    random_d: Otherwise in a loop
+    next: Next wallpaper
+    next_d: Change right now
+    next_btn: Change
+    sound: Wallpaper sound
+    sound_d: For videos with sound
+    accent: Accent color from wallpaper
+    accent_d: Windows and panels follow the wallpaper colors
+    pause: Pause behind windows
+    pause_d: Save GPU when the wallpaper is barely visible
+    p50: Half the screen
+    p75: Three quarters
+    p95: Whole screen
+    lead: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.

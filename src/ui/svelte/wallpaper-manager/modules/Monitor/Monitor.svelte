@@ -95,7 +95,7 @@
       return player?.thumbnail;
     }
 
-    if (wallpaper.type === WallpaperKind.Video && wallpaper.thumbnailFilename) {
+    if ((wallpaper.type === WallpaperKind.Video || wallpaper.type === WallpaperKind.Web) && wallpaper.thumbnailFilename) {
       return wallpaper.metadata.path + "\\" + wallpaper.thumbnailFilename;
     }
 

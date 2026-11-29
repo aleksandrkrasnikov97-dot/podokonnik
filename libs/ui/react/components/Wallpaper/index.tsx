@@ -50,6 +50,19 @@ export function Wallpaper(props: BaseProps) {
 
       element = <VideoWallpaper {...props} onLoad={onLoad} definition={definition} config={config} />;
       break;
+    case WallpaperKind.Web:
+      // Подоконник: в настройках веб-обои показываем превью-картинкой
+      if (definition.thumbnailFilename) {
+        element = (
+          <ImageWallpaper
+            {...props}
+            onLoad={onLoad}
+            definition={{ ...definition, filename: definition.thumbnailFilename }}
+            config={config}
+          />
+        );
+      }
+      break;
     case WallpaperKind.Layered:
       element = <ThemedWallpaper {...props} onLoad={onLoad} definition={definition} config={config} />;
       break;

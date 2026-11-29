@@ -744,4 +744,14 @@ slu_commands_declaration! {
     PodokonnikSetFx =
         @fallible()
         podokonnik_set_fx(settings: PodokonnikFxSettings),
+    PodokonnikInstallWallpaper =
+        @async()
+        @fallible()
+        podokonnik_install_wallpaper(item: PodokonnikWallpaperSource) -> String,
+    PodokonnikApplyWallpaper =
+        @fallible()
+        podokonnik_apply_wallpaper(id: String),
+    PodokonnikWallpapersFolder =
+        @fallible()
+        podokonnik_wallpapers_folder(),
 }

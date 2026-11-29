@@ -55,3 +55,20 @@ impl Default for PodokonnikFxSettings {
         }
     }
 }
+
+/// Обои из каталога сайта или от сообщества — что скачать и как назвать.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PodokonnikWallpaperSource {
+    /// короткий id в каталоге/сообществе (буквы и цифры)
+    pub id: String,
+    /// откуда «catalog» или «community»
+    pub source: String,
+    /// ссылка на zip или файл
+    pub url: String,
+    pub title: String,
+    pub author: String,
+    /// картинка-превью
+    pub thumb: Option<String>,
+}

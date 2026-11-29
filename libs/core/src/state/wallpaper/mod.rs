@@ -47,6 +47,10 @@ pub enum WallpaperKind {
     /// Similar to `Layered` but will use the default wallpaper if not media player thumbnail is available.
     #[serde(alias = "media-player")]
     MediaPlayer,
+    /// Podokonnik: a web page (`filename` = relative path to its index.html) shown in a frame,
+    /// like Wallpaper Engine "web" wallpapers and the Podokonnik catalog.
+    #[serde(alias = "web")]
+    Web,
     /// used for wallpapers created before v2.4.9, will be changed on sanitization
     #[default]
     Unsupported,

@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { RoutePath } from "./routes.tsx";
 import { widgets } from "../../state/resources.ts";
 
-export const WALLPAPER_ROUTE = `/widget?${new URLSearchParams({ id: "@seelen/wallpaper-manager" })}`;
+export const WALLPAPER_ROUTE = "/wallpapers";
 export const LookRoute = "/look";
 
 export interface NavEntry {

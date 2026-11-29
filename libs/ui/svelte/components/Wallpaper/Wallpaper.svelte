@@ -4,6 +4,7 @@
   import ThemedWallpaper from "./components/ThemedWallpaper.svelte";
   import ImageWallpaper from "./components/ImageWallpaper.svelte";
   import VideoWallpaper from "./components/VideoWallpaper.svelte";
+  import WebWallpaper from "./components/WebWallpaper.svelte";
   import type { BaseProps } from "./types";
   import { defaultWallpaperConfig } from "./utils";
 
@@ -49,6 +50,16 @@
         />
       {:else}
         <VideoWallpaper {definition} {config} {muted} {paused} onLoad={handleLoad} />
+      {/if}
+    {:else if definition.type === WallpaperKind.Web}
+      {#if staticProp && definition.thumbnailFilename}
+        <ImageWallpaper
+          definition={{ ...definition, filename: definition.thumbnailFilename }}
+          {config}
+          onLoad={handleLoad}
+        />
+      {:else}
+        <WebWallpaper {definition} {config} onLoad={handleLoad} />
       {/if}
     {:else if definition.type === WallpaperKind.Layered || definition.type === WallpaperKind.MediaPlayer}
       <ThemedWallpaper {definition} {config} onLoad={handleLoad} />

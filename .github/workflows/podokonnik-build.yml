@@ -6,6 +6,11 @@ on:
   push:
     branches: [app]
   workflow_dispatch:
+    inputs:
+      full_optimize:
+        description: "Полная оптимизация (для выпуска; сборка дольше)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +40,14 @@ jobs:
           Remove-Item -Recurse -Force target/x86_64-pc-windows-msvc/release/bundle -ErrorAction SilentlyContinue
           Copy-Item src/templates/podokonnik-restore.exe target/x86_64-pc-windows-msvc/release/podokonnik-restore.exe
 
+      # тестовые сборки — без тяжёлой оптимизации всей программы (LTO): собираются в 2–3 раза быстрее;
+      # для выпуска запускать вручную с full_optimize = true
       - name: Build and bundle (NSIS, unsigned)
+        env:
+          CARGO_PROFILE_RELEASE_LTO: ${{ inputs.full_optimize == true && 'true' || 'off' }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ inputs.full_optimize == true && '1' || '16' }}
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: ${{ inputs.full_optimize == true && 'z' || '1' }}
+          CARGO_PROFILE_RELEASE_DEBUG: ${{ inputs.full_optimize == true && 'limited' || 'false' }}
         run: npx tauri build --ci --verbose --target x86_64-pc-windows-msvc --bundles nsis
 
       - name: Upload installer

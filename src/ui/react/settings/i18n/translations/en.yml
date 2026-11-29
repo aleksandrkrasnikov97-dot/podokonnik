@@ -784,3 +784,78 @@ podokonnik:
     st_radio_error: Station is not responding — retrying
     st_error: Couldn't play
     st_empty: The playlist is empty
+  hol:
+    title: Holidays
+    holiday: Holiday
+    holiday_d: Turns on by itself on its days — or pick any right now
+    m0: 'Off'
+    m1: By dates
+    m2: New Year
+    m6: Christmas
+    m3: Tết
+    m5: Valentine's Day
+    m7: Women's Day
+    m8: Maslenitsa
+    m9: Easter
+    m4: Halloween
+    m10: My holiday
+    custom: My holiday
+    custom_d: 'A birthday or any date: it turns on by itself that day'
+    day: day
+    month: month
+    mon1: January
+    mon2: February
+    mon3: March
+    mon4: April
+    mon5: May
+    mon6: June
+    mon7: July
+    mon8: August
+    mon9: September
+    mon10: October
+    mon11: November
+    mon12: December
+    cfx0: Balloons
+    cfx1: Confetti
+    cfx2: Flowers
+    cfx3: Fireworks
+    text_ph: 'Text: “Happy birthday!”'
+    countdown: Countdown and greetings
+    countdown_d: 'Above the clock: “New Year in …”, “Merry Christmas!” and your text'
+    fireworks: Fireworks
+    fireworks_d: Start by themselves at New Year midnight, or whenever you press the button
+    fireworks_btn: Launch
+    ny: New Year
+    garland: Garland
+    garland_d: Lights along the top of windows and the taskbar
+    g0: 'No'
+    g1: New Year days
+    g2: Always
+    where: Where it hangs
+    w0: Windows and taskbar
+    w1: Taskbar only
+    bulb: Lights
+    b0: Bulbs
+    b1: Balls
+    b2: Stars
+    b3: Fringe
+    mode: How it glows
+    gm0: Waves
+    gm1: Chasing
+    gm2: Twinkle
+    gm4: Flashes
+    gm5: Color change
+    gm3: Steady
+    color: Color
+    gc0: Multicolor
+    gc1: Warm
+    gc2: Cold
+    gc3: Blue
+    gc4: Red-green
+    gc5: Gold
+    gc6: Pink
+    big: Fullscreen midnight
+    big_d: The last 10 seconds of the year — big digits, then “Happy New Year!” and fireworks
+    big_btn: Preview
+    dress: New Year outfit
+    dress_d: Gifts in the taskbar snowdrifts and a hat for the pet

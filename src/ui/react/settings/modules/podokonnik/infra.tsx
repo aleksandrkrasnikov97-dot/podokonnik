@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import { Button } from "antd";
+import { Button, Input, Select } from "antd";
+import cs from "./infra.module.css";
 import { useTranslation } from "react-i18next";
 
 import { fxSettings, loadFxSettings, patchFxSettings } from "./application.ts";
@@ -88,6 +89,107 @@ export function PodokonnikEffects() {
             options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.fireflies.${v}`) }))}
             onChange={(fireflies) => patchFxSettings({ fireflies })}
           />
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.hol.title")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.hol.holiday")} desc={t("podokonnik.hol.holiday_d")}>
+          <Select
+            style={{ width: 210 }}
+            value={s.holidayMode}
+            options={[0, 1, 2, 6, 3, 5, 7, 8, 9, 4, 10].map((v) => ({ value: v, label: t(`podokonnik.hol.m${v}`) }))}
+            onChange={(holidayMode: number) => patchFxSettings({ holidayMode })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.custom")} desc={t("podokonnik.hol.custom_d")}>
+          <div className={cs.cust}>
+            <Select
+              style={{ width: 70 }}
+              value={s.custDay || undefined}
+              placeholder={t("podokonnik.hol.day")}
+              options={Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `${i + 1}` }))}
+              onChange={(custDay: number) => patchFxSettings({ custDay })}
+            />
+            <Select
+              style={{ width: 120 }}
+              value={s.custMon || undefined}
+              placeholder={t("podokonnik.hol.month")}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: t(`podokonnik.hol.mon${i + 1}`) }))}
+              onChange={(custMon: number) => patchFxSettings({ custMon })}
+            />
+            <Select
+              style={{ width: 120 }}
+              value={s.custFx}
+              options={[0, 1, 2, 3].map((v) => ({ value: v, label: t(`podokonnik.hol.cfx${v}`) }))}
+              onChange={(custFx: number) => patchFxSettings({ custFx })}
+            />
+            <Input
+              style={{ width: 200 }}
+              defaultValue={s.custText}
+              placeholder={t("podokonnik.hol.text_ph")}
+              maxLength={60}
+              onBlur={(e) => patchFxSettings({ custText: (e.target as HTMLInputElement).value })}
+            />
+          </div>
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.countdown")} desc={t("podokonnik.hol.countdown_d")}>
+          <PkSwitch value={s.countdown} onChange={(countdown) => patchFxSettings({ countdown })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.fireworks")} desc={t("podokonnik.hol.fireworks_d")}>
+          <Button onClick={() => invoke(SeelenCommand.PodokonnikFxAction, { action: "fireworks" })}>
+            {t("podokonnik.hol.fireworks_btn")}
+          </Button>
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.hol.ny")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.hol.garland")} desc={t("podokonnik.hol.garland_d")}>
+          <PkSeg
+            value={s.garland}
+            options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.hol.g${v}`) }))}
+            onChange={(garland) => patchFxSettings({ garland })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.where")} off={s.garland === 0}>
+          <PkSeg
+            value={s.garlandWhere}
+            options={[0, 1].map((v) => ({ value: v, label: t(`podokonnik.hol.w${v}`) }))}
+            onChange={(garlandWhere) => patchFxSettings({ garlandWhere })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.bulb")} off={s.garland === 0}>
+          <PkSeg
+            value={s.garlandBulb}
+            options={[0, 1, 2, 3].map((v) => ({ value: v, label: t(`podokonnik.hol.b${v}`) }))}
+            onChange={(garlandBulb) => patchFxSettings({ garlandBulb })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.mode")} off={s.garland === 0}>
+          <Select
+            style={{ width: 190 }}
+            value={s.garlandMode}
+            options={[0, 1, 2, 4, 5, 3].map((v) => ({ value: v, label: t(`podokonnik.hol.gm${v}`) }))}
+            onChange={(garlandMode: number) => patchFxSettings({ garlandMode })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.color")} off={s.garland === 0}>
+          <Select
+            style={{ width: 190 }}
+            value={s.garlandColor}
+            options={[0, 1, 2, 3, 4, 5, 6].map((v) => ({ value: v, label: t(`podokonnik.hol.gc${v}`) }))}
+            onChange={(garlandColor: number) => patchFxSettings({ garlandColor })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.big")} desc={t("podokonnik.hol.big_d")}>
+          <Button onClick={() => invoke(SeelenCommand.PodokonnikFxAction, { action: "ny_demo" })}>
+            {t("podokonnik.hol.big_btn")}
+          </Button>
+          <PkSwitch value={s.nyBig} onChange={(nyBig) => patchFxSettings({ nyBig })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.hol.dress")} desc={t("podokonnik.hol.dress_d")}>
+          <PkSwitch value={s.nyDress} onChange={(nyDress) => patchFxSettings({ nyDress })} />
         </PkRow>
       </PkGroup>
 

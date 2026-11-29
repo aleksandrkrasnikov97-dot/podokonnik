@@ -65,7 +65,7 @@ impl Engine {
     /// панель задач для поездки: сначала главного монитора (если её знаем), горизонтальная и видная
     fn dozer_cap(&self, w: &World) -> Option<isize> {
         let s = self.s;
-        let primary = w.mons.first().copied();
+        let primary = w.mons.iter().copied().find(|m| m.l <= w.work.l && m.r >= w.work.r && m.t <= w.work.t && m.b >= w.work.b);
         for pass in 0..2 {
             for wi in &self.wins {
                 let Some(c) = self.caps.get(&wi.h) else { continue };

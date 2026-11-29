@@ -120,6 +120,10 @@ pub struct World {
     pub cursor: (i32, i32),
     /// время суток (час) — светлячки вечером
     pub hour: i32,
+    /// местные дата и время — праздники
+    pub now: crate::holidays::LocalTime,
+    /// рабочая область главного монитора (без панели задач) — надпись над часами
+    pub work: crate::caps::Rect,
 }
 
 pub struct Engine {
@@ -143,6 +147,7 @@ pub struct Engine {
     pub trail: crate::trail::Trail,
     pub play: crate::play::Play,
     pub dozer: crate::dozer::Dozer,
+    pub hol: crate::holidays::Holidays,
 }
 
 impl Engine {
@@ -168,6 +173,7 @@ impl Engine {
             trail: crate::trail::Trail::default(),
             play: crate::play::Play::default(),
             dozer: crate::dozer::Dozer::default(),
+            hol: crate::holidays::Holidays::new(),
         }
     }
 
@@ -526,6 +532,7 @@ impl Engine {
         self.update_critters(dt, w);
         self.update_play(dt, w);
         self.update_dozer(dt, w);
+        self.update_holidays(dt, w);
         let wind = self.base_wind();
         let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
         self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
@@ -533,7 +540,7 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.play.busy() || self.dozer.active || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.play.busy() || self.dozer.active || self.holiday_busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -1197,12 +1204,15 @@ impl Engine {
 
     // ------------------------------------------------------------ рисование
     pub fn draw(&self, cv: &mut Canvas, w: &World) {
+        self.draw_holiday_under(cv, w);
         self.draw_caps(cv, w);
+        self.draw_holiday_windows(cv, w);
         self.draw_dozer(cv, w);
         self.draw_particles(cv, w);
         self.draw_critters(cv, w);
         self.draw_play(cv, w);
         self.trail.draw(cv, w.vx, w.vy, self.s);
+        self.draw_holiday_over(cv, w);
     }
 
     fn draw_caps(&self, cv: &mut Canvas, w: &World) {

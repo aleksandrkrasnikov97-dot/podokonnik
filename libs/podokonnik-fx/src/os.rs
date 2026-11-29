@@ -519,6 +519,96 @@ fn local_time() -> (i32, i32) {
     (t.wMonth as i32, t.wHour as i32)
 }
 
+/// местные дата и время (для праздников)
+fn now_local() -> crate::holidays::LocalTime {
+    let mut t: windows_sys::Win32::Foundation::SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut t) };
+    crate::holidays::LocalTime {
+        year: t.wYear as i32,
+        month: t.wMonth as i32,
+        day: t.wDay as i32,
+        hour: t.wHour as i32,
+        minute: t.wMinute as i32,
+        sec: t.wSecond as f64 + t.wMilliseconds as f64 / 1000.0,
+    }
+}
+
+/// рабочая область главного монитора
+fn work_area() -> Rect {
+    let mut r: RECT = unsafe { std::mem::zeroed() };
+    unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut r as *mut RECT as *mut c_void, 0) };
+    Rect { l: r.left, t: r.top, r: r.right, b: r.bottom }
+}
+
+/// надпись шрифтом Segoe UI: белая маска на прозрачном
+fn gdi_text(txt: &str, px: i32, bold: bool) -> Option<crate::holidays::TextMask> {
+    if txt.is_empty() || px <= 0 {
+        return None;
+    }
+    let w16: Vec<u16> = txt.encode_utf16().collect();
+    let w = (px as f32 * 0.75 * (w16.len() + 2) as f32) as i32 + 16;
+    let h = (px as f32 * 1.6) as i32 + 4;
+    unsafe {
+        let dc = CreateCompatibleDC(std::ptr::null_mut());
+        if dc.is_null() {
+            return None;
+        }
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        let mut bits: *mut c_void = std::ptr::null_mut();
+        let bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+        if bmp.is_null() || bits.is_null() {
+            DeleteDC(dc);
+            return None;
+        }
+        let old_bmp = SelectObject(dc, bmp as HGDIOBJ);
+        let face = wide("Segoe UI");
+        let font = CreateFontW(
+            -px,
+            0,
+            0,
+            0,
+            if bold { FW_BOLD as i32 } else { FW_SEMIBOLD as i32 },
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET as u32,
+            0,
+            0,
+            ANTIALIASED_QUALITY as u32,
+            0,
+            face.as_ptr(),
+        );
+        let old_font = SelectObject(dc, font as HGDIOBJ);
+        SetBkMode(dc, TRANSPARENT as i32);
+        SetTextColor(dc, 0x00FF_FFFF);
+        let mut sz: SIZE = std::mem::zeroed();
+        GetTextExtentPoint32W(dc, w16.as_ptr(), w16.len() as i32, &mut sz);
+        let mut r = RECT { left: 2, top: 2, right: w, bottom: h };
+        DrawTextW(dc, w16.as_ptr(), w16.len() as i32, &mut r, DT_SINGLELINE | DT_LEFT | DT_TOP | DT_NOPREFIX);
+        GdiFlush();
+        let uw = (sz.cx + 4).min(w).max(1);
+        let uh = (sz.cy + 4).min(h).max(1);
+        let pix = std::slice::from_raw_parts(bits as *const u32, (w * h) as usize);
+        let mut data = vec![0u8; (uw * uh) as usize];
+        for y in 0..uh {
+            for x in 0..uw {
+                data[(y * uw + x) as usize] = ((pix[(y * w + x) as usize] >> 8) & 255) as u8;
+            }
+        }
+        SelectObject(dc, old_font);
+        SelectObject(dc, old_bmp);
+        DeleteObject(font as HGDIOBJ);
+        DeleteObject(bmp as HGDIOBJ);
+        DeleteDC(dc);
+        Some(crate::holidays::TextMask { w: uw, h: uh, data })
+    }
+}
+
 fn season_for(set: &FxSettings) -> i32 {
     if (0..4).contains(&set.season_mode) {
         set.season_mode
@@ -646,6 +736,7 @@ pub fn run(shared: Arc<Shared>) {
         let mut drew = true;
         let mut mouse: HHOOK = std::ptr::null_mut();
         ENGINE.with(|e| e.set(&mut eng as *mut Engine));
+        eng.hol.text_fn = Some(gdi_text);
 
         'main: loop {
             let mut msg: MSG = std::mem::zeroed();
@@ -671,6 +762,12 @@ pub fn run(shared: Arc<Shared>) {
             }
             if shared.dozer_now.swap(false, Ordering::SeqCst) {
                 eng.dozer.requested = true;
+            }
+            if shared.fireworks.swap(false, Ordering::SeqCst) {
+                eng.hol.fw_manual = 25.0;
+            }
+            if shared.ny_demo.swap(false, Ordering::SeqCst) {
+                eng.hol.ny_demo = 0.0;
             }
             if shared.dirty.swap(false, Ordering::SeqCst) {
                 if let Ok(g) = shared.settings.lock() {
@@ -725,6 +822,8 @@ pub fn run(shared: Arc<Shared>) {
                     (p.x, p.y)
                 },
                 hour,
+                now: now_local(),
+                work: work_area(),
             };
             let covered = hole.is_some_and(|h| {
                 h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
@@ -742,7 +841,7 @@ pub fn run(shared: Arc<Shared>) {
 
             if !covered {
                 win_age += dt;
-                let want_wins = eng.any_caps() || set.bg_only;
+                let want_wins = eng.any_caps() || set.bg_only || eng.holiday_needs_windows();
                 if want_wins
                     && (WINS_DIRTY.swap(false, Ordering::Relaxed)
                         || WINS_MOVING.load(Ordering::Relaxed)

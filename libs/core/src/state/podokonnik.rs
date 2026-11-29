@@ -46,6 +46,31 @@ pub struct PodokonnikFxSettings {
     pub dozer: bool,
     /// как часто приезжает, секунд; 0 — когда снега накопится
     pub dozer_every: i32,
+    /// праздники: 0 — выкл, 1 — по датам, 2…10 — праздник (номер + 1)
+    pub holiday_mode: i32,
+    /// отсчёт до Нового года и поздравления над часами
+    pub countdown: bool,
+    /// свой праздник: день, месяц (0 — не задан)
+    pub cust_day: i32,
+    pub cust_mon: i32,
+    /// эффект своего праздника: 0 шарики, 1 конфетти, 2 цветы, 3 салют
+    pub cust_fx: i32,
+    /// надпись своего праздника
+    pub cust_text: String,
+    /// гирлянда: 0 — нет, 1 — в новогодние дни, 2 — всегда
+    pub garland: i32,
+    /// 0 — на окнах и панели задач, 1 — только на панели
+    pub garland_where: i32,
+    /// 0 переливы, 1 бегущие огни, 2 мерцание, 3 ровный свет, 4 вспышки, 5 смена цветов
+    pub garland_mode: i32,
+    /// 0 разноцветная, 1 тёплая, 2 холодная, 3 синяя, 4 красно-зелёная, 5 золотая, 6 розовая
+    pub garland_color: i32,
+    /// 0 лампочки, 1 шарики, 2 звёздочки, 3 бахрома
+    pub garland_bulb: i32,
+    /// большой отсчёт последних 10 секунд и поздравление на весь экран
+    pub ny_big: bool,
+    /// новогодний наряд: подарки в сугробах, колпак питомцу
+    pub ny_dress: bool,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -70,6 +95,19 @@ impl Default for PodokonnikFxSettings {
             snowmen: true,
             dozer: false,
             dozer_every: 0,
+            holiday_mode: 1,
+            countdown: true,
+            cust_day: 0,
+            cust_mon: 0,
+            cust_fx: 0,
+            cust_text: String::new(),
+            garland: 1,
+            garland_where: 0,
+            garland_mode: 0,
+            garland_color: 0,
+            garland_bulb: 0,
+            ny_big: true,
+            ny_dress: true,
         }
     }
 }

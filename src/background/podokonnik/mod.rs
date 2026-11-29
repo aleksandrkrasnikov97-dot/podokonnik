@@ -128,6 +128,8 @@ impl crate::tauri_handlers::Handlers {
             match action.as_str() {
                 "shake" => fx.shake(),
                 "dozer" => fx.dozer_now(),
+                "fireworks" => fx.fireworks(),
+                "ny_demo" => fx.ny_demo(),
                 _ => {}
             }
         }
@@ -191,7 +193,12 @@ fn save_settings(s: &PodokonnikFxSettings) -> Result<()> {
 
 /// поля одинаковые — переводим через JSON, чтобы не держать два списка
 fn to_fx(s: &PodokonnikFxSettings) -> FxSettings {
-    serde_json::to_value(s).ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
+    let mut fx: FxSettings =
+        serde_json::to_value(s).ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
+    // надписи праздников — на языке программы
+    let lang = crate::state::FULL_STATE.load().settings.language.clone();
+    fx.lang = if lang.starts_with("ru") || lang.is_empty() { 0 } else { 1 };
+    fx
 }
 
 #[cfg(test)]

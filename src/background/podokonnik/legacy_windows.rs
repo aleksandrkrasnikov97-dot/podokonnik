@@ -38,5 +38,18 @@ pub fn import_fx_settings() -> Option<PodokonnikFxSettings> {
         snowmen: get("Snowmen", 1) != 0,
         dozer: get("Dozer", 0) != 0,
         dozer_every: get("DozerEvery", 0).min(3600) as i32,
+        holiday_mode: get("Holiday", 0).min(10) as i32,
+        countdown: get("Countdown", 0) != 0,
+        cust_day: get("CustDay", 0).min(31) as i32,
+        cust_mon: get("CustMon", 0).min(12) as i32,
+        cust_fx: get("CustFx", 0).min(3) as i32,
+        cust_text: key.get_value::<String, _>("CustText").unwrap_or_default(),
+        garland: get("Garland", 1).min(2) as i32,
+        garland_where: (get("GarlandWhere", 0) != 0) as i32,
+        garland_mode: get("GarlandMode", 0).min(5) as i32,
+        garland_color: get("GarlandColor", 0).min(6) as i32,
+        garland_bulb: get("GarlandBulb", 0).min(3) as i32,
+        ny_big: get("NyBig", 1) != 0,
+        ny_dress: get("NyDress", 1) != 0,
     })
 }

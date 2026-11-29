@@ -7,6 +7,7 @@
 pub mod caps;
 pub mod draw;
 pub mod engine;
+pub mod holidays;
 pub mod dozer;
 pub mod play;
 pub mod trail;
@@ -61,6 +62,31 @@ pub struct FxSettings {
     pub dozer: bool,
     /// как часто приезжает, секунд; 0 — когда снега накопится
     pub dozer_every: i32,
+    /// праздники: 0 — выкл, 1 — по датам, 2…10 — праздник (номер + 1)
+    pub holiday_mode: i32,
+    /// отсчёт до Нового года и поздравления над часами
+    pub countdown: bool,
+    /// свой праздник: день, месяц (0 — не задан), эффект (0 шарики, 1 конфетти, 2 цветы, 3 салют), надпись
+    pub cust_day: i32,
+    pub cust_mon: i32,
+    pub cust_fx: i32,
+    pub cust_text: String,
+    /// гирлянда: 0 — нет, 1 — в новогодние дни, 2 — всегда
+    pub garland: i32,
+    /// 0 — на окнах и панели задач, 1 — только на панели
+    pub garland_where: i32,
+    /// 0 переливы, 1 бегущие огни, 2 мерцание, 3 ровный свет, 4 вспышки, 5 смена цветов
+    pub garland_mode: i32,
+    /// 0 разноцветная, 1 тёплая, 2 холодная, 3 синяя, 4 красно-зелёная, 5 золотая, 6 розовая
+    pub garland_color: i32,
+    /// 0 лампочки, 1 шарики, 2 звёздочки, 3 бахрома
+    pub garland_bulb: i32,
+    /// большой отсчёт последних 10 секунд и поздравление на весь экран
+    pub ny_big: bool,
+    /// новогодний наряд: подарки в сугробах, колпак питомцу
+    pub ny_dress: bool,
+    /// язык надписей: 0 русский, 1 английский
+    pub lang: i32,
 }
 
 impl Default for FxSettings {
@@ -85,6 +111,20 @@ impl Default for FxSettings {
             snowmen: true,
             dozer: false,
             dozer_every: 0,
+            holiday_mode: 1,
+            countdown: true,
+            cust_day: 0,
+            cust_mon: 0,
+            cust_fx: 0,
+            cust_text: String::new(),
+            garland: 1,
+            garland_where: 0,
+            garland_mode: 0,
+            garland_color: 0,
+            garland_bulb: 0,
+            ny_big: true,
+            ny_dress: true,
+            lang: 0,
         }
     }
 }
@@ -98,6 +138,9 @@ pub struct Shared {
     /// разовые просьбы: стряхнуть снег со всех окон, вызвать снегоуборщик
     pub shake: AtomicBool,
     pub dozer_now: AtomicBool,
+    /// салют сейчас; «проверить полночь»
+    pub fireworks: AtomicBool,
+    pub ny_demo: AtomicBool,
 }
 
 /// запущенные эффекты
@@ -133,6 +176,16 @@ impl Fx {
         self.shared.dozer_now.store(true, Ordering::SeqCst);
     }
 
+    /// салют прямо сейчас
+    pub fn fireworks(&self) {
+        self.shared.fireworks.store(true, Ordering::SeqCst);
+    }
+
+    /// показать, как будет в полночь Нового года
+    pub fn ny_demo(&self) {
+        self.shared.ny_demo.store(true, Ordering::SeqCst);
+    }
+
     pub fn stop(mut self) {
         self.shutdown();
     }
@@ -162,6 +215,8 @@ pub fn start(settings: FxSettings) -> Fx {
         thread_id: AtomicU32::new(0),
         shake: AtomicBool::new(false),
         dozer_now: AtomicBool::new(false),
+        fireworks: AtomicBool::new(false),
+        ny_demo: AtomicBool::new(false),
     });
     let sh = shared.clone();
     let thread = std::thread::Builder::new()
@@ -197,6 +252,8 @@ mod tests {
             }],
             cursor: (-9999, -9999),
             hour: 21,
+            now: holidays::LocalTime { year: 2026, month: 12, day: 31, hour: 21, ..Default::default() },
+            work: Rect { l: 0, t: 0, r: 800, b: 560 },
         }
     }
 

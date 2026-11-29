@@ -7,7 +7,9 @@
 pub mod caps;
 pub mod draw;
 pub mod engine;
+pub mod atlas;
 pub mod holidays;
+pub mod pet;
 pub mod dozer;
 pub mod play;
 pub mod trail;
@@ -87,6 +89,14 @@ pub struct FxSettings {
     pub ny_dress: bool,
     /// язык надписей: 0 русский, 1 английский
     pub lang: i32,
+    /// питомец живёт на подоконнике
+    pub pet: bool,
+    /// какой питомец
+    pub pet_cfg: pet::PetCfg,
+    /// домик: 0 — нет, 1..6 — какой
+    pub pet_house: i32,
+    /// 0 — справа, 1 — слева
+    pub pet_house_side: i32,
 }
 
 impl Default for FxSettings {
@@ -125,6 +135,10 @@ impl Default for FxSettings {
             ny_big: true,
             ny_dress: true,
             lang: 0,
+            pet: false,
+            pet_cfg: pet::PetCfg::default(),
+            pet_house: 0,
+            pet_house_side: 0,
         }
     }
 }
@@ -254,6 +268,7 @@ mod tests {
             hour: 21,
             now: holidays::LocalTime { year: 2026, month: 12, day: 31, hour: 21, ..Default::default() },
             work: Rect { l: 0, t: 0, r: 800, b: 560 },
+            works: vec![Rect { l: 0, t: 0, r: 800, b: 560 }],
         }
     }
 

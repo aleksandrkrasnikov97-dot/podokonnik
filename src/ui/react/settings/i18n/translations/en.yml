@@ -549,6 +549,7 @@ podokonnik:
     wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
     cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
     music: A playlist for every season, your own files and internet radio.
+    pet: 'Build your own pet: it walks along window edges and the taskbar, sleeps and chases the cursor. It lives even when weather effects are off.'
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
@@ -580,6 +581,9 @@ podokonnik:
     music: Music
     music_d: Playlists and radio
     music_w: music radio tracks sound songs player sleep timer
+    pet: Pet
+    pet_d: A critter on your windows
+    pet_w: pet cat dog bird animal house
   more_title: More
   nav:
     about: About
@@ -859,3 +863,109 @@ podokonnik:
     big_btn: Preview
     dress: New Year outfit
     dress_d: Gifts in the taskbar snowdrifts and a hat for the pet
+  pet:
+    'on': Pet lives on the windowsill
+    on_d: Walks along window edges and the taskbar, sleeps and chases the cursor. Stroke it with the mouse — it will be happy
+    pose_walk: Walks
+    pose_sit: Sits
+    pose_sleep: Sleeps
+    pose_love: Petted
+    pose_bwalk: Hops
+    pose_bsit: Pecks
+    pose_bfly: Flies
+    name: Name
+    name_ph: For example, Whiskers
+    presets: Ready-made
+    random: Random pet
+    preset_ginger: Ginger cat
+    preset_grey: Grey cat
+    preset_black: Black cat
+    preset_white: White cat
+    preset_corgi: Corgi
+    preset_dalmatian: Dalmatian
+    preset_husky: Husky
+    preset_fox: Fox
+    preset_rabbit: Rabbit
+    preset_bear: Bear
+    preset_bullfinch: Bullfinch
+    preset_tit: Tit
+    preset_sparrow: Sparrow
+    preset_budgie: Budgie
+    look: Looks
+    kind: Kind
+    kind_0: Animal
+    kind_1: Bird
+    body: Body
+    body_0: Normal
+    body_1: Fluffy
+    body_2: Slim
+    body_3: Chubby
+    face: Face
+    face_0: Cat
+    face_1: Dog
+    face_2: Fox
+    face_3: Bear
+    ears: Ears
+    ears_0: Pointy
+    ears_1: Floppy
+    ears_2: Big
+    ears_3: Long
+    ears_4: Round
+    tail: Tail
+    tail_0: Thin
+    tail_1: Fluffy
+    tail_2: Pompom
+    tail_3: Curly
+    tail_4: No tail
+    eyes: Eyes
+    eyes_0: Normal
+    eyes_1: Big
+    eyes_2: Sleepy
+    eyes_3: Buttons
+    pattern: Pattern
+    pattern_0: Solid
+    pattern_1: Stripes
+    pattern_2: Spots
+    pattern_3: Socks
+    pattern_4: Light chest
+    acc: Accessory
+    acc_0: None
+    acc_1: Bow
+    acc_2: Collar
+    acc_3: Hat
+    acc_4: Scarf
+    acc_5: Crown
+    colors: Colors
+    col_main: Main coat
+    col_second: Pattern
+    col_second0: Second color (tail)
+    col_second3: Socks
+    col_second4: Chest and muzzle
+    col_eyes: Eyes
+    col_acc: Accessory
+    col_back: Back
+    col_chest: Chest
+    col_cap: Cap
+    own_color: Custom color
+    character: Character
+    mood: Temper
+    mood_d: Playful chases the cursor, sleepy sleeps more
+    mood_0: Calm
+    mood_1: Playful
+    mood_2: Sleepy
+    size: Size
+    size_d: How big the pet is on screen
+    house: House
+    house_t: Pet house
+    house_d: Stands on the taskbar; the pet goes there to sleep. Hover the house to wake it
+    house_0: No house
+    house_1: Wooden
+    house_2: Box
+    house_3: Igloo
+    house_4: Gingerbread
+    house_5: Tent
+    house_6: Birdhouse
+    side: Where it stands
+    side_d: Which edge of the main monitor taskbar
+    side_0: Right
+    side_1: Left

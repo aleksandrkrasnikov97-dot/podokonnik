@@ -71,6 +71,14 @@ pub struct PodokonnikFxSettings {
     pub ny_big: bool,
     /// новогодний наряд: подарки в сугробах, колпак питомцу
     pub ny_dress: bool,
+    /// питомец живёт на подоконнике
+    pub pet: bool,
+    /// какой питомец
+    pub pet_cfg: PodokonnikPetCfg,
+    /// домик: 0 — нет, 1..6 — какой
+    pub pet_house: i32,
+    /// 0 — справа, 1 — слева
+    pub pet_house_side: i32,
 }
 
 impl Default for PodokonnikFxSettings {
@@ -108,6 +116,65 @@ impl Default for PodokonnikFxSettings {
             garland_bulb: 0,
             ny_big: true,
             ny_dress: true,
+            pet: false,
+            pet_cfg: PodokonnikPetCfg::default(),
+            pet_house: 0,
+            pet_house_side: 0,
+        }
+    }
+}
+
+/// Подоконник: свой питомец (собирается из частей на странице «Питомец»)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikPetCfg {
+    /// 0 — зверёк, 1 — птичка
+    pub kind: i32,
+    /// 0 обычное, 1 пушистое, 2 стройное, 3 пухлое
+    pub body: i32,
+    /// 0 кошачья, 1 собачья, 2 лисья, 3 мишкина
+    pub face: i32,
+    /// 0 острые, 1 висячие, 2 большие, 3 длинные, 4 круглые
+    pub ears: i32,
+    /// 0 тонкий, 1 пушистый, 2 помпон, 3 колечком, 4 нет
+    pub tail: i32,
+    /// 0 обычные, 1 большие, 2 сонные, 3 пуговки
+    pub eyes: i32,
+    /// 0 однотонный, 1 полоски, 2 пятна, 3 носочки, 4 светлая грудка
+    pub pattern: i32,
+    /// 0 нет, 1 бантик, 2 ошейник, 3 шапка, 4 шарф, 5 корона
+    pub acc: i32,
+    /// 0 спокойный, 1 игривый, 2 соня
+    pub mood: i32,
+    /// размер, процентов (60–160)
+    pub size: i32,
+    /// цвета 0xRRGGBB: основной, второй, глаза, аксессуар
+    pub c1: u32,
+    pub c2: u32,
+    pub c3: u32,
+    pub c4: u32,
+    pub name: String,
+}
+
+impl Default for PodokonnikPetCfg {
+    fn default() -> Self {
+        Self {
+            kind: 0,
+            body: 0,
+            face: 0,
+            ears: 0,
+            tail: 0,
+            eyes: 0,
+            pattern: 1,
+            acc: 0,
+            mood: 0,
+            size: 100,
+            c1: 0xE88E3E,
+            c2: 0xC46224,
+            c3: 0x282828,
+            c4: 0xD63440,
+            name: String::new(),
         }
     }
 }

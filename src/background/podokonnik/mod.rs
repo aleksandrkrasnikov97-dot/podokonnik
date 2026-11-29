@@ -166,8 +166,22 @@ fn settings_path() -> PathBuf {
 fn load_settings() -> PodokonnikFxSettings {
     let path = settings_path();
     if let Ok(text) = std::fs::read_to_string(&path) {
-        match serde_json::from_str(&text) {
-            Ok(s) => return s,
+        match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(mut v) => {
+                // в файле нет новых настроек (появились в более поздней версии) — берём их из 5.x, если он стоял
+                #[cfg(windows)]
+                if let (Some(obj), Some(old)) = (v.as_object_mut(), legacy_windows::import_fx_settings())
+                    && let Ok(serde_json::Value::Object(old)) = serde_json::to_value(old)
+                {
+                    for (k, val) in old {
+                        obj.entry(k).or_insert(val);
+                    }
+                }
+                match serde_json::from_value(v) {
+                    Ok(s) => return s,
+                    Err(e) => log::warn!("Подоконник: не прочитать {}: {e}", path.display()),
+                }
+            }
             Err(e) => log::warn!("Подоконник: не прочитать {}: {e}", path.display()),
         }
     }

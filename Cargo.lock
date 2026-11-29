@@ -4180,6 +4180,7 @@ name = "podokonnik-fx"
 version = "6.0.0"
 dependencies = [
  "log",
+ "png 0.18.1",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",

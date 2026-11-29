@@ -30,6 +30,9 @@ pub struct Canvas {
     pub tile_box: Vec<TileBox>,
     /// рисовать только выше этой строки
     pub clip_y: i32,
+    /// рисовать только между этими x (вход в домик)
+    pub clip_x0: i32,
+    pub clip_x1: i32,
     /// «дыра» — монитор, где открыта игра на весь экран: там не рисуем
     pub hole: (i32, i32, i32, i32),
     /// прямоугольники окон (в координатах кадра), под которыми рисовать нельзя — для «только по рабочему столу»
@@ -48,6 +51,8 @@ impl Canvas {
             tile_prev: Vec::new(),
             tile_box: Vec::new(),
             clip_y: i32::MAX,
+            clip_x0: i32::MIN,
+            clip_x1: i32::MAX,
             hole: (0, 0, 0, 0),
             under: None,
         }
@@ -103,7 +108,7 @@ impl Canvas {
 
     #[inline]
     pub fn blend(&mut self, x: i32, y: i32, r: f32, g: f32, b: f32, mut a: f32) {
-        if x < 0 || y < 0 || x >= self.w || y >= self.h || y >= self.clip_y || a <= 0.004 {
+        if x < 0 || y < 0 || x >= self.w || y >= self.h || y >= self.clip_y || x < self.clip_x0 || x >= self.clip_x1 || a <= 0.004 {
             return;
         }
         let (hx0, hy0, hx1, hy1) = self.hole;

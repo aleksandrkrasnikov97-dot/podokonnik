@@ -1039,6 +1039,21 @@ impl Engine {
 
 // ------------------------------------------------------------------ фигуры
 
+/// многоугольник со сглаженными краями (для ёлочки у домика питомца)
+pub fn poly(cv: &mut Canvas, px: &[f32], py: &[f32], c: Rgb, a: f32) {
+    fill_poly(cv, px, py, c, a);
+}
+
+/// сердечко (питомцу радостно)
+pub fn heart_pub(cv: &mut Canvas, cx: f32, cy: f32, sz: f32, c: Rgb, a: f32, rot: f32) {
+    heart(cv, cx, cy, sz, c, a, rot);
+}
+
+/// цвет огонька гирлянды
+pub fn garland_color(color: i32, i: usize) -> Rgb {
+    GAR_PAL[color.clamp(0, 6) as usize][i % 5]
+}
+
 /// многоугольник со сглаженными краями
 fn fill_poly(cv: &mut Canvas, px: &[f32], py: &[f32], c: Rgb, a: f32) {
     let n = px.len();

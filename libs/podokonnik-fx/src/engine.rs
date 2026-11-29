@@ -110,6 +110,7 @@ impl Rng {
 }
 
 /// что знает о мире кадр (приходит из os.rs)
+#[derive(Clone)]
 pub struct World {
     /// виртуальный экран: левый верхний угол и размер
     pub vx: i32,
@@ -124,6 +125,8 @@ pub struct World {
     pub now: crate::holidays::LocalTime,
     /// рабочая область главного монитора (без панели задач) — надпись над часами
     pub work: crate::caps::Rect,
+    /// рабочие области всех мониторов (в том же порядке, что mons) — где ходит питомец
+    pub works: Vec<crate::caps::Rect>,
 }
 
 pub struct Engine {
@@ -148,6 +151,7 @@ pub struct Engine {
     pub play: crate::play::Play,
     pub dozer: crate::dozer::Dozer,
     pub hol: crate::holidays::Holidays,
+    pub pet: crate::pet::Pet,
 }
 
 impl Engine {
@@ -174,6 +178,7 @@ impl Engine {
             play: crate::play::Play::default(),
             dozer: crate::dozer::Dozer::default(),
             hol: crate::holidays::Holidays::new(),
+            pet: crate::pet::Pet::default(),
         }
     }
 
@@ -533,6 +538,7 @@ impl Engine {
         self.update_play(dt, w);
         self.update_dozer(dt, w);
         self.update_holidays(dt, w);
+        self.update_pet(dt, w);
         let wind = self.base_wind();
         let (mode, sea, px, s, t) = (self.set.cursor_trail, self.season, self.set.cursor_px, self.s, self.time);
         self.trail.update(dt, mode, sea, w.cursor, px, s, wind, t, &mut self.rng);
@@ -540,7 +546,7 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.play.busy() || self.dozer.active || self.holiday_busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.play.busy() || self.dozer.active || self.holiday_busy() || self.pet_busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
     }
 
     fn update_weather(&mut self, dt: f32) {
@@ -1211,6 +1217,7 @@ impl Engine {
         self.draw_particles(cv, w);
         self.draw_critters(cv, w);
         self.draw_play(cv, w);
+        self.draw_pet(cv, w);
         self.trail.draw(cv, w.vx, w.vy, self.s);
         self.draw_holiday_over(cv, w);
     }

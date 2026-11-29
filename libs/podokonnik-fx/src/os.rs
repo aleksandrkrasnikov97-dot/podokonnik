@@ -533,6 +533,24 @@ fn now_local() -> crate::holidays::LocalTime {
     }
 }
 
+/// рабочие области мониторов (без панели задач), в том же порядке
+fn work_areas(mons: &[Rect]) -> Vec<Rect> {
+    mons.iter()
+        .map(|m| unsafe {
+            let c = POINT { x: (m.l + m.r) / 2, y: (m.t + m.b) / 2 };
+            let hm = MonitorFromPoint(c, MONITOR_DEFAULTTONEAREST);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(hm, &mut mi) != 0 {
+                let r = mi.rcWork;
+                Rect { l: r.left, t: r.top, r: r.right, b: r.bottom }
+            } else {
+                *m
+            }
+        })
+        .collect()
+}
+
 /// рабочая область главного монитора
 fn work_area() -> Rect {
     let mut r: RECT = unsafe { std::mem::zeroed() };
@@ -724,6 +742,7 @@ pub fn run(shared: Arc<Shared>) {
         };
         setup_surface(&mut sf, &mut cv);
         let mut mons = monitors();
+        let mut works = work_areas(&mons);
         let mut period = false;
         let mut last = Instant::now();
         let mut win_age = 1e9f32;
@@ -789,6 +808,7 @@ pub fn run(shared: Arc<Shared>) {
                     WINS_DIRTY.store(true, Ordering::Relaxed);
                 }
                 mons = monitors();
+                works = work_areas(&mons);
             }
             sea_age += dt;
             if sea_age > 60.0 {
@@ -824,6 +844,7 @@ pub fn run(shared: Arc<Shared>) {
                 hour,
                 now: now_local(),
                 work: work_area(),
+                works: works.clone(),
             };
             let covered = hole.is_some_and(|h| {
                 h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1

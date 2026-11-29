@@ -137,6 +137,8 @@ export function PageTitle() {
     label = t("podokonnik.menu.look");
   } else if (parts[0] === "wallpapers") {
     label = t("podokonnik.menu.wallpapers");
+  } else if (parts[0] === "pet") {
+    label = t("podokonnik.menu.pet");
   } else if (parts[0] === "music") {
     label = t("podokonnik.menu.music");
   } else if (parts[0] === "cursors") {

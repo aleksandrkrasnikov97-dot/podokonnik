@@ -37,7 +37,8 @@ pub fn start() {
 }
 
 fn is_test_channel() -> bool {
-    SEELEN_COMMON.app_data_dir().join("podokonnik").join("test-channel").exists()
+    let legacy = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("Sugrob").join("test-channel"));
+    SEELEN_COMMON.app_data_dir().join("podokonnik").join("test-channel").exists() || legacy.is_some_and(|p| p.exists())
 }
 
 fn feed_url() -> String {

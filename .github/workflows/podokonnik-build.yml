@@ -43,6 +43,7 @@ jobs:
         run: |
           $setup = Get-ChildItem target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
           $env:PODOKONNIK_SETUP = $setup.FullName
+          $env:PODOKONNIK_SETUP_VERSION = (Get-Content package.json -Raw | ConvertFrom-Json).version
           cargo build --release --target x86_64-pc-windows-msvc -p podokonnik-migrate
 
       - name: Upload migrator

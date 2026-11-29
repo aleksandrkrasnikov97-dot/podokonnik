@@ -27,13 +27,29 @@ pub enum Plan {
     Broken,
 }
 
-pub fn plan(installed: bool, has_setup: bool) -> Plan {
+/// `installed` — версия установленного 6.x (None — не стоит), `setup` — версия встроенного установщика
+pub fn plan(installed: Option<&str>, has_setup: bool, setup: &str) -> Plan {
     match (installed, has_setup) {
-        (true, _) => Plan::Launch,
-        (false, true) => Plan::Install,
-        (false, false) => Plan::Broken,
+        (Some(v), true) if is_newer(setup, v) => Plan::Install,
+        (Some(_), _) => Plan::Launch,
+        (None, true) => Plan::Install,
+        (None, false) => Plan::Broken,
     }
 }
+
+pub fn is_newer(a: &str, b: &str) -> bool {
+    let p = |v: &str| -> Vec<u64> { v.split(['-', '+']).next().unwrap_or("").split('.').map(|x| x.trim().parse().unwrap_or(0)).collect() };
+    let (a, b) = (p(a), p(b));
+    for i in 0..a.len().max(b.len()) {
+        let (x, y) = (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0));
+        if x != y {
+            return x > y;
+        }
+    }
+    false
+}
+
+pub const SETUP_VERSION: &str = env!("PODOKONNIK_SETUP_VERSION");
 
 /// путь к exe из значения DisplayIcon: `"C:\...\seelen-ui.exe"` или `C:\...\seelen-ui.exe,0`
 pub fn exe_from_display_icon(v: &str) -> Option<String> {
@@ -58,10 +74,11 @@ mod tests {
 
     #[test]
     fn plans() {
-        assert_eq!(plan(true, false), Plan::Launch);
-        assert_eq!(plan(true, true), Plan::Launch);
-        assert_eq!(plan(false, true), Plan::Install);
-        assert_eq!(plan(false, false), Plan::Broken);
+        assert_eq!(plan(Some("6.0.0"), false, ""), Plan::Launch);
+        assert_eq!(plan(Some("6.0.1"), true, "6.0.1"), Plan::Launch);
+        assert_eq!(plan(Some("6.0.0"), true, "6.0.1"), Plan::Install);
+        assert_eq!(plan(None, true, "6.0.1"), Plan::Install);
+        assert_eq!(plan(None, false, ""), Plan::Broken);
     }
 
     #[test]

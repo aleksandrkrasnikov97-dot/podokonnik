@@ -12,7 +12,7 @@ use windows_sys::Win32::System::Threading::{
 use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use crate::{Plan, SETUP, exe_from_display_icon, plan};
+use crate::{Plan, SETUP, SETUP_VERSION, exe_from_display_icon, plan};
 
 const UNINSTALL_6: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Подоконник";
 const UNINSTALL_5: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Podokonnik";
@@ -58,6 +58,10 @@ fn reg_str(root: HKEY, key: &str, value: &str) -> Option<String> {
         let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
         Some(OsString::from_wide(&buf[..n]).to_string_lossy().into_owned())
     }
+}
+
+fn installed_version() -> Option<String> {
+    [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].into_iter().find_map(|r| reg_str(r, UNINSTALL_6, "DisplayVersion"))
 }
 
 /// exe установленного 6.x
@@ -324,7 +328,9 @@ pub fn run() {
     log(&format!("запуск: {:?}", &args[1..]));
     close_old();
     let installed = installed_exe();
-    match plan(installed.is_some(), !SETUP.is_empty()) {
+    let ver = installed.as_ref().map(|_| installed_version().unwrap_or_else(|| "0".into()));
+    log(&format!("установлен 6.x: {ver:?}, внутри: {SETUP_VERSION}"));
+    match plan(ver.as_deref(), !SETUP.is_empty(), SETUP_VERSION) {
         Plan::Launch => {
             let old = find_5x();
             reset_5x(&old);
@@ -340,7 +346,7 @@ pub fn run() {
             restore_old();
         }
         Plan::Install => {
-            if args.iter().any(|a| a == "--updated") {
+            {
                 message(
                     "Подоконник переходит на новую версию 6.\n\nСейчас Windows спросит разрешение на установку — нажми «Да».\nНастройки сохранятся. Значки, курсоры и тема панели задач вернутся к обычным, чтобы ничего не сломалось.",
                     MB_ICONINFORMATION,

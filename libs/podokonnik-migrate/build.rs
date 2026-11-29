@@ -3,6 +3,9 @@
 
 fn main() {
     println!("cargo:rerun-if-env-changed=PODOKONNIK_SETUP");
+    println!("cargo:rerun-if-env-changed=PODOKONNIK_SETUP_VERSION");
+    let ver = std::env::var("PODOKONNIK_SETUP_VERSION").unwrap_or_default();
+    println!("cargo:rustc-env=PODOKONNIK_SETUP_VERSION={ver}");
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=app.ico");
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("setup.bin");

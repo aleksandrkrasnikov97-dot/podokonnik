@@ -562,6 +562,8 @@ podokonnik:
   license: Свободная программа по лицензии AGPL-3.0. Исходный код этой сборки открыт.
   life: Живность
   look:
+    themes: "Темы панелей"
+    theme_setup: "Настроить"
     panels: Панели и окна
   menu:
     studio: "Студия"

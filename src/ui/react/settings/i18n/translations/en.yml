@@ -562,6 +562,8 @@ podokonnik:
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
+    themes: "Panel themes"
+    theme_setup: "Customize"
     panels: Panels and windows
   menu:
     studio: "Studio"

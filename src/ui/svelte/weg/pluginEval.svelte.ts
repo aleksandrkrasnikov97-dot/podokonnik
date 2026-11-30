@@ -7,6 +7,8 @@ const ALLOWED_COMMANDS: SeelenCommand[] = [
   SeelenCommand.OpenFile,
   SeelenCommand.ShowDesktop,
   SeelenCommand.ShowStartMenu,
+  // Подоконник: кнопка VPN (Happ)
+  SeelenCommand.PodokonnikVpnToggle,
 ];
 
 const ActionsScope = {

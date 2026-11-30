@@ -59,6 +59,7 @@ pub fn start() {
     weather::start();
     start_power_watch();
     saver::start();
+    vpn::start();
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
         let mut seen = 0u32;

@@ -79,6 +79,11 @@ impl ResourceManager {
         ensure_icon("start_menu_dark.svg")?;
         ensure_icon("start_menu_mask.svg")?;
 
+        // Подоконник: кнопка VPN в доке
+        for f in ["vpn_on.svg", "vpn_on_dark.svg", "vpn_on_mask.svg", "vpn_off.svg", "vpn_off_dark.svg", "vpn_off_mask.svg"] {
+            ensure_icon(f)?;
+        }
+
         ensure_icon("music_thumbnail.svg")?;
         ensure_icon("music_thumbnail_mask.svg")?;
 
@@ -115,6 +120,18 @@ impl ResourceManager {
                 ..Default::default()
             },
         }));
+
+        for state in ["on", "off"] {
+            system_pack.add_entry(IconPackEntry::Custom(CustomIconPackEntry {
+                key: format!("podokonnik::vpn-{state}"),
+                icon: Icon {
+                    light: Some(format!("vpn_{state}.svg")),
+                    dark: Some(format!("vpn_{state}_dark.svg")),
+                    mask: Some(format!("vpn_{state}_mask.svg")),
+                    ..Default::default()
+                },
+            }));
+        }
 
         system_pack.add_entry(IconPackEntry::Custom(CustomIconPackEntry {
             key: "@seelen/weg::folder".to_owned(),

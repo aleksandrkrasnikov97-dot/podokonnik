@@ -8,6 +8,9 @@ import { useTranslation } from "react-i18next";
 
 import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 
+/** VPN, которым пользуется автор Подоконника */
+const MY_VPN_URL = "https://t.me/dino_vpnbot?start=partner_5234160353";
+
 export function VpnPage() {
   const { t } = useTranslation();
   const [vpn, setVpn] = useState<PodokonnikVpn | null>(null);
@@ -66,6 +69,11 @@ export function VpnPage() {
           off={!vpn.found}
         >
           <PkSwitch value={want ?? vpn.connected} onChange={set} />
+        </PkRow>
+        <PkRow title={t("podokonnik.vpn.mine")} desc={t("podokonnik.vpn.mine_d")}>
+          <Button type="primary" href={MY_VPN_URL} target="_blank">
+            <Icon iconName="FaTelegramPlane" /> {t("podokonnik.vpn.mine_btn")}
+          </Button>
         </PkRow>
         {hint && <PkRow title={t("podokonnik.vpn.hint")} desc={hint} />}
         <PkRow title={t("podokonnik.vpn.open")} desc={t("podokonnik.vpn.open_d")} off={!vpn.found}>

@@ -1,0 +1,16 @@
+id: "@podokonnik/weg-vpn"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: BsShieldLockFill
+target: "@seelen/weg"
+plugin:
+  scopes:
+    - Vpn
+  noCanvas: true
+  render: |-
+    return vpn && vpn.connected ? "podokonnik::vpn-on" : "podokonnik::vpn-off";
+  tooltip: |-
+    return vpn ? vpn.label : "VPN";
+  onClick: |-
+    invoke(SeelenCommand.PodokonnikVpnToggle);

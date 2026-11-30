@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Подоконник: VPN выключен — пустой щит, перечёркнутый -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <path d="M128 30 L200 58 V122 C200 170 170 204 128 224 C86 204 56 170 56 122 V58 Z" fill="none" stroke="#202020" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M44 40L212 216" stroke="#202020" stroke-width="16" stroke-linecap="round"/>
+</svg>

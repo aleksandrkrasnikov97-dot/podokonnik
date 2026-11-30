@@ -11,13 +11,13 @@ use std::sync::{LazyLock, Once};
 use std::time::Duration;
 
 use seelen_core::handlers::SeelenEvent;
-use seelen_core::state::{PodokonnikVpn, ToolbarItem2};
+use seelen_core::state::{PodokonnikVpn, WegItem};
 
 use crate::app::emit_to_webviews;
 use crate::error::{Result, ResultLogExt};
 use crate::utils::lock_free::TracedMutex;
 
-const PLUGIN_ID: &str = "@podokonnik/vpn";
+const PLUGIN_ID: &str = "@podokonnik/weg-vpn";
 const POLL: Duration = Duration::from_secs(3);
 
 static STATE: LazyLock<TracedMutex<PodokonnikVpn>> = LazyLock::new(|| TracedMutex::new(PodokonnikVpn::default()));
@@ -28,6 +28,11 @@ struct Scan {
     exe: Option<PathBuf>,
     running: bool,
     connected: bool,
+}
+
+/// при запуске программы: следим за Happ и ставим кнопку в док
+pub fn start() {
+    std::thread::spawn(start_watch);
 }
 
 pub fn get() -> PodokonnikVpn {
@@ -67,43 +72,63 @@ pub fn open() -> Result<()> {
     launch(&exe)
 }
 
-/// кнопка VPN на верхней панели: добавить или убрать
+/// кнопка VPN в доке, сразу после «Пуска»: добавить или убрать
 pub fn set_button(on: bool) -> Result<()> {
-    use crate::state::TOOLBAR_ITEMS_MANAGER;
-    let mut items = TOOLBAR_ITEMS_MANAGER.get();
-    let has = |v: &Vec<ToolbarItem2>| v.iter().any(is_ours);
-    let present = has(&items.left) || has(&items.center) || has(&items.right);
+    use crate::state::WEG_ITEMS_MANAGER;
+    let mut items = WEG_ITEMS_MANAGER.get();
+    let present = [&items.left, &items.center, &items.right].iter().any(|v| v.iter().any(is_ours));
     if present == on {
         update(|s| s.button = on);
         return Ok(());
     }
     if on {
-        // справа, перед уведомлениями (или в самый конец)
-        let at = items
-            .right
-            .iter()
-            .position(|i| matches!(i, ToolbarItem2::Plugin(id) if id.as_str() == "@seelen/tb-notifications"))
-            .unwrap_or(items.right.len());
-        items.right.insert(at, ToolbarItem2::Plugin(PLUGIN_ID.into()));
+        let item = WegItem::Plugin { id: uuid::Uuid::new_v4(), plugin: PLUGIN_ID.into() };
+        // рядом с «Пуском» (где бы он ни был), иначе — первым слева
+        let mut placed = false;
+        for side in [&mut items.left, &mut items.center, &mut items.right] {
+            if let Some(at) = side.iter().position(is_start) {
+                side.insert(at + 1, item.clone());
+                placed = true;
+                break;
+            }
+        }
+        if !placed {
+            items.left.insert(0, item);
+        }
     } else {
         items.left.retain(|i| !is_ours(i));
         items.center.retain(|i| !is_ours(i));
         items.right.retain(|i| !is_ours(i));
     }
-    TOOLBAR_ITEMS_MANAGER.write(items)?;
+    WEG_ITEMS_MANAGER.write(items)?;
+    emit_to_webviews(SeelenEvent::WegItemsChanged, WEG_ITEMS_MANAGER.get());
     update(|s| s.button = on);
-    // панель читает свои элементы при запуске — перезапускаем её
-    crate::widgets::loader::hard_restart_widget(&seelen_core::resource::WidgetId::known_toolbar());
     Ok(())
 }
 
-fn is_ours(i: &ToolbarItem2) -> bool {
-    matches!(i, ToolbarItem2::Plugin(id) if id.as_str() == PLUGIN_ID)
+fn is_ours(i: &WegItem) -> bool {
+    matches!(i, WegItem::Plugin { plugin, .. } if plugin.as_str() == PLUGIN_ID)
+}
+
+fn is_start(i: &WegItem) -> bool {
+    matches!(i, WegItem::Plugin { plugin, .. } if plugin.as_str() == "@default/weg-start-menu")
 }
 
 fn button_on() -> bool {
-    let items = crate::state::TOOLBAR_ITEMS_MANAGER.get();
+    let items = crate::state::WEG_ITEMS_MANAGER.get();
     items.left.iter().chain(items.center.iter()).chain(items.right.iter()).any(is_ours)
+}
+
+/// кнопку в док ставим сами один раз (если Happ установлен); убрали — больше не возвращаем
+fn add_button_once(found: bool) {
+    let mark = crate::utils::constants::SEELEN_COMMON.app_data_dir().join("podokonnik").join("vpn-dock.txt");
+    if !found || mark.exists() {
+        return;
+    }
+    if set_button(true).is_ok() {
+        let _ = std::fs::create_dir_all(mark.parent().unwrap_or(Path::new(".")));
+        let _ = std::fs::write(&mark, "1");
+    }
 }
 
 // ------------------------------------------------------------------ включить / выключить
@@ -319,9 +344,12 @@ fn start_watch() {
             apply_scan(s, &sc);
             s.button = button;
         });
+        add_button_once(sc.exe.is_some());
         std::thread::spawn(|| {
             loop {
-                std::thread::sleep(POLL);
+                // Happ не установлен — проверяем изредка
+                let found = STATE.lock().found;
+                std::thread::sleep(if found { POLL } else { POLL * 10 });
                 let sc = scan();
                 update(|s| apply_scan(s, &sc));
             }

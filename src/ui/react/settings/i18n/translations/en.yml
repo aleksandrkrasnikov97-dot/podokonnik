@@ -545,7 +545,7 @@ podokonnik:
     shake: Shake off windows
   intensity: Intensity
   lead:
-    vpn: "Podokonnik turns the VPN in the Happ app on and off — here or with a button on the top bar. Servers and subscriptions stay in Happ."
+    vpn: "Podokonnik turns the VPN in the Happ app on and off — here or with the shield button in the dock next to Start. Servers and subscriptions stay in Happ."
     studio: "Make your own live wallpaper: parallax layers, mouse tracking, particles and video. Press “Save” and it’s on your desktop."
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
     general: Startup with Windows, language, colors and performance.
@@ -739,10 +739,13 @@ podokonnik:
     open_d: "Pick a server, add a subscription"
     open_btn: "Open Happ"
     more: "More"
-    button: "Button on the top bar"
-    button_d: "A shield next to the clock: click it to turn the VPN on or off"
+    button: "Button in the dock"
+    button_d: "A shield next to Start: click it to turn the VPN on or off"
     auto: "To turn the VPN on with one click"
     auto_d: "In Happ settings turn on \"Auto-connect\" — it then connects right when it starts."
+    mine: "I use this VPN"
+    mine_d: "DinoVPN — a Telegram bot, works through Happ"
+    mine_btn: "Open"
   studio:
     lead: "The Studio opens in its own big window: parallax layers, mouse tracking, particles and video. Press “Save” and the wallpaper is on your desktop."
     opened: "Studio"

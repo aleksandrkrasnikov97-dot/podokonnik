@@ -50,11 +50,10 @@ export function LookView() {
         {themeList.map((th) => (
           <PkRow
             key={th.id}
-            title={getResourceText(th.metadata.displayName, i18n.language)}
-            desc={(() => {
-              const d = getResourceText(th.metadata.description, i18n.language) ?? "";
-              return d.length > 140 ? d.slice(0, 140).trimEnd() + "…" : d;
-            })()}
+            title={t(`podokonnik.look.thn_${th.id.replace(/[^a-z0-9]/gi, "")}`, {
+              defaultValue: getResourceText(th.metadata.displayName, i18n.language),
+            })}
+            desc={t(`podokonnik.look.th_${th.id.replace(/[^a-z0-9]/gi, "")}`, { defaultValue: "" })}
           >
             {th.settings.length > 0 && active.includes(th.id) && (
               <Button onClick={() => navigate(`/theme?${new URLSearchParams({ id: th.id })}`)}>

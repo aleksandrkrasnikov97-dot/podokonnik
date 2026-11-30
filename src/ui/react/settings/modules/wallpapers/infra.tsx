@@ -147,11 +147,9 @@ export function WallpapersPage() {
         <Button onClick={() => invoke(SeelenCommand.StateRequestWallpaperAddition)}>
           <Icon iconName="TbPlus" /> {t("podokonnik.wp.add_file")}
         </Button>
-        <NavLink to="/studio">
-          <Button>
-            <Icon iconName="TbBrush" /> {t("podokonnik.wp.studio")}
-          </Button>
-        </NavLink>
+        <Button onClick={() => invoke(SeelenCommand.PodokonnikStudioOpen).catch(() => {})}>
+          <Icon iconName="TbBrush" /> {t("podokonnik.wp.studio")}
+        </Button>
         <Button onClick={() => invoke(SeelenCommand.PodokonnikWallpapersFolder)}>
           <Icon iconName="TbFolder" /> {t("podokonnik.wp.folder")}
         </Button>

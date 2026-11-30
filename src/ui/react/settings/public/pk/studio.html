@@ -6,20 +6,30 @@
     <title>Студия Подоконника — свои живые обои</title>
     <meta name="color-scheme" content="dark" />
 <script>
-/* Подоконник 6: Студия открыта внутри окна настроек — вместо WebView2-моста шлём сообщения родителю */
+/* Подоконник 6: Студия — своё окно (сохраняет через программу) или внутри окна настроек (через родителя) */
 (function(){
-  if (window.parent === window) return;
   var L = [];
+  var inFrame = window.parent !== window;
+  var T = window.__TAURI_INTERNALS__;
+  if (!inFrame && !T) return;
+  function reply(m) { L.forEach(function (f) { f({ data: m }); }); }
   var wv = {
-    postMessage: function (m) { parent.postMessage({ __studio: 1, msg: m }, "*"); },
+    postMessage: function (m) {
+      if (inFrame) { parent.postMessage({ __studio: 1, msg: m }, "*"); return; }
+      if (!m || m.cmd !== "save") return;
+      T.invoke("podokonnik_studio_save", { data: m }).then(function () {
+        reply({ type: "saved", ok: true, error: "" });
+      }, function (e) {
+        var t = String(e && e.message || e), x = t.match(/^[A-Za-z]+\("([\s\S]*)"\)$/);
+        reply({ type: "saved", ok: false, error: "(" + (x ? x[1] : t) + ")" });
+      });
+    },
     addEventListener: function (t, f) { if (t === "message") L.push(f); },
     removeEventListener: function (t, f) { L = L.filter(function (x) { return x !== f; }); }
   };
   window.__pkStudio = wv;
-  window.chrome = window.chrome || {};
-  try { Object.defineProperty(window.chrome, "webview", { value: wv, configurable: true }); } catch (e) { try { window.chrome.webview = wv; } catch (e2) {} }
-  addEventListener("message", function (e) {
-    if (e.source === parent && e.data && e.data.__studio) L.forEach(function (f) { f({ data: e.data.msg }); });
+  if (inFrame) addEventListener("message", function (e) {
+    if (e.source === parent && e.data && e.data.__studio) reply(e.data.msg);
   });
 })();
 </script>

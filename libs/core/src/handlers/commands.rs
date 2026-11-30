@@ -797,6 +797,7 @@ slu_commands_declaration! {
     PodokonnikSaverGet = podokonnik_saver_get() -> PodokonnikSaver,
     PodokonnikSaverSet = @fallible() podokonnik_saver_set(on: bool, minutes: u32),
     PodokonnikSaverTest = podokonnik_saver_test(),
+    PodokonnikStudioOpen = @async() @fallible() podokonnik_studio_open(),
     PodokonnikStudioSave =
         @async()
         @fallible()

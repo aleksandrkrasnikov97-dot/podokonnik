@@ -9,7 +9,6 @@ import { useMemo, useState } from "preact/hooks";
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../components/SettingsBox/index.tsx";
 
 import { ThemeConfigDefinition } from "./components/ThemeConfigDefinition.tsx";
-import { ResourceDescription } from "../ResourceCard.tsx";
 import { resetThemeVariables } from "./application.ts";
 import { themes, widgets } from "../../../state/resources.ts";
 import cs from "../infra.module.css";
@@ -105,10 +104,6 @@ export function ThemeView() {
 
   return (
     <>
-      <SettingsGroup>
-        <ResourceDescription text={theme.metadata.description} />
-      </SettingsGroup>
-
       {affectedWidgets.length > 0 && (
         <SettingsGroup>
           <SettingsSubGroup label={t("resources.affected_widgets")}>

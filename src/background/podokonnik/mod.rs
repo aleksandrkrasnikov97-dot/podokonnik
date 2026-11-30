@@ -221,6 +221,35 @@ impl crate::tauri_handlers::Handlers {
         icons_web::list(page, sort, search).await
     }
 
+    pub async fn podokonnik_studio_open() -> Result<()> {
+        // как в 5.x: Студия — своё большое окно
+        use tauri::Manager as _;
+        let app = crate::app::get_app_handle();
+        if let Some(w) = app.get_webview_window("pk-studio") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+            return Ok(());
+        }
+        let lang = crate::state::FULL_STATE.load().settings.language.clone();
+        let lang = if lang.is_empty() || lang.starts_with("ru") { "ru" } else { "en" };
+        let w = tauri::WebviewWindowBuilder::new(
+            app,
+            "pk-studio",
+            tauri::WebviewUrl::App(format!("react/settings/pk/studio.html?lang={lang}").into()),
+        )
+        .title("Подоконник — Студия")
+        .inner_size(1360.0, 860.0)
+        .min_inner_size(960.0, 620.0)
+        .center()
+        .resizable(true)
+        .decorations(true)
+        .background_color(tauri::window::Color(11, 16, 38, 255))
+        .build()?;
+        let _ = w.set_focus();
+        Ok(())
+    }
+
     pub async fn podokonnik_studio_save(data: serde_json::Value) -> Result<String> {
         wallpapers::studio_save(data).await
     }

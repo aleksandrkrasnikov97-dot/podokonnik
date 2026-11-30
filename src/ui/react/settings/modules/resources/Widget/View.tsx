@@ -21,7 +21,6 @@ import cs from "../infra.module.css";
 import { Button } from "antd";
 
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../components/SettingsBox/index.tsx";
-import { ResourceDescription } from "../ResourceCard.tsx";
 import { RenderBySettingsDeclaration } from "./ConfigRenderer.tsx";
 import { WidgetInstanceSelector } from "./InstanceSelector.tsx";
 import { SeelenWegSettings } from "./seelenweg/infra.tsx";
@@ -86,10 +85,6 @@ function RootWidgetConfiguration({ widgetId, children }: Omit<Props, "monitorId"
 
   return (
     <>
-      <Note>
-        <ResourceDescription text={widget.metadata.description} />
-      </Note>
-
       {widgetPlugins.length > 0 && (
         <SettingsGroup>
           <SettingsSubGroup label={t("resources.included_plugins")}>
@@ -196,10 +191,6 @@ function WidgetConfigOnMonitor({ widgetId, monitorId }: MonitorProps) {
 
   return (
     <>
-      <Note>
-        <ResourceDescription text={widget.metadata.description} />
-      </Note>
-
       {showToggleEnabled && (
         <SettingsGroup>
           <SettingsOption>

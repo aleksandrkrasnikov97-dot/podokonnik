@@ -18,6 +18,35 @@ pub enum BallState {
     Rest,
 }
 
+/// атлас снеговиков: шары 0..3, головы 3..12, руки 12..18, шапки 18..26
+const SNOW_BALL0: usize = 0;
+const SNOW_BALL_N: u32 = 3;
+const SNOW_HEAD0: usize = 3;
+const SNOW_HEAD_N: u32 = 9;
+const SNOW_ARM0: usize = 12;
+const SNOW_ARM_N: u32 = 6;
+const SNOW_HAT0: usize = 18;
+/// шапки (порядок как в art/src/snowhats.png): ширина и низ шапки в радиусах головы, сдвиг по взгляду
+const HAT_FIT: [(f32, f32, f32); 8] = [
+    (1.75, -0.62, 0.00), // ведро
+    (2.10, -0.62, 0.00), // цилиндр
+    (1.85, -0.36, 0.00), // вязаная красная
+    (2.40, -0.40, 0.22), // колпак Деда Мороза
+    (2.20, -0.02, 0.00), // ушанка
+    (1.85, -0.36, 0.00), // вязаная синяя
+    (1.25, -0.80, 0.00), // корона
+    (2.55, -0.55, 0.10), // шляпа ведьмы
+];
+
+/// у каждого снеговика своя голова, руки и шапка — по «look» нижнего шара
+fn snow_pick(id: u32, salt: u32, n: u32) -> usize {
+    let mut h = id.wrapping_mul(2654435761) ^ salt;
+    h ^= h >> 15;
+    h = h.wrapping_mul(2246822519);
+    h ^= h >> 13;
+    (h % n.max(1)) as usize
+}
+
 #[derive(Clone)]
 pub struct Ball {
     pub id: i32,
@@ -588,7 +617,7 @@ impl Engine {
                     !b.dead && b.state == BallState::Rest && b.below < 0 && b.cap == h && (b.x - mx).abs() < 60.0 * s
                 });
                 if ok_snow && free {
-                    let sc = self.rng.range(0.85, 1.15) * s;
+                    let sc = self.rng.range(0.85, 1.15) * 1.5 * s; // крупнее, чтобы были видны лица и шапки
                     let id1 = self.play.new_ball(mx, 0.0, 5.6 * sc, BallState::Rest);
                     let id2 = self.play.new_ball(mx, 0.0, 4.1 * sc, BallState::Rest);
                     let id3 = self.play.new_ball(mx, 0.0, 3.0 * sc, BallState::Rest);
@@ -637,26 +666,100 @@ impl Engine {
                 }
             }
         }
-        // снежки и снеговики — снизу вверх
-        let mut order: Vec<&Ball> = self.play.balls.iter().filter(|b| !b.dead).collect();
-        order.sort_by(|a, b| b.y.total_cmp(&a.y));
-        for b in order {
-            let (x, y) = (b.x - vx, b.y - vy);
-            cv.disc(x, y, b.r, 248.0, 250.0, 255.0, 1.0, 1.0, 0.28);
-        }
-        // лица, руки, шапки — у стопок из двух шаров и выше
-        for base in self.play.balls.iter().filter(|b| !b.dead && b.state == BallState::Rest && b.below < 0) {
-            let mut stack = vec![base];
-            while let Some(up) = self.play.balls.iter().find(|x| !x.dead && x.state == BallState::Rest && x.below == stack.last().unwrap().id) {
-                stack.push(up);
-                if stack.len() > 6 {
-                    break;
-                }
-            }
-            if stack.len() < 2 {
+        // снежки и снеговики — картинками из атласа (art/snowatlas.png, как в 5.x)
+        self.draw_balls(cv, vx, vy);
+    }
+
+    /// снеговики: стопка из 2–3 шаров, каждый следующий меньше → (низ, середина, голова)
+    fn find_men(&self) -> Vec<(usize, Option<usize>, usize)> {
+        let balls = &self.play.balls;
+        let above = |id: i32| balls.iter().position(|x| !x.dead && x.state == BallState::Rest && x.below == id);
+        let mut men = Vec::new();
+        for (i, b) in balls.iter().enumerate() {
+            if b.dead || b.state != BallState::Rest || b.below >= 0 {
                 continue;
             }
-            self.draw_snowman(cv, &stack, base.look, vx, vy);
+            let Some(a1) = above(b.id) else { continue };
+            if balls[a1].r >= b.r * 0.97 {
+                continue;
+            }
+            match above(balls[a1].id) {
+                Some(a2) if balls[a2].r < balls[a1].r * 0.97 && above(balls[a2].id).is_none() => men.push((i, Some(a1), a2)),
+                None => men.push((i, None, a1)),
+                _ => {}
+            }
+        }
+        men
+    }
+
+    fn draw_balls(&self, cv: &mut Canvas, vx: f32, vy: f32) {
+        let s = self.s;
+        let balls = &self.play.balls;
+        let men = self.find_men();
+        let face_of = |base: usize| if balls[base].look & 1 == 0 { 1.0f32 } else { -1.0 };
+
+        // руки — за шарами
+        for &(base, mid, _) in &men {
+            let body = &balls[mid.unwrap_or(base)];
+            let (cx, cy, r) = (body.x - vx, body.y - vy, body.r);
+            let arm = SNOW_ARM0 + snow_pick(balls[base].look, 0x51ed27, SNOW_ARM_N);
+            if self.snow_spr(cv, arm, cx + r * 0.68, cy - r * 0.05, r * 1.4, false)
+                && self.snow_spr(cv, arm, cx - r * 0.68, cy - r * 0.05, r * 1.4, true)
+            {
+                continue;
+            }
+            cv.thin_line(cx - r * 0.75, cy - r * 0.1, cx - r * 1.9, cy - r * 0.75, 95.0, 62.0, 35.0, 1.0);
+            cv.thin_line(cx + r * 0.75, cy - r * 0.1, cx + r * 1.9, cy - r * 0.65, 95.0, 62.0, 35.0, 1.0);
+        }
+
+        // шары снизу вверх: голова снеговика — с лицом, остальные — снежные шары
+        let mut order: Vec<usize> = (0..balls.len()).filter(|&i| !balls[i].dead).collect();
+        order.sort_by(|&a, &b| balls[b].y.total_cmp(&balls[a].y));
+        let mut head_ok: Vec<(usize, bool)> = Vec::new();
+        for i in order {
+            let b = &balls[i];
+            let (x, y) = (b.x - vx, b.y - vy);
+            let man = men.iter().find(|m| m.2 == i);
+            let ok = match man {
+                Some(&(base, _, _)) => {
+                    let si = SNOW_HEAD0 + snow_pick(balls[base].look, 0x9e3779b9, SNOW_HEAD_N);
+                    self.snow_spr(cv, si, x, y, b.r, face_of(base) < 0.0)
+                }
+                None => {
+                    let si = SNOW_BALL0 + snow_pick(b.id as u32, 0x2545f491, SNOW_BALL_N);
+                    self.snow_spr(cv, si, x, y, b.r, false)
+                }
+            };
+            if man.is_some() {
+                head_ok.push((i, ok));
+            }
+            if !ok {
+                cv.disc(x, y, b.r, 248.0, 250.0, 255.0, 1.0, 1.0, 0.28);
+            }
+        }
+
+        // пуговицы и шапки (картинок нет — лицо и шапка рисуются, как раньше)
+        for &(base, mid, top) in &men {
+            let f = face_of(base);
+            let body = &balls[mid.unwrap_or(base)];
+            let br = body.r;
+            let bs = (br * 0.11).max(0.45 * s);
+            cv.disc(body.x - vx, body.y - vy - br * 0.35, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
+            cv.disc(body.x - vx, body.y - vy + br * 0.15, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
+            let sprite_head = head_ok.iter().any(|&(i, ok)| i == top && ok);
+            if sprite_head {
+                let t = &balls[top];
+                let (cx, cy, r) = (t.x - vx, t.y - vy, t.r);
+                // без ушанки (4)
+                const HATS: [usize; 7] = [0, 1, 2, 3, 5, 6, 7];
+                let hi = HATS[snow_pick(balls[base].look, 0x7f4a7c15, HATS.len() as u32)];
+                let (w, bottom, dx) = HAT_FIT[hi];
+                if self.snow_spr(cv, SNOW_HAT0 + hi, cx + f * dx * r, cy + bottom * r, w * r, f < 0.0) {
+                    continue;
+                }
+            }
+            let stack: Vec<&Ball> = [Some(base), mid, Some(top)].into_iter().flatten().map(|i| &balls[i]).collect();
+            self.draw_snowman(cv, &stack, balls[base].look, vx, vy);
         }
     }
 

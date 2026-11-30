@@ -1,6 +1,6 @@
 {
   "name": "seelen-ui",
-  "version": "6.0.20",
+  "version": "6.0.21",
   "description": "Seelen UI Project",
   "type": "module",
   "workspaces": [

@@ -44,15 +44,23 @@
 
 .taskbar[data-has-margin="true"],
 .taskbar[data-size="min-content"] {
-  border-radius: var(--radius-l);
+  border-radius: calc(var(--radius-l) * var(--pk-round, 1));
 
   > .weg-items-container {
-    border-radius: var(--radius-l);
+    border-radius: calc(var(--radius-l) * var(--pk-round, 1));
   }
 }
 
 .taskbar {
-  background-color: oklch(from var(--slu-std-bg-color) l c h / 0.8);
+  // Подоконник: свой цвет и прозрачность из «Оформления»
+  background-color: oklch(
+    from color-mix(
+      in oklch,
+      var(--pk-panel-color, #1e1e28) calc(var(--pk-panel-custom, 0) * 100%),
+      var(--slu-std-bg-color)
+    )
+    l c h / var(--pk-dock-alpha, 0.8)
+  );
 
   &.horizontal {
     > .weg-items-container {
@@ -231,9 +239,9 @@
   gap: var(--item-inner-spacing);
   padding: var(--item-inner-spacing);
 
-  background-color: var(--slu-std-bg-light-color);
+  background-color: oklch(from var(--slu-std-bg-light-color) l c h / var(--pk-items-alpha, 1));
   box-shadow: var(--shadow-s);
-  border-radius: var(--item-border-radius);
+  border-radius: calc(var(--item-border-radius) * var(--pk-round, 1));
 
   height: var(--config-item-size);
   width: var(--config-item-size);

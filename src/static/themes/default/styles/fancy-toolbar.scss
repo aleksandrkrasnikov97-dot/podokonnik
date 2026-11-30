@@ -17,10 +17,18 @@
 }
 
 .ft-bar {
-  background-color: oklch(from var(--slu-std-bg-color) l c h / 0.9);
+  // Подоконник: свой цвет и прозрачность из «Оформления»
+  background-color: oklch(
+    from color-mix(
+      in oklch,
+      var(--pk-panel-color, #1e1e28) calc(var(--pk-panel-custom, 0) * 100%),
+      var(--slu-std-bg-color)
+    )
+    l c h / var(--pk-bar-alpha, 0.9)
+  );
 
   &[data-has-margin="true"] {
-    border-radius: calc((var(--config-item-size) + var(--config-padding) * 2) * 0.3);
+    border-radius: calc((var(--config-item-size) + var(--config-padding) * 2) * 0.3 * var(--pk-round, 1));
   }
 
   // &[data-there-is-maximized-on-background="true"] {} (this attribute exist but is unused)

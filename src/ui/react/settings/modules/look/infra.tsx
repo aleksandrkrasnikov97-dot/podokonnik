@@ -4,22 +4,50 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import type { ThemeId } from "@seelen-ui/lib/types";
-import { Button } from "antd";
+import { Button, ColorPicker } from "antd";
 
-import { settings } from "../../state/mod.ts";
-import { themes, widgets } from "../../state/resources.ts";
+import { saveSettings, settings } from "../../state/mod.ts";
+import { widgets } from "../../state/resources.ts";
 
-import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
+import { PkGroup, PkH2, PkRange, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 
 const DEFAULT_THEME = "@default/theme" as ThemeId;
 
-/** включить/выключить тему (поверх стандартной; позже включённая — главнее) */
-function toggleTheme(id: ThemeId, on: boolean) {
-  const cur = settings.value.activeThemes.filter((x) => x !== id && themes.value.some((t) => t.id === x));
-  const next = on ? [...cur, id] : cur;
-  if (!next.includes(DEFAULT_THEME)) next.unshift(DEFAULT_THEME);
-  settings.value = { ...settings.value, activeThemes: next };
+/** вид панелей — переменные стандартной темы (default/metadata.yml → settings) */
+const VARS = {
+  custom: ["--pk-panel-custom", "0"],
+  color: ["--pk-panel-color", "#1e1e28"],
+  dock: ["--pk-dock-alpha", "0.8"],
+  bar: ["--pk-bar-alpha", "0.9"],
+  items: ["--pk-items-alpha", "1"],
+  round: ["--pk-round", "1"],
+} as const;
+type VarKey = keyof typeof VARS;
+
+function getVar(k: VarKey): string {
+  const [name, def] = VARS[k];
+  return settings.value.byTheme[DEFAULT_THEME]?.[name] ?? def;
 }
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** панели меняются сразу: сохраняем чуть погодя, пока тянут ползунок */
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveSettings().catch(() => {}), 400);
+}
+
+function setVars(patch: Partial<Record<VarKey, string | null>>) {
+  const cur = { ...(settings.value.byTheme[DEFAULT_THEME] ?? {}) };
+  for (const [k, v] of Object.entries(patch) as [VarKey, string | null][]) {
+    const name = VARS[k][0];
+    if (v === null) delete cur[name];
+    else cur[name] = v;
+  }
+  settings.value = { ...settings.value, byTheme: { ...settings.value.byTheme, [DEFAULT_THEME]: cur } };
+  saveSoon();
+}
+
+const num = (k: VarKey) => Number(getVar(k)) || 0;
 
 /** «Оформление»: док, верхняя панель, окна — список, каждая строка ведёт к своим настройкам */
 export function LookView() {
@@ -35,34 +63,46 @@ export function LookView() {
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
 
-  // темы: стандартная — всегда снизу, её не показываем
-  const themeList = themes.value
-    .filter((th) => th.id !== DEFAULT_THEME && !th.id.startsWith("@deprecated"))
-    .toSorted((a, b) =>
-      getResourceText(a.metadata.displayName, i18n.language).localeCompare(getResourceText(b.metadata.displayName, i18n.language))
-    );
-  const active = settings.value.activeThemes;
-
   return (
     <>
-      <PkH2>{t("podokonnik.look.themes")}</PkH2>
+      <PkH2>{t("podokonnik.look.style")}</PkH2>
       <PkGroup>
-        {themeList.map((th) => (
-          <PkRow
-            key={th.id}
-            title={t(`podokonnik.look.thn_${th.id.replace(/[^a-z0-9]/gi, "")}`, {
-              defaultValue: getResourceText(th.metadata.displayName, i18n.language),
-            })}
-            desc={t(`podokonnik.look.th_${th.id.replace(/[^a-z0-9]/gi, "")}`, { defaultValue: "" })}
+        <PkRow title={t("podokonnik.look.custom")} desc={t("podokonnik.look.custom_d")}>
+          {getVar("custom") === "1" && (
+            <ColorPicker
+              value={getVar("color")}
+              disabledAlpha
+              onChangeComplete={(c) => setVars({ color: c.toHexString() })}
+            />
+          )}
+          <PkSwitch value={getVar("custom") === "1"} onChange={(on) => setVars({ custom: on ? "1" : "0" })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.dock_tr")} desc={t("podokonnik.look.dock_tr_d")}>
+          <PkRange
+            value={Math.round((1 - num("dock")) * 100)}
+            onChange={(v) => setVars({ dock: String(1 - v / 100) })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.bar_tr")} desc={t("podokonnik.look.bar_tr_d")}>
+          <PkRange
+            value={Math.round((1 - num("bar")) * 100)}
+            onChange={(v) => setVars({ bar: String(1 - v / 100) })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.items")} desc={t("podokonnik.look.items_d")}>
+          <PkRange value={Math.round(num("items") * 100)} onChange={(v) => setVars({ items: String(v / 100) })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.round")} desc={t("podokonnik.look.round_d")}>
+          <PkRange value={Math.round(num("round") * 100)} max={300} onChange={(v) => setVars({ round: String(v / 100) })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.reset")} desc={t("podokonnik.look.reset_d")}>
+          <Button
+            onClick={() =>
+              setVars({ custom: null, color: null, dock: null, bar: null, items: null, round: null })}
           >
-            {th.settings.length > 0 && active.includes(th.id) && (
-              <Button onClick={() => navigate(`/theme?${new URLSearchParams({ id: th.id })}`)}>
-                {t("podokonnik.look.theme_setup")}
-              </Button>
-            )}
-            <PkSwitch value={active.includes(th.id)} onChange={(on) => toggleTheme(th.id, on)} />
-          </PkRow>
-        ))}
+            {t("podokonnik.look.reset_btn")}
+          </Button>
+        </PkRow>
       </PkGroup>
 
       <PkH2>{t("podokonnik.look.panels")}</PkH2>

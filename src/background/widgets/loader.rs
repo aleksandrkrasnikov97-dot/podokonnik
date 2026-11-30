@@ -435,3 +435,53 @@ pub fn ensure_widget_running(id: &seelen_core::resource::WidgetId) {
 pub fn stop_widget(id: &seelen_core::resource::WidgetId) {
     WIDGET_MANAGER.deployments.get(id, |deploy| deploy.pods.clear());
 }
+
+/// Подоконник: всплывающие окна, которые грузятся по требованию (календарь, сеть, звук, меню и т. п.),
+/// после первого открытия так и висели в памяти. Если такое окно спрятано больше ~3 минут — закрываем его
+/// (при следующем вызове оно откроется заново). Проигрывателем музыки управляет сама музыка.
+pub fn start_idle_reaper() {
+    use std::collections::HashMap;
+    static HIDDEN: std::sync::LazyLock<crate::utils::lock_free::TracedMutex<HashMap<String, u8>>> =
+        std::sync::LazyLock::new(|| crate::utils::lock_free::TracedMutex::new(HashMap::new()));
+    std::thread::spawn(|| {
+        loop {
+            std::thread::sleep(Duration::from_secs(60));
+            // окна собираем под замком, а видимость спрашиваем уже без него
+            let mut windows: Vec<(seelen_core::resource::WidgetId, WidgetWebviewLabel, tauri::WebviewWindow)> = Vec::new();
+            WIDGET_MANAGER.deployments.for_each(|(id, deploy)| {
+                if !deploy.definition.lazy || id.as_str() == "@seelen/podokonnik-player" {
+                    return;
+                }
+                deploy.pods.for_each(|(label, pod)| {
+                    if let Some(w) = &pod.window {
+                        windows.push((id.clone(), label.clone(), w.0.clone()));
+                    }
+                });
+            });
+            let mut kill = Vec::new();
+            {
+                let mut hidden = HIDDEN.lock();
+                hidden.retain(|k, _| windows.iter().any(|(_, l, _)| &l.raw == k));
+                for (id, label, w) in &windows {
+                    let visible = w.is_visible().unwrap_or(true);
+                    let n = hidden.entry(label.raw.clone()).or_insert(0);
+                    if visible {
+                        *n = 0;
+                    } else {
+                        *n += 1;
+                        if *n >= 3 {
+                            kill.push((id.clone(), label.clone()));
+                        }
+                    }
+                }
+                for (_, label) in &kill {
+                    hidden.remove(&label.raw);
+                }
+            }
+            for (id, label) in kill {
+                log::trace!("closing idle widget {label}");
+                WIDGET_MANAGER.deployments.get(&id, |deploy| deploy.kill_pod(&label));
+            }
+        }
+    });
+}

@@ -33,7 +33,15 @@ pub struct Dozer {
     /// попросили приехать сейчас
     pub requested: bool,
     puffs: Vec<Puff>,
+    /// 0 — выезжает: поднимается из-за края дока и растёт; 1 — едет; 2 — уезжает: опускается и уменьшается
+    phase: u8,
+    /// ход появления/ухода, 0..1
+    t: f32,
 }
+
+/// сколько длится появление и уход, секунд
+const RISE_S: f32 = 0.9;
+const SINK_S: f32 = 0.8;
 
 impl Default for Dozer {
     fn default() -> Self {
@@ -50,6 +58,8 @@ impl Default for Dozer {
             timer: 0.0,
             requested: false,
             puffs: Vec::new(),
+            phase: 0,
+            t: 0.0,
         }
     }
 }
@@ -139,6 +149,8 @@ impl Engine {
         self.dozer.cooldown = if self.mows() { 120.0 } else { 45.0 };
         self.dozer.timer = 0.0;
         self.dozer.pile = 0.0;
+        self.dozer.phase = 0;
+        self.dozer.t = 0.0;
     }
 
     pub fn update_dozer(&mut self, dt: f32, w: &World) {
@@ -191,8 +203,11 @@ impl Engine {
             self.dozer.cap = h;
             self.dozer.pile = 0.0;
             self.dozer.dumped = false;
+            self.dozer.phase = 0;
+            self.dozer.t = 0.0;
             let c = &self.caps[&h];
-            self.dozer.x = if self.dozer.dir > 0 { c.r.l as f32 - 40.0 * s } else { c.r.r as f32 + 40.0 * s };
+            // встаёт у самого края дока (задом к краю) и поднимается из-за него
+            self.dozer.x = if self.dozer.dir > 0 { c.r.l as f32 + 14.0 * d } else { c.r.r as f32 - 14.0 * d };
             return;
         }
         let Some(mut c) = self.caps.remove(&self.dozer.cap) else {
@@ -208,6 +223,26 @@ impl Engine {
         let s = self.s;
         let dir = self.dozer.dir;
         let dirf = dir as f32;
+        match self.dozer.phase {
+            0 => {
+                // поднимается из-за края и растёт
+                self.dozer.t += dt / RISE_S;
+                if self.dozer.t >= 1.0 {
+                    self.dozer.phase = 1;
+                    self.dozer.t = 0.0;
+                }
+                return;
+            }
+            2 => {
+                // опускается за край и уменьшается
+                self.dozer.t += dt / SINK_S;
+                if self.dozer.t >= 1.0 {
+                    self.dozer_done();
+                }
+                return;
+            }
+            _ => {}
+        }
         let front0 = self.dozer.x + dirf * 16.5 * d;
         self.dozer.x += dirf * 75.0 * s * dt;
         let front = self.dozer.x + dirf * 16.5 * d;
@@ -295,17 +330,18 @@ impl Engine {
                 self.pile_bit(x, y, r, vx, vy);
             }
         }
-        // доехал до края — сбрасывает
-        let past = if dir > 0 { front > c.r.r as f32 } else { front < c.r.l as f32 };
-        if past && !self.dozer.dumped && !self.mows() {
-            let x = if dir > 0 { c.r.r as f32 } else { c.r.l as f32 };
-            self.dump_pile(x, c.r.t as f32, dir);
-            self.dozer.dumped = true;
+        // доехал до края — сбрасывает кучу за край и уезжает вниз, уменьшаясь
+        let past = if dir > 0 { front >= c.r.r as f32 } else { front <= c.r.l as f32 };
+        if past {
+            if !self.dozer.dumped && !self.mows() {
+                let x = if dir > 0 { c.r.r as f32 } else { c.r.l as f32 };
+                self.dump_pile(x, c.r.t as f32, dir);
+                self.dozer.dumped = true;
+            }
+            self.dozer.phase = 2;
+            self.dozer.t = 0.0;
         }
-        let gone = if dir > 0 { rear > c.r.r as f32 + 10.0 * s } else { rear < c.r.l as f32 - 10.0 * s };
-        if gone {
-            self.dozer_done();
-        }
+        let _ = rear;
         // дымок из трубы
         self.dozer.puff_t += dt;
         if self.dozer.puff_t > 0.16 {
@@ -329,11 +365,23 @@ impl Engine {
         for p in &self.dozer.puffs {
             cv.disc(p.x - w.vx as f32, p.y - w.vy as f32, p.r, 205.0, 205.0, 210.0, 0.28 * (1.0 - p.age / 1.3), 1.5, 0.0);
         }
+        // появление и уход: поднимается из-за края дока и растёт (как в 5.x), уезжая — наоборот
+        let ease = |t: f32| {
+            let t = t.clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let e = match self.dozer.phase {
+            0 => ease(self.dozer.t),
+            2 => 1.0 - ease(self.dozer.t),
+            _ => 1.0,
+        };
+        let k = 0.3 + 0.7 * e;
+        let top = (c.r.t - w.vy) as f32;
         let gx = self.dozer.x - w.vx as f32;
-        let gy = (c.r.t - w.vy) as f32;
+        let gy = top + (1.0 - e) * 26.0 * d;
         let saved = cv.clip_y;
-        cv.clip_y = gy as i32 + 1; // ниже верха панели не рисуем
-        self.dozer_paint(cv, gx, gy, d, self.dozer.dir as f32);
+        cv.clip_y = top as i32 + 1; // ниже верха дока не рисуем — будто выезжает из-за него
+        self.dozer_paint(cv, gx, gy, d * k, self.dozer.dir as f32);
         cv.clip_y = saved;
     }
 

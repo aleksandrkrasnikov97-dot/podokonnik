@@ -443,6 +443,38 @@ mod tests {
         assert!(total > 10.0, "на доке не накопилось: {total}");
     }
 
+    /// снегоуборщик на доке: поднимается из-за края, едет, сгребает снег и опускается за другим краем
+    #[test]
+    fn dozer_on_dock() {
+        let w = world();
+        let mut e = Engine::new(1.0, 0.0, FxSettings { intensity: 100, ..Default::default() }, 9);
+        e.apply_season(SEA_WINTER);
+        let dock = Wi { h: -78, r: Rect { l: 100, t: 530, r: 700, b: 590 }, tb: true, topmost: true, radius: 16.0, ..Default::default() };
+        e.set_windows(vec![dock], &w);
+        for _ in 0..1200 {
+            e.update(1.0 / 60.0, &w);
+        }
+        let before: f32 = e.caps[&-78].d.iter().sum();
+        e.dozer.requested = true;
+        let mut was_active = false;
+        let mut buf = Vec::new();
+        for i in 0..60 * 20 {
+            e.update(1.0 / 60.0, &w);
+            was_active |= e.dozer.active;
+            if i % 30 == 0 {
+                let mut cv = canvas(&mut buf, 800, 600);
+                e.draw(&mut cv, &w);
+            }
+            if was_active && !e.dozer.active {
+                break;
+            }
+        }
+        assert!(was_active, "снегоуборщик не выехал");
+        assert!(!e.dozer.active, "снегоуборщик не уехал");
+        let after: f32 = e.caps[&-78].d.iter().sum();
+        assert!(after < before, "снег не убран: {before} -> {after}");
+    }
+
     /// окно выше по Z закрывает часть сугроба нижнего окна
     #[test]
     fn upper_window_hides_cells() {

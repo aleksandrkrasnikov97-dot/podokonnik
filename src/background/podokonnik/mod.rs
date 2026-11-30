@@ -40,11 +40,35 @@ static FX_SETTINGS: LazyLock<TracedMutex<PodokonnikFxSettings>> =
     LazyLock::new(|| TracedMutex::new(load_settings()));
 
 /// запуск при старте приложения
+/// где виден док на каждом мониторе: метка окна дока → (l, t, r, b, скругление)
+static DOCKS: std::sync::LazyLock<TracedMutex<std::collections::HashMap<String, (i32, i32, i32, i32, f32)>>> =
+    std::sync::LazyLock::new(|| TracedMutex::new(std::collections::HashMap::new()));
+
+fn push_docks() {
+    let docks: Vec<podokonnik_fx::DockRect> = DOCKS
+        .lock()
+        .iter()
+        .map(|(id, &(l, t, r, b, radius))| {
+            // постоянный номер по метке окна (не пересекается с настоящими окнами — отрицательный)
+            let mut h: u32 = 2166136261;
+            for c in id.bytes() {
+                h ^= c as u32;
+                h = h.wrapping_mul(16777619);
+            }
+            podokonnik_fx::DockRect { id: -((h as isize) | 1), l, t, r, b, radius }
+        })
+        .collect();
+    if let Some(fx) = FX.lock().as_ref() {
+        fx.set_docks(docks);
+    }
+}
+
 pub fn start() {
     FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();
     let fx = podokonnik_fx::start(to_fx(&settings));
     *FX.lock() = Some(fx);
+    push_docks();
     log::info!("Подоконник: эффекты запущены");
     tray::create(settings.enabled).log_error();
     update::start();
@@ -145,6 +169,22 @@ impl crate::tauri_handlers::Handlers {
             crate::widgets::loader::hard_restart_widget(&seelen_core::resource::WidgetId::known_wall());
         });
         Ok(())
+    }
+
+    /// док сообщает, где он виден на экране (или что спрятан) — снег копится на нём, как на панели задач
+    pub fn podokonnik_dock_rect(id: String, rect: Option<Vec<i32>>, radius: f32) {
+        {
+            let mut d = DOCKS.lock();
+            match rect {
+                Some(r) if r.len() == 4 => {
+                    d.insert(id, (r[0], r[1], r[2], r[3], radius));
+                }
+                _ => {
+                    d.remove(&id);
+                }
+            }
+        }
+        push_docks();
     }
 
     pub fn podokonnik_vpn_get() -> seelen_core::state::PodokonnikVpn {

@@ -887,7 +887,28 @@ pub fn run(shared: Arc<Shared>) {
                         out: Vec::new(),
                     };
                     EnumWindows(Some(win_enum), &mut cx as *mut _ as LPARAM);
-                    let list = std::mem::take(&mut cx.out);
+                    let mut list = std::mem::take(&mut cx.out);
+                    // док Подоконника — поверх всех окон, как панель задач
+                    let docks = shared.docks.lock().map(|d| d.clone()).unwrap_or_default();
+                    if set.caps_taskbar || set.bg_only {
+                        for (i, d) in docks.iter().enumerate() {
+                            if d.r - d.l < 8 || d.b - d.t < 8 {
+                                continue;
+                            }
+                            list.insert(
+                                i,
+                                Wi {
+                                    h: d.id,
+                                    r: Rect { l: d.l, t: d.t, r: d.r, b: d.b },
+                                    tb: true,
+                                    topmost: true,
+                                    no_snow: !set.caps_taskbar,
+                                    radius: d.radius,
+                                    ..Default::default()
+                                },
+                            );
+                        }
+                    }
                     eng.set_windows(list, &w);
                 } else if !want_wins && !eng.wins.is_empty() {
                     eng.set_windows(Vec::new(), &w);

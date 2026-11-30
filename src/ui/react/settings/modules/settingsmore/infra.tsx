@@ -10,6 +10,7 @@ import { Button, Modal, Select } from "antd";
 import { useEffect, useState } from "react";
 import type { PodokonnikSaver } from "@seelen-ui/lib/types";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
+import { getUnstableOptimizations, setUnstableOptimizations } from "../developer/application.ts";
 
 const act = (action: string) => invoke(SeelenCommand.PodokonnikAppAction, { action }).catch(() => {});
 const open = (url: string) => invoke(SeelenCommand.OpenFile, { path: url }).catch(() => window.open(url, "_blank"));
@@ -53,6 +54,9 @@ export function PodokonnikAppSettings() {
             <Button onClick={() => invoke(SeelenCommand.PodokonnikSaverTest)}>{t("podokonnik.app.saver_test")}</Button>
           </PkRow>
         )}
+        <PkRow title={t("podokonnik.app.ram")} desc={t("podokonnik.app.ram_d")}>
+          <PkSwitch value={getUnstableOptimizations()} onChange={setUnstableOptimizations} />
+        </PkRow>
         <PkRow title={t("podokonnik.app.updates")} desc={t("podokonnik.app.updates_d")}>
           <Button onClick={() => act("check_update")}>{t("podokonnik.app.updates_btn")}</Button>
         </PkRow>

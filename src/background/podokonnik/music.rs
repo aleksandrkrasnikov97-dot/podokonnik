@@ -237,7 +237,30 @@ pub fn start() {
     });
 }
 
+/// проигрыватель (скрытый виджет) держим запущенным, только пока музыка или радио включены:
+/// выключили — через 30 секунд закрываем, он больше не занимает память
+static PLAYER_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static PLAYER_IDLE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn player_keep(active: bool, idle_step: u32) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let id = seelen_core::resource::WidgetId::from("@seelen/podokonnik-player");
+    if active {
+        PLAYER_IDLE.store(0, SeqCst);
+        if !PLAYER_RUNNING.swap(true, SeqCst) {
+            crate::widgets::loader::ensure_widget_running(&id);
+        }
+    } else if PLAYER_IDLE.fetch_add(idle_step, SeqCst) + idle_step >= 30 && PLAYER_RUNNING.swap(false, SeqCst) {
+        crate::widgets::loader::stop_widget(&id);
+    }
+}
+
 fn tick(minute: bool) {
+    let active_now = {
+        let m = MUSIC.lock();
+        m.s.on || m.s.radio_on
+    };
+    player_keep(active_now, 1);
     let mut changed = false;
     let mut resend = false;
     {
@@ -376,6 +399,8 @@ fn send_command(save_settings: bool) {
     if save_settings {
         save(&s).log_error();
     }
+    // проигрыватель запустится и сам попросит команду («ready»)
+    player_keep(s.on || s.radio_on, 0);
     emit_to_webviews(SeelenEvent::PodokonnikPlayer, cmd);
     notify();
 }

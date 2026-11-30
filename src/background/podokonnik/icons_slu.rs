@@ -43,6 +43,9 @@ fn ico_to_png(ico: &str, out: &std::path::Path) -> bool {
     }
     let Ok(bytes) = std::fs::read(ico) else { return false };
     let Ok(img) = image::load_from_memory(&bytes) else { return false };
+    // в доке и «Пуске» значок не больше 64 пикселей — 128 хватает и для 200% масштаба,
+    // а памяти в каждом окне занимает вчетверо меньше, чем 256
+    let img = if img.width() > 128 { img.resize(128, 128, image::imageops::FilterType::Lanczos3) } else { img };
     img.to_rgba8().save_with_format(out, image::ImageFormat::Png).is_ok()
 }
 
@@ -97,7 +100,7 @@ pub async fn apply(items: Vec<Item>) -> Result<()> {
                 }
             }
             for it in items {
-                let rel = format!("icons/{}.png", hash(&it.ico));
+                let rel = format!("icons/{}-128.png", hash(&it.ico));
                 if !ico_to_png(&it.ico, &dir.join(&rel)) {
                     continue;
                 }

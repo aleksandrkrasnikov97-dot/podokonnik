@@ -189,6 +189,21 @@ pub struct Shared {
     pub ny_demo: AtomicBool,
     /// сколько молний ударило (обои вспыхивают)
     pub bolts: AtomicU32,
+    /// док Подоконника (Seelen): видимые прямоугольники на экране — снег на них копится, как на панели задач
+    pub docks: Mutex<Vec<DockRect>>,
+}
+
+/// видимый док на экране (в физических пикселях)
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DockRect {
+    /// постоянный номер дока (по монитору)
+    pub id: isize,
+    pub l: i32,
+    pub t: i32,
+    pub r: i32,
+    pub b: i32,
+    /// скругление углов, пикселей
+    pub radius: f32,
 }
 
 impl FxSettings {
@@ -243,6 +258,13 @@ impl Fx {
     }
 
     /// счётчик ударов молнии — растёт с каждой молнией
+    /// где сейчас док (пустой список — дока нет или он спрятан)
+    pub fn set_docks(&self, docks: Vec<DockRect>) {
+        if let Ok(mut d) = self.shared.docks.lock() {
+            *d = docks;
+        }
+    }
+
     pub fn bolts(&self) -> u32 {
         self.shared.bolts.load(Ordering::Relaxed)
     }
@@ -279,6 +301,7 @@ pub fn start(settings: FxSettings) -> Fx {
         fireworks: AtomicBool::new(false),
         ny_demo: AtomicBool::new(false),
         bolts: AtomicU32::new(0),
+        docks: Mutex::new(Vec::new()),
     });
     let sh = shared.clone();
     let thread = std::thread::Builder::new()
@@ -394,6 +417,30 @@ mod tests {
         e.set_windows(vec![], &w);
         assert!(e.caps.is_empty());
         assert!(e.parts.iter().filter(|p| p.clump).count() > before);
+    }
+
+    /// док Подоконника (как панель задач): снег копится и на нём
+    #[test]
+    fn snow_on_dock() {
+        let w = world();
+        let mut e = Engine::new(1.0, 0.0, FxSettings { intensity: 100, ..Default::default() }, 9);
+        e.apply_season(SEA_WINTER);
+        let dock = Wi {
+            h: -77,
+            r: Rect { l: 100, t: 530, r: 700, b: 590 },
+            tb: true,
+            topmost: true,
+            radius: 16.0,
+            ..Default::default()
+        };
+        e.set_windows(vec![dock], &w);
+        for _ in 0..1800 {
+            e.update(1.0 / 60.0, &w);
+        }
+        let c = &e.caps[&-77];
+        assert!(c.taskbar);
+        let total: f32 = c.d.iter().sum();
+        assert!(total > 10.0, "на доке не накопилось: {total}");
     }
 
     /// окно выше по Z закрывает часть сугроба нижнего окна

@@ -15,6 +15,7 @@
   import { createDragDropManager } from "libs/ui/dnd.ts";
   import type { SwItem } from "../types.ts";
   import DockItemsGroup from "./DockItemsGroup.svelte";
+  import { reportDockRect } from "../podokonnikDock.ts";
   import WegItemSwitch from "./WegItemSwitch.svelte";
 
   // Workaround for https://github.com/clauderic/dnd-kit/issues/2112
@@ -96,6 +97,7 @@
   class:vertical={!isHorizontal}
   class:hidden={dockShouldBeHidden.value}
   oncontextmenu={onContextMenu}
+  {@attach reportDockRect}
 >
   <BackgroundByLayers />
   <div class="weg-items-container">

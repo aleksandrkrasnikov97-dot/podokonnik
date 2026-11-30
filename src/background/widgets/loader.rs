@@ -420,3 +420,18 @@ pub fn hard_restart_widget(id: &seelen_core::resource::WidgetId) {
         deploy.pods.for_each(|(_, pod)| pod.hard_restart());
     });
 }
+
+/// Запустить виджет, который грузится по требованию (lazy), если он ещё не запущен.
+pub fn ensure_widget_running(id: &seelen_core::resource::WidgetId) {
+    WIDGET_MANAGER.deployments.get(id, |deploy| {
+        deploy.reconcile();
+        if !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire) {
+            deploy.start_all_webviews();
+        }
+    });
+}
+
+/// Закрыть все окна виджета (lazy-виджет сам больше не поднимется, пока его не позовут).
+pub fn stop_widget(id: &seelen_core::resource::WidgetId) {
+    WIDGET_MANAGER.deployments.get(id, |deploy| deploy.pods.clear());
+}

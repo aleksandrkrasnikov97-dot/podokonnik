@@ -794,6 +794,9 @@ slu_commands_declaration! {
         podokonnik_set_wall(settings: PodokonnikWallSettings),
     PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
     PodokonnikCommIsMod = podokonnik_comm_is_mod() -> bool,
+    PodokonnikSaverGet = podokonnik_saver_get() -> PodokonnikSaver,
+    PodokonnikSaverSet = @fallible() podokonnik_saver_set(on: bool, minutes: u32),
+    PodokonnikSaverTest = podokonnik_saver_test(),
     PodokonnikStudioSave =
         @async()
         @fallible()

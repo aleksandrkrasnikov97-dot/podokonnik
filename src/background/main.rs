@@ -71,6 +71,16 @@ async fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(1);
     }
 
+    // Подоконник: нас запустила Windows как заставку (Podokonnik.scr /s, /p, /c)
+    if let Some(mode) = podokonnik::saver::scr_mode() {
+        match mode {
+            's' => podokonnik::saver::scr_show_and_wait(),
+            'c' if is_already_running() => SelfPipe::request_open_settings().await.log_error(),
+            _ => {}
+        }
+        return std::process::ExitCode::from(0);
+    }
+
     if let Err(err) = handle_console_client().await {
         log::error!("Failed to execute command: {err:?}");
         return std::process::ExitCode::from(1);

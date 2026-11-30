@@ -15,6 +15,7 @@ pub mod music;
 mod legacy_windows;
 mod tray;
 pub mod update;
+pub mod saver;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;
@@ -55,6 +56,7 @@ pub fn start() {
     hotkeys::sync(settings.hotkeys);
     weather::start();
     start_power_watch();
+    saver::start();
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
         let mut seen = 0u32;
@@ -221,6 +223,18 @@ impl crate::tauri_handlers::Handlers {
 
     pub async fn podokonnik_studio_save(data: serde_json::Value) -> Result<String> {
         wallpapers::studio_save(data).await
+    }
+
+    pub fn podokonnik_saver_get() -> seelen_core::state::PodokonnikSaver {
+        seelen_core::state::PodokonnikSaver { on: saver::installed(), minutes: saver::minutes() }
+    }
+
+    pub fn podokonnik_saver_set(on: bool, minutes: u32) -> Result<()> {
+        saver::set(on, minutes)
+    }
+
+    pub fn podokonnik_saver_test() {
+        saver::show();
     }
 
     pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {

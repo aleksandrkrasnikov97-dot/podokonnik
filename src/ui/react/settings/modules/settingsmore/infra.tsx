@@ -6,8 +6,9 @@ import { RoutePath } from "../../components/navigation/routes.tsx";
 
 import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import { Button, Modal } from "antd";
-import { useEffect } from "react";
+import { Button, Modal, Select } from "antd";
+import { useEffect, useState } from "react";
+import type { PodokonnikSaver } from "@seelen-ui/lib/types";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
 
 const act = (action: string) => invoke(SeelenCommand.PodokonnikAppAction, { action }).catch(() => {});
@@ -20,10 +21,38 @@ export function PodokonnikAppSettings() {
     loadFxSettings();
   }, []);
   const fx = fxSettings.value;
+  const [saver, setSaver] = useState<PodokonnikSaver | null>(null);
+  useEffect(() => {
+    invoke(SeelenCommand.PodokonnikSaverGet).then(setSaver).catch(() => {});
+  }, []);
+  const setSaverOn = async (on: boolean, minutes: number) => {
+    try {
+      await invoke(SeelenCommand.PodokonnikSaverSet, { on, minutes });
+    } catch {
+      // ничего: покажем, что на самом деле
+    }
+    invoke(SeelenCommand.PodokonnikSaverGet).then(setSaver).catch(() => {});
+  };
   return (
     <>
       <PkH2>{t("podokonnik.app.title")}</PkH2>
       <PkGroup>
+        {saver && (
+          <PkRow title={t("podokonnik.app.saver")} desc={t("podokonnik.app.saver_d")}>
+            <PkSwitch value={saver.on} onChange={(on) => setSaverOn(on, saver.minutes)} />
+          </PkRow>
+        )}
+        {saver?.on && (
+          <PkRow title={t("podokonnik.app.saver_min")} desc={t("podokonnik.app.saver_min_d")}>
+            <Select
+              value={saver.minutes}
+              popupMatchSelectWidth={false}
+              options={[1, 3, 5, 10, 15, 20, 30, 45, 60].map((m) => ({ value: m, label: t("podokonnik.app.min", { n: m }) }))}
+              onChange={(m: number) => setSaverOn(true, m)}
+            />
+            <Button onClick={() => invoke(SeelenCommand.PodokonnikSaverTest)}>{t("podokonnik.app.saver_test")}</Button>
+          </PkRow>
+        )}
         <PkRow title={t("podokonnik.app.updates")} desc={t("podokonnik.app.updates_d")}>
           <Button onClick={() => act("check_update")}>{t("podokonnik.app.updates_btn")}</Button>
         </PkRow>

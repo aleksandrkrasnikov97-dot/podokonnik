@@ -1129,6 +1129,12 @@ podokonnik:
     count: '{{n}} icons'
     games: 'games: {{n}}'
   app:
+    saver: "Windows screensaver"
+    saver_d: "When the computer is idle: your wallpaper full screen with a clock (no live wallpaper: a night sky). Any mouse movement closes it"
+    saver_min: "Start the screensaver after"
+    saver_min_d: "How long to wait without mouse and keyboard"
+    saver_test: "Preview"
+    min: "{{n}} min"
     title: Podokonnik
     updates: Updates
     updates_d: Podokonnik checks by itself; you can check right now

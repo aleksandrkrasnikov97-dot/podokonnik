@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Подоконник — заставка</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: none; }
+  canvas, video, img, iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  iframe { pointer-events: none; }
+  #clock { position: fixed; left: 6vw; bottom: 10vh; z-index: 10; pointer-events: none; color: #fff;
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+  #clock .t { font-size: 13vh; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+  #clock .d { font-size: 3vh; opacity: .85; margin-top: 1.4vh; }
+</style>
+</head>
+<body>
+<div id="clock"><div class="t"></div><div class="d"></div></div>
+<script>
+// Заставка Подоконника (как в 5.x): ваши обои во весь экран и часы; нет обоев — ночное небо со звёздами и луной
+(function () {
+  var cfg = window.__PK_SAVER || {};
+  var loc = (cfg.lang || "ru").indexOf("ru") === 0 ? "ru-RU" : "en-GB";
+  var t = document.querySelector("#clock .t"), d = document.querySelector("#clock .d");
+  function tick() {
+    var n = new Date();
+    t.textContent = n.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+    var s = n.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" });
+    d.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  function src(p) {
+    var i = window.__TAURI_INTERNALS__;
+    if (i && i.convertFileSrc) return i.convertFileSrc(p, "asset");
+    return "http://asset.localhost/" + encodeURIComponent(p);
+  }
+  var el = null;
+  if (cfg.path && cfg.kind === "video") {
+    el = document.createElement("video");
+    el.autoplay = true; el.loop = true; el.muted = true; el.playsInline = true;
+    el.src = src(cfg.path);
+  } else if (cfg.path && cfg.kind === "image") {
+    el = document.createElement("img");
+    el.src = src(cfg.path);
+  } else if (cfg.path && cfg.kind === "web") {
+    el = document.createElement("iframe");
+    el.src = src(cfg.path);
+  }
+  if (el) {
+    el.onerror = function () { el.remove(); sky(); };
+    document.body.insertBefore(el, document.body.firstChild);
+    return;
+  }
+  sky();
+
+  function sky() {
+    var c = document.createElement("canvas");
+    document.body.insertBefore(c, document.body.firstChild);
+    var x = c.getContext("2d"), W, H, D, stars = [], shoot = null;
+    function size() {
+      D = devicePixelRatio || 1; W = c.width = innerWidth * D; H = c.height = innerHeight * D;
+      stars = [];
+      for (var i = 0; i < 360; i++) stars.push({ x: Math.random() * W, y: Math.pow(Math.random(), 1.3) * H * 0.85,
+        r: (0.4 + Math.random() * 1.4) * D, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5 });
+    }
+    addEventListener("resize", size); size();
+    function frame(tm) {
+      requestAnimationFrame(frame);
+      tm /= 1000;
+      var g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#050816"); g.addColorStop(0.6, "#0d1838"); g.addColorStop(1, "#1d2a55");
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        x.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(tm * s.s + s.p)); x.fillStyle = "#fff";
+        x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.283); x.fill();
+      }
+      x.globalAlpha = 1;
+      var mx = W * 0.78, my = H * 0.22, mr = Math.min(W, H) * 0.06;
+      var mg = x.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 4);
+      mg.addColorStop(0, "rgba(255,245,220,.25)"); mg.addColorStop(1, "rgba(255,245,220,0)");
+      x.fillStyle = mg; x.beginPath(); x.arc(mx, my, mr * 4, 0, 6.283); x.fill();
+      x.fillStyle = "#fff6df"; x.beginPath(); x.arc(mx, my, mr, 0, 6.283); x.fill();
+      x.fillStyle = "#0b1430"; x.beginPath(); x.arc(mx + mr * 0.45, my - mr * 0.2, mr * 0.92, 0, 6.283); x.fill();
+      if (!shoot && Math.random() < 0.004) shoot = { x: Math.random() * W * 0.7, y: Math.random() * H * 0.3,
+        vx: (6 + Math.random() * 6) * D, vy: (2 + Math.random() * 3) * D, l: 1 };
+      if (shoot) {
+        shoot.x += shoot.vx; shoot.y += shoot.vy; shoot.l -= 0.02;
+        var sg = x.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 12, shoot.y - shoot.vy * 12);
+        sg.addColorStop(0, "rgba(255,255,255," + shoot.l + ")"); sg.addColorStop(1, "rgba(255,255,255,0)");
+        x.strokeStyle = sg; x.lineWidth = 2 * D; x.beginPath(); x.moveTo(shoot.x, shoot.y);
+        x.lineTo(shoot.x - shoot.vx * 12, shoot.y - shoot.vy * 12); x.stroke();
+        if (shoot.l <= 0) shoot = null;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

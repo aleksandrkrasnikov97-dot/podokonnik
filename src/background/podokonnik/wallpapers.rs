@@ -306,6 +306,27 @@ pub fn apply(id: &str) -> Result<()> {
     Ok(())
 }
 
+/// обои, которые сейчас стоят: ("video" | "image" | "web", файл) — для заставки
+pub fn current_file() -> Option<(String, PathBuf)> {
+    let state = FULL_STATE.load();
+    let s = &state.settings;
+    if !s.by_widget.wall.enabled {
+        return None;
+    }
+    let cid = s.by_widget.wall.default_collection?;
+    let col = s.wallpaper_collections.iter().find(|c| c.id == cid)?;
+    let wid = col.wallpapers.first()?;
+    let wp = RESOURCES.wallpapers.get_sync(wid)?;
+    let file = wp.metadata.directory().ok()?.join(wp.filename.as_ref()?);
+    let kind = match wp.r#type {
+        WallpaperKind::Video => "video",
+        WallpaperKind::Image => "image",
+        WallpaperKind::Web => "web",
+        _ => return None,
+    };
+    file.exists().then(|| (kind.to_string(), file))
+}
+
 /// папка с обоями пользователя (открыть в Проводнике)
 /// Ctrl+Alt+P: живые обои — выключить / включить
 pub fn toggle_pause() -> Result<()> {

@@ -456,3 +456,13 @@ pub struct PodokonnikIconState {
     /// итог: done:N, restored, error:…
     pub message: String,
 }
+
+/// Подоконник: заставка Windows
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikSaver {
+    pub on: bool,
+    /// через сколько минут без дела
+    pub minutes: u32,
+}

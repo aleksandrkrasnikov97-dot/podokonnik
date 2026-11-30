@@ -8,6 +8,7 @@ pub mod cursors;
 mod cursors_web;
 mod hotkeys;
 pub mod icons;
+mod icons_slu;
 mod icons_web;
 mod icons_win;
 pub mod music;

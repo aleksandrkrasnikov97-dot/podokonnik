@@ -166,6 +166,8 @@
       width: 56px;
       height: 56px;
       background-repeat: no-repeat;
+      /* картинка домиков — в двойном размере (672×112), шесть штук в ряд */
+      background-size: 336px 56px;
     }
   }
 }

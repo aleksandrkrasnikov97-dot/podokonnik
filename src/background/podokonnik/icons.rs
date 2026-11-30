@@ -289,6 +289,8 @@ struct Shortcut {
     exe: String,
     name: String,
     full: String,
+    /// куда ведёт ярлык (.exe)
+    target: String,
     ico_file: String,
     ico_idx: i32,
     url: bool,
@@ -325,6 +327,7 @@ fn scan(dir: &str, out: &mut Vec<Shortcut>, depth: u32) {
             s.ico_idx = win::ini_get("InternetShortcut", "IconIndex", &ps).and_then(|x| x.trim().parse().ok()).unwrap_or(0);
         } else if let Some(li) = win::read_link(&ps) {
             s.full = format!("{} {}", li.target, li.args).to_lowercase();
+            s.target = li.target.clone();
             let t = li.target.to_lowercase();
             let f = t.rsplit(['\\', '/']).next().unwrap_or(&t).to_string();
             s.exe = f.strip_suffix(".exe").unwrap_or(&f).to_string();
@@ -662,6 +665,7 @@ pub async fn restore() -> Result<()> {
     .await
     .unwrap_or((0, 0));
     let (n, left) = n;
+    super::icons_slu::remove().await.log_error();
     set_applied("");
     {
         let mut s = SETTINGS.lock().clone();
@@ -734,6 +738,7 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
     .unwrap_or(0);
     if opt.pack.is_empty() {
         set_applied("");
+        super::icons_slu::remove().await.log_error();
         tokio::task::spawn_blocking(|| {
             win::com_init();
             refresh_shell();
@@ -982,6 +987,8 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
         let mut admin: Vec<String> = Vec::new();
         let mut touched: HashSet<String> = HashSet::new();
         let mut taskbar = false;
+        // те же значки — для дока и «Пуска» Seelen
+        let mut slu: Vec<super::icons_slu::Item> = Vec::new();
         let mut put = |bk: &mut Backup, s: &Shortcut, ico: &str, admin: &mut Vec<String>, changed: &mut i32| {
             touched.insert(s.path.to_lowercase());
             if set_shortcut(bk, s, ico) {
@@ -1003,10 +1010,13 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
         for (s, id) in &jobs {
             if let Some(p) = ico(id) {
                 put(&mut bk, s, &p, &mut admin, &mut changed);
+                slu.push(super::icons_slu::Item { link: s.path.clone(), target: s.target.clone(), ico: p });
             }
         }
         for (s, p) in &framed {
-            put(&mut bk, s, &p.to_string_lossy(), &mut admin, &mut changed);
+            let p = p.to_string_lossy().to_string();
+            put(&mut bk, s, &p, &mut admin, &mut changed);
+            slu.push(super::icons_slu::Item { link: s.path.clone(), target: s.target.clone(), ico: p });
         }
         drop(put);
         // общие ярлыки, которые этот пак не трогает, — вернуть как было (тем же запросом прав)
@@ -1081,10 +1091,17 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
         }
         bk.save();
         refresh_shell();
-        (changed, admin_failed, admin_left, taskbar)
+        (changed, admin_failed, admin_left, taskbar, slu)
     })
     .await
     .map_err(|e| e.to_string())?;
+    let (c0, c1, c2, c3, slu) = changed;
+    let changed = (c0, c1, c2, c3);
+    let slu_n = slu.len();
+    if let Err(e) = super::icons_slu::apply(slu).await {
+        log::error!("значки: пак для дока не вышел: {e}");
+    }
+    log::info!("значки: в доке и «Пуске» Seelen — {slu_n}");
     set_applied(&opt.pack);
     log::info!("значки: пак {} — поставлено {}, без прав не вышло {}", opt.pack, changed.0, changed.2);
     if changed.1 {

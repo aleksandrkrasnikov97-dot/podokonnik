@@ -8,6 +8,7 @@ pub mod cursors;
 mod cursors_web;
 mod hotkeys;
 pub mod icons;
+mod glass;
 mod icons_slu;
 mod icons_web;
 mod icons_win;
@@ -40,6 +41,20 @@ static FX_SETTINGS: LazyLock<TracedMutex<PodokonnikFxSettings>> =
     LazyLock::new(|| TracedMutex::new(load_settings()));
 
 /// запуск при старте приложения
+/// стекло и анимация окон других программ: слушаем, какие окна показались и закрылись
+fn start_windows_fx() {
+    use crate::platform::hook::{HookManager, WindowEvent};
+    use crate::platform::window::WindowsWindowExt;
+    glass::start();
+    HookManager::subscribe(|(event, window)| match event {
+        WindowEvent::Shown => glass::on_shown(window.hwnd().0 as isize, true),
+        // вернулось после смены рабочего стола — только стекло, без анимации
+        WindowEvent::Uncloaked => glass::on_shown(window.hwnd().0 as isize, false),
+        WindowEvent::Destroyed => glass::on_destroyed(window.hwnd().0 as isize),
+        _ => {}
+    });
+}
+
 /// где виден док на каждом мониторе: метка окна дока → (l, t, r, b, скругление)
 static DOCKS: std::sync::LazyLock<TracedMutex<std::collections::HashMap<String, (i32, i32, i32, i32, f32)>>> =
     std::sync::LazyLock::new(|| TracedMutex::new(std::collections::HashMap::new()));
@@ -85,6 +100,7 @@ pub fn start() {
     saver::start();
     vpn::start();
     crate::widgets::loader::start_idle_reaper();
+    start_windows_fx();
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
         let mut seen = 0u32;
@@ -105,6 +121,7 @@ pub fn start() {
 }
 
 pub fn stop() {
+    glass::stop();
     let fx = FX.lock().take();
     if let Some(fx) = fx {
         fx.stop();
@@ -186,6 +203,14 @@ impl crate::tauri_handlers::Handlers {
             }
         }
         push_docks();
+    }
+
+    pub fn podokonnik_windows_get() -> seelen_core::state::PodokonnikWindows {
+        glass::get()
+    }
+
+    pub fn podokonnik_windows_set(settings: seelen_core::state::PodokonnikWindows) -> Result<()> {
+        glass::set(settings)
     }
 
     pub fn podokonnik_vpn_get() -> seelen_core::state::PodokonnikVpn {

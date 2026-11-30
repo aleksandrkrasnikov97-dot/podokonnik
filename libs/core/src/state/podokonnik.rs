@@ -457,6 +457,41 @@ pub struct PodokonnikIconState {
     pub message: String,
 }
 
+/// Подоконник: окна других программ — стекло, прозрачность и анимация появления
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikWindows {
+    /// стекло и прозрачность включены
+    pub glass: bool,
+    /// 0 — только прозрачность, 1 — акрил, 2 — Mica, 3 — Mica Alt
+    pub effect: i32,
+    /// непрозрачность окон, % (40..100)
+    pub opacity: u32,
+    /// тёмные заголовки
+    pub dark_titles: bool,
+    /// появление окон: 0 — как в Windows, 1 — как на Mac, 2 — растворение, 3 — всплытие, 4 — пружина
+    pub anim: i32,
+    /// длительность появления, мс
+    pub anim_ms: u32,
+    /// программы, которые не трогаем (имя .exe)
+    pub exclude: Vec<String>,
+}
+
+impl Default for PodokonnikWindows {
+    fn default() -> Self {
+        Self {
+            glass: false,
+            effect: 1,
+            opacity: 92,
+            dark_titles: false,
+            anim: 0,
+            anim_ms: 260,
+            exclude: Vec::new(),
+        }
+    }
+}
+
 /// Подоконник: VPN через Happ
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]

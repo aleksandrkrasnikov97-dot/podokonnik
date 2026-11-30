@@ -13,6 +13,7 @@ import { MusicPage } from "./modules/music/infra.tsx";
 import { PetPage } from "./modules/pet/infra.tsx";
 import { StudioPage } from "./modules/studio/infra.tsx";
 import { VpnPage } from "./modules/vpn/infra.tsx";
+import { WindowsFxPage } from "./modules/windowsfx/infra.tsx";
 import { IconsPage } from "./modules/icons/infra.tsx";
 import { MoreSettings, PodokonnikAppSettings } from "./modules/settingsmore/infra.tsx";
 import { ResourcesView } from "./modules/resources/infra.tsx";
@@ -49,6 +50,7 @@ export function Routing() {
         <Route path="pet" Component={PetPage} />
         <Route path="studio" Component={StudioPage} />
         <Route path="vpn" Component={VpnPage} />
+        <Route path="windows" Component={WindowsFxPage} />
         <Route path="icons" Component={IconsPage} />
         <Route path={RoutePath.Effects} Component={PodokonnikEffects} />
         <Route path={RoutePath.Security} Component={Security} />

@@ -545,6 +545,7 @@ podokonnik:
     shake: Shake off windows
   intensity: Intensity
   lead:
+    windows: "Glassy, see-through windows of other apps and smooth window opening like on a Mac. Turn it off and everything goes back."
     vpn: "Podokonnik turns the VPN in the Happ app on and off — here or with the shield button in the dock next to Start. Servers and subscriptions stay in Happ."
     studio: "Make your own live wallpaper: parallax layers, mouse tracking, particles and video. Press “Save” and it’s on your desktop."
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
@@ -581,6 +582,9 @@ podokonnik:
     theme_setup: "Customize"
     panels: Panels and windows
   menu:
+    windows_w: "windows glass transparency acrylic mica animation open mac"
+    windows_d: "Glass and animations"
+    windows: "Windows"
     vpn: "VPN"
     vpn_d: "Turn Happ on and off"
     vpn_w: "vpn happ proxy server connect disconnect"
@@ -727,6 +731,36 @@ podokonnik:
     bat_0: "As usual"
     bat_1: "Economy"
     bat_2: "Wallpapers paused"
+  win:
+    glass_h: "Glass"
+    glass: "Glass windows"
+    glass_d: "App windows become see-through and the frame turns into frosted glass"
+    effect: "Glass on the frame"
+    effect_d: "Acrylic and Mica on Windows 11 (on Windows 10 — blur behind the window)"
+    eff_0: "No glass"
+    eff_1: "Acrylic"
+    eff_2: "Mica"
+    eff_3: "Mica Alt"
+    opacity: "Window transparency"
+    opacity_d: "0% — normal, more — the desktop shows through"
+    dark: "Dark title bars"
+    dark_d: "Dark title bars even for old apps"
+    anim_h: "Window opening"
+    anim: "How windows open"
+    anim_d: "A new window grows or fades in smoothly instead of just popping up"
+    anim_0: "Like Windows"
+    anim_1: "Like Mac"
+    anim_2: "Fade"
+    anim_3: "Rise"
+    anim_4: "Spring"
+    speed: "Duration"
+    speed_d: "How long the opening takes"
+    ms: " ms"
+    more: "More"
+    exclude: "Don't touch apps"
+    exclude_d: ".exe names separated by spaces or commas — games for example"
+    credits: "How it works"
+    credits_d: "With standard Windows APIs, like the open-source Mica For Everyone (MIT), DWMBlurGlass and ExplorerBlurMica (LGPL-3.0); opening — like WobblyWindows: a picture of the window in our own transparent window on top."
   vpn:
     main: "VPN"
     st_none: "Happ not found — install it from happ.su"

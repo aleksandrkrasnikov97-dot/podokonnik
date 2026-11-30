@@ -135,7 +135,14 @@ impl crate::tauri_handlers::Handlers {
     }
 
     pub fn podokonnik_restart_explorer() -> Result<()> {
-        icons::restart_explorer()
+        icons::restart_explorer()?;
+        // окно обоев живёт внутри окна рабочего стола и умирает вместе с Проводником — пересоздаём,
+        // когда рабочий стол поднимется
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(4));
+            crate::widgets::loader::hard_restart_widget(&seelen_core::resource::WidgetId::known_wall());
+        });
+        Ok(())
     }
 
     pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {

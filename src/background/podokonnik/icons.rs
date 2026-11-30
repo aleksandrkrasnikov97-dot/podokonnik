@@ -470,7 +470,7 @@ fn hklm_set() -> bool {
         .open_subkey_with_flags(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", KEY_READ | KEY_WOW64_64KEY)
         .ok()
         .and_then(|k| k.get_value::<String, _>("3").ok())
-        .is_some_and(|v| v.contains("\\Podokonnik\\icons\\"))
+        .is_some_and(|v| v.contains("\\Podokonnik\\icons\\") || v.contains("\\Sugrob\\icons\\"))
 }
 
 /// одна строка резервной копии ярлыка (`lnk|url  путь  значок  номер`): поставить этот значок
@@ -851,9 +851,20 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
                 ] {
                     folders.push((win::known_folder(id), ico.to_string()));
                 }
-                // обычные папки на рабочем столе и в «Загрузках» — каждой свой desktop.ini
+                // обычные папки на рабочем столе, в «Загрузках», «Документах», «Изображениях» (там «Снимки экрана»),
+                // «Видео» и «Музыке» — каждой свой desktop.ini. Папки OneDrive не трогаем: он унёс бы desktop.ini в облако
                 let bk = Backup::load();
-                for desk in [win::known_folder(&win::FOLDERID_Desktop), win::known_folder(&win::FOLDERID_Downloads)] {
+                for desk in [
+                    win::known_folder(&win::FOLDERID_Desktop),
+                    win::known_folder(&win::FOLDERID_Downloads),
+                    win::known_folder(&win::FOLDERID_Documents),
+                    win::known_folder(&win::FOLDERID_Pictures),
+                    win::known_folder(&win::FOLDERID_Videos),
+                    win::known_folder(&win::FOLDERID_Music),
+                ] {
+                if desk.is_empty() || desk.to_lowercase().contains("\\onedrive") {
+                    continue;
+                }
                 let Ok(rd) = std::fs::read_dir(&desk) else { continue };
                 {
                     for e in rd.flatten().take(400) {

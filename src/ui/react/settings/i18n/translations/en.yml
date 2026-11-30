@@ -562,18 +562,16 @@ podokonnik:
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
-    thn_eythaannbubbles: "Bubbles"
-    th_eythaannbubbles: "Top bar items as separate round bubbles"
-    thn_95493b7290e945f5a3cb5059ebd90333: "Wave on the taskbar"
-    th_95493b7290e945f5a3cb5059ebd90333: "Dock icons rise in a wave under the mouse, like on a Mac"
     thn_8ab5b863485242a8a6974011b33602c9: "Dark OLED"
-    th_8ab5b863485242a8a6974011b33602c9: "Black dock and bar with smooth animation, for dark desktops"
-    thn_151a4d0f640c4f36b67b408a59aaff87: "Liquid glass"
-    th_151a4d0f640c4f36b67b408a59aaff87: "Glass dock with highlights; blur and rounding are adjustable"
-    thn_52c80643eff742d78e03942fe5b0291f: "Floating toolbar"
-    th_52c80643eff742d78e03942fe5b0291f: "A glowing top bar that seems to float over the desktop"
-    thn_65473270c3c74a96aef0e04b11040c30: "Mac-style dock"
-    th_65473270c3c74a96aef0e04b11040c30: "Icons on clear liquid tiles, like in the new macOS"
+    th_8ab5b863485242a8a6974011b33602c9: "Black dock and bar with smooth animations — for dark desktops"
+    thn_f4ebf6c1d2aa4b38a3b481617d6a0548: "Onyx"
+    th_f4ebf6c1d2aa4b38a3b481617d6a0548: "Everything dark like polished obsidian: dock, bar, Start, menus and popups"
+    thn_d7261c14838440a9a037170568fb7d2e: "Onyx: top bar"
+    th_d7261c14838440a9a037170568fb7d2e: "A strict dark top bar with smooth transitions"
+    thn_11dda3c14f2a4a12a52b9e8670db134f: "Nightly"
+    th_11dda3c14f2a4a12a52b9e8670db134f: "Dark top bar and dock for night owls"
+    thn_d5fa094b404245cbb8c280b2c3a4bd2c: "Star Gazing"
+    th_d5fa094b404245cbb8c280b2c3a4bd2c: "A dark dock with the Moon, stars and shooting stars"
     themes: "Panel themes"
     theme_setup: "Customize"
     panels: Panels and windows

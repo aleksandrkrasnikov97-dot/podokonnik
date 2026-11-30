@@ -7,7 +7,7 @@ use seelen_core::{
     state::{Widget, WidgetInstanceMode, WidgetStatus},
     system_state::WindowHandle,
 };
-use tauri::{Emitter, Listener};
+use tauri::{Emitter, Listener, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use uuid::Uuid;
 
@@ -34,6 +34,14 @@ pub enum PodSource {
 const LIVENESS_PROVE_INTERVAL: Duration = Duration::from_secs(5);
 const LIVENESS_PROVE_WAIT_TIMEOUT: Duration = Duration::from_secs(3);
 const LIVENESS_PROVE_MAX_RETRIES: u8 = 5;
+/// После скольких подряд неудачных перезагрузок пересоздать окно целиком
+const LIVENESS_HARD_RESTART_AFTER: u8 = 2;
+/// Сколько раз подряд можно пересоздать окно одного виджета, пока он так и не ответил
+const LIVENESS_MAX_HARD_RESTARTS: u8 = 3;
+
+/// Сколько раз пересоздавали окно виджета без ответа от него (по метке)
+static HARD_RESTARTS: std::sync::LazyLock<crate::utils::lock_free::TracedMutex<std::collections::HashMap<String, u8>>> =
+    std::sync::LazyLock::new(|| crate::utils::lock_free::TracedMutex::new(std::collections::HashMap::new()));
 // Grace period after session resume or soft_restart to let the webview finish reloading.
 const LIVENESS_RELOAD_GRACE_PERIOD: Duration = Duration::from_secs(10);
 // Widgets sit occluded/background almost all the time, so the OS never signals real
@@ -219,6 +227,21 @@ impl WidgetPod {
         }
     }
 
+    /// Пересоздать окно виджета. Перезагрузка страницы не помогает, когда умерло само окно WebView2 —
+    /// например, у обоев после перезапуска Проводника (их окно живёт внутри окна рабочего стола).
+    pub fn hard_restart(&mut self) {
+        self.set_status(WidgetStatus::Restarting);
+        let held = get_app_handle().get_webview_window(&self.label.raw).is_some();
+        if held && let Some(window) = &self.window {
+            // обработчик WindowEvent::Destroyed сам пересоздаст окно
+            if window.0.destroy().is_ok() {
+                return;
+            }
+        }
+        let label = self.label.clone();
+        std::thread::spawn(move || recreate_pod(&label));
+    }
+
     fn run(&mut self, definition: &Widget) {
         if self.status() != &WidgetStatus::Pending {
             return;
@@ -244,20 +267,7 @@ impl WidgetPod {
                 // message pump is still inside the destruction handler, which causes the
                 // APPLICATION_HANG_ENDTASK_HungThreadIsIdle crash.
                 let label = label.clone();
-                std::thread::spawn(move || {
-                    WIDGET_MANAGER.deployments.get(&label.widget_id, |deploy| {
-                        deploy.kill_pod(&label);
-                        deploy.reconcile();
-                        // suspend_all() destroys every widget when game mode starts; respawning
-                        // here would bring them back on top of the game. resume_all() starts
-                        // them again once game mode ends.
-                        if !deploy.definition.lazy
-                            && !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire)
-                        {
-                            deploy.start_all_webviews();
-                        }
-                    });
-                });
+                std::thread::spawn(move || recreate_pod(&label));
             }
         });
 
@@ -324,12 +334,28 @@ impl WidgetPod {
                     _ = live.notified() => {
                         // Widget is healthy: reset consecutive failure counter.
                         retries.store(0, std::sync::atomic::Ordering::SeqCst);
+                        HARD_RESTARTS.lock().remove(&label.raw);
                     }
                     _ = tokio::time::sleep(LIVENESS_PROVE_WAIT_TIMEOUT) => {
                         let attempt = retries.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                         log::warn!("Liveness prove failed for {label} (attempt {}/{LIVENESS_PROVE_MAX_RETRIES}), reloading webview.", attempt + 1);
 
-                        if attempt < LIVENESS_PROVE_MAX_RETRIES {
+                        let hard = attempt + 1 >= LIVENESS_HARD_RESTART_AFTER && {
+                            let mut map = HARD_RESTARTS.lock();
+                            let n = map.entry(label.raw.clone()).or_insert(0);
+                            *n += 1;
+                            *n <= LIVENESS_MAX_HARD_RESTARTS
+                        };
+                        if hard {
+                            log::warn!("Recreating webview of {label}: reloading did not help.");
+                            WIDGET_MANAGER.deployments.get(&label.widget_id, |deployment| {
+                                deployment.pods.get(&label, |pod| {
+                                    pod.hard_restart();
+                                });
+                            });
+                            // у нового окна будет своя проверка
+                            break;
+                        } else if attempt < LIVENESS_PROVE_MAX_RETRIES {
                             WIDGET_MANAGER.deployments.get(&label.widget_id, |deployment| {
                                 deployment.pods.get(&label, |pod| {
                                     pod.soft_restart();
@@ -372,4 +398,25 @@ impl Drop for WidgetPod {
             handle.abort();
         }
     }
+}
+
+/// Убрать под виджета и поднять заново (как после закрытия его окна).
+fn recreate_pod(label: &WidgetWebviewLabel) {
+    WIDGET_MANAGER.deployments.get(&label.widget_id, |deploy| {
+        deploy.kill_pod(label);
+        deploy.reconcile();
+        // suspend_all() destroys every widget when game mode starts; respawning
+        // here would bring them back on top of the game. resume_all() starts
+        // them again once game mode ends.
+        if !deploy.definition.lazy && !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire) {
+            deploy.start_all_webviews();
+        }
+    });
+}
+
+/// Пересоздать окна виджета (все его экземпляры) — например, обоев после перезапуска Проводника.
+pub fn hard_restart_widget(id: &seelen_core::resource::WidgetId) {
+    WIDGET_MANAGER.deployments.get(id, |deploy| {
+        deploy.pods.for_each(|(_, pod)| pod.hard_restart());
+    });
 }

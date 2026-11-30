@@ -98,11 +98,59 @@ async fn install(remote: &Remote) -> Result<()> {
         say("Обновление скачалось с ошибкой. Попробуй ещё раз позже.".into(), MessageDialogKind::Error).await;
         return Err("update: bad setup file".into());
     }
-    let path = std::env::temp_dir().join(format!("podokonnik-{}-setup.exe", remote.version));
+    let stem = format!("podokonnik-{}-setup", remote.version);
+    let path = std::env::temp_dir().join(format!("{stem}.exe"));
     std::fs::write(&path, &bytes)?;
+
+    // Страховка: если установщик не поставил или не запустил программу (отказались от прав, ошибка),
+    // сторож запустит Подоконник сам — без него рабочий стол остался бы без панели до перезагрузки.
+    // Запускаем через Проводник, чтобы установщик, закрывая программу, не закрыл и сторожа.
+    if let Err(e) = start_watchdog(&stem) {
+        log::warn!("Подоконник: сторож обновления не запустился: {e}");
+    }
+
     log::info!("Подоконник: запускаю установщик {}", path.display());
-    // установщик сам закроет программу, поставит новую версию и запустит её (/R)
+    // установщик поставит новую версию и запустит её (/R)
     crate::platform::shell::execute(&path.to_string_lossy(), Some("/S /R"), None, true)?;
+
+    // Закрываемся сами и по-хорошему: служба возвращает панель задач Windows и обои, док и панель
+    // убираются. Раньше установщик убивал программу и службу (taskkill /F) — панель Windows оставалась
+    // спрятанной, а рабочий стол «ломался», пока не перезагрузишь компьютер.
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+    log::info!("Подоконник: закрываюсь для обновления");
+    crate::tauri_handlers::Handlers::app_exit();
+    Ok(())
+}
+
+/// PowerShell-сторож: ждёт, пока установщик появится и закончит, и запускает программу, если её нет
+fn start_watchdog(setup_stem: &str) -> Result<()> {
+    let exe = std::env::current_exe()?;
+    let name = exe.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "seelen-ui".into());
+    let q = |s: &str| s.replace('\'', "''");
+    let script = format!(
+        "$setup = '{setup}'\r\n\
+         $app = '{app}'\r\n\
+         $name = '{name}'\r\n\
+         $t = 0\r\n\
+         while (-not (Get-Process -Name $setup -ErrorAction SilentlyContinue) -and $t -lt 180) {{ Start-Sleep -Seconds 1; $t++ }}\r\n\
+         while (Get-Process -Name $setup -ErrorAction SilentlyContinue) {{ Start-Sleep -Seconds 2 }}\r\n\
+         Start-Sleep -Seconds 8\r\n\
+         if (-not (Get-Process -Name $name -ErrorAction SilentlyContinue)) {{ Start-Process -FilePath $app }}\r\n",
+        setup = q(setup_stem),
+        app = q(&exe.to_string_lossy()),
+        name = q(&name),
+    );
+    let ps1 = std::env::temp_dir().join("podokonnik-update-watch.ps1");
+    // с BOM — иначе PowerShell 5 прочитает русские буквы в пути неправильно
+    let mut bytes = vec![0xEF, 0xBB, 0xBF];
+    bytes.extend_from_slice(script.as_bytes());
+    std::fs::write(&ps1, bytes)?;
+    crate::platform::shell::execute(
+        "powershell.exe",
+        Some(&format!("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{}\"", ps1.display())),
+        None,
+        false,
+    )?;
     Ok(())
 }
 

@@ -1,4 +1,13 @@
 !macro NSIS_HOOK_PREINSTALL
+  ; Подоконник: сначала закрываем по-хорошему — служба возвращает панель задач Windows и обои.
+  ; Если сразу убить (taskkill /F), панель Windows остаётся спрятанной до перезагрузки.
+  IfFileExists "$INSTDIR\slu-service.exe" 0 podokonnik_soft_stop_done
+    DetailPrint 'Exec: slu-service.exe stop'
+    nsExec::Exec '"$INSTDIR\slu-service.exe" stop'
+    Pop $0
+    Sleep 2000
+  podokonnik_soft_stop_done:
+
   StrCpy $1 "taskkill.exe /F /T /IM slu-service.exe"
   DetailPrint 'Exec: $1'
   nsExec::Exec $1

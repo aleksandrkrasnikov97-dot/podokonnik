@@ -299,6 +299,15 @@ fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
             ) {
                 return None;
             }
+            // свои окна без рамки (док, верхняя панель, обои, виджеты — они прозрачные и больше, чем видно)
+            // не окна: на их невидимом краю снег лёг бы полосой посреди экрана
+            let mut pid: u32 = 0;
+            GetWindowThreadProcessId(h, &mut pid);
+            if pid == windows_sys::Win32::System::Threading::GetCurrentProcessId()
+                && (GetWindowLongW(h, GWL_STYLE) as u32) & WS_CAPTION != WS_CAPTION
+            {
+                return None;
+            }
             let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
             if ex & WS_EX_TOOLWINDOW != 0
                 || (ex & WS_EX_TRANSPARENT != 0 && ex & WS_EX_LAYERED != 0)

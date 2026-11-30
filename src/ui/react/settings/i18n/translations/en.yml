@@ -1084,6 +1084,8 @@ podokonnik:
     side_0: Right
     side_1: Left
   ico:
+    admin_left: "{{n}} shared shortcuts (for all users) weren’t changed: Windows didn’t grant admin rights. Click the pack again and allow it."
+    taskbar: "Taskbar icons update after Explorer restarts."
     web_d: "Icon themes from gnome-look.org — over a thousand, each with its own author and license (see the theme page). The theme is downloaded as an archive and its folder, This PC, Recycle Bin and app icons are used"
     web_find: "Find a theme"
     web_s_dl: "Popular"

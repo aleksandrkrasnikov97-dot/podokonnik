@@ -104,14 +104,20 @@ export function IconsPage() {
   const name = (p: Pack) => (i18n.language.startsWith("ru") ? p.name : p.nameEn || p.name);
   const applied = cat?.packs.find((p) => p.id === st.applied);
   const appliedName = applied ? name(applied) : st.appliedName || st.applied;
-  const msg = st.message;
-  const msgText = msg.startsWith("done:")
-    ? t("podokonnik.ico.done", { n: msg.slice(5) })
+  // «done:12|admin3|taskbar»: сколько поставлено, сколько общих ярлыков без прав, панель задач
+  const [msg, ...flags] = st.message.startsWith("error:") ? [st.message] : st.message.split("|");
+  const adminLeft = flags.find((f) => f.startsWith("admin"))?.slice(5);
+  const extra = [
+    adminLeft ? t("podokonnik.ico.admin_left", { n: adminLeft }) : "",
+    flags.includes("taskbar") ? t("podokonnik.ico.taskbar") : "",
+  ].filter(Boolean).join(" ");
+  const msgText = (msg ?? "").startsWith("done:")
+    ? `${t("podokonnik.ico.done", { n: msg!.slice(5) })} ${extra}`.trim()
     : msg === "restored"
-    ? t("podokonnik.ico.restored")
-    : msg.startsWith("error:")
-    ? t(`podokonnik.ico.err_${msg.slice(6)}`, {
-      defaultValue: /^[A-Za-z]+\("/.test(msg.slice(6)) ? errText(msg.slice(6)) : t("podokonnik.ico.err"),
+    ? `${t("podokonnik.ico.restored")} ${extra}`.trim()
+    : (msg ?? "").startsWith("error:")
+    ? t(`podokonnik.ico.err_${msg!.slice(6)}`, {
+      defaultValue: /^[A-Za-z]+\("/.test(msg!.slice(6)) ? errText(msg!.slice(6)) : t("podokonnik.ico.err"),
     })
     : "";
   const list = (cat?.packs ?? []).filter((p) => family === "all" || p.family === family);

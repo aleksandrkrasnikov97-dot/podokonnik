@@ -470,34 +470,109 @@ fn hklm_set() -> bool {
         .is_some_and(|v| v.contains("\\Podokonnik\\icons\\"))
 }
 
-/// вернуть всё как было (из backup.txt); hklm — и «все папки»
-fn restore_all(hklm: bool) -> i32 {
+/// одна строка резервной копии ярлыка (`lnk|url  путь  значок  номер`): поставить этот значок
+fn apply_link_line(f: &[&str]) -> bool {
+    match f[0] {
+        "lnk" => {
+            let ico = if f[2] == NONE { "" } else { f[2] };
+            win::set_link_icon(f[1], ico, f[3].parse().unwrap_or(0))
+        }
+        "url" => {
+            let attr = win::attrs(f[1]);
+            let ro = attr.is_some_and(|a| a & 1 != 0);
+            if ro {
+                win::set_attrs(f[1], attr.unwrap_or(0) & !1);
+            }
+            let ok = if f[2] == NONE {
+                win::ini_set("InternetShortcut", "IconFile", None, f[1])
+                    && win::ini_set("InternetShortcut", "IconIndex", None, f[1])
+            } else {
+                win::ini_set("InternetShortcut", "IconFile", Some(f[2]), f[1])
+                    && win::ini_set("InternetShortcut", "IconIndex", Some(f[3]), f[1])
+            };
+            if ro {
+                win::set_attrs(f[1], attr.unwrap_or(0));
+            }
+            if ok {
+                win::notify_item(f[1]);
+            }
+            ok
+        }
+        _ => false,
+    }
+}
+
+/// ярлыки «для всех пользователей» (общий рабочий стол, общее меню «Пуск») без прав администратора не поменять:
+/// одним запросом прав — сразу все. Возвращает строки, которые так и не получилось поставить.
+fn admin_links(lines: &[String]) -> Vec<String> {
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    let job = ico_dir().join("admin-job.txt");
+    let done = ico_dir().join("admin-job.failed.txt");
+    let _ = std::fs::create_dir_all(ico_dir());
+    let _ = std::fs::remove_file(&done);
+    if std::fs::write(&job, lines.join("\n")).is_err() {
+        return lines.to_vec();
+    }
+    let Ok(me) = std::env::current_exe() else { return lines.to_vec() };
+    log::info!("значки: {} общих ярлыков — прошу права администратора", lines.len());
+    let ran = win::run_admin(&me.to_string_lossy(), &format!("--pk-icons-admin \"{}\"", job.display()));
+    let failed = if ran && done.exists() {
+        std::fs::read_to_string(&done).unwrap_or_default().lines().filter(|l| !l.is_empty()).map(String::from).collect()
+    } else {
+        lines.to_vec() // отказались или не вышло — всё как было
+    };
+    let _ = std::fs::remove_file(&job);
+    let _ = std::fs::remove_file(&done);
+    failed
+}
+
+/// `Podokonnik.exe --pk-icons-admin <файл>` — запущены с правами администратора: поставить значки общим ярлыкам
+pub fn admin_main() -> Option<std::process::ExitCode> {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() != Some("--pk-icons-admin") {
+        return None;
+    }
+    let job = PathBuf::from(args.next()?);
+    win::com_init();
+    let text = std::fs::read_to_string(&job).unwrap_or_default();
+    let mut failed = String::new();
+    for l in text.lines().filter(|l| !l.is_empty()) {
+        let f: Vec<&str> = l.split('\t').collect();
+        if f.len() < 4 || !apply_link_line(&f) {
+            failed.push_str(l);
+            failed.push('\n');
+        }
+    }
+    let _ = std::fs::write(job.with_file_name("admin-job.failed.txt"), failed);
+    Some(std::process::ExitCode::from(0))
+}
+
+/// вернуть всё как было (из backup.txt); hklm — и «все папки».
+/// elevate — общие ярлыки вернуть с правами администратора сразу; иначе их строки остаются в backup.txt
+/// (поставим заново или вернём при следующем разе). Возвращает (сколько вернули, сколько общих ярлыков осталось).
+fn restore_all(hklm: bool, elevate: bool) -> (i32, usize) {
     use winreg::RegKey;
     use winreg::enums::{HKEY_CURRENT_USER, KEY_WRITE, REG_EXPAND_SZ};
     let bk = Backup::load();
     let mut n = 0;
+    let mut left: Vec<String> = Vec::new();
     for l in &bk.lines {
         let f: Vec<&str> = l.split('\t').collect();
         if f.len() < 4 {
             continue;
         }
         match f[0] {
-            "lnk" => {
-                let ico = if f[2] == NONE { "" } else { f[2] };
-                if win::set_link_icon(f[1], ico, f[3].parse().unwrap_or(0)) {
+            "lnk" | "url" => {
+                if !Path::new(f[1]).exists() {
+                    continue; // ярлык удалили — возвращать нечего
+                }
+                if apply_link_line(&f) {
                     n += 1;
-                }
-            }
-            "url" => {
-                if f[2] == NONE {
-                    win::ini_set("InternetShortcut", "IconFile", None, f[1]);
-                    win::ini_set("InternetShortcut", "IconIndex", None, f[1]);
                 } else {
-                    win::ini_set("InternetShortcut", "IconFile", Some(f[2]), f[1]);
-                    win::ini_set("InternetShortcut", "IconIndex", Some(f[3]), f[1]);
+                    left.push(l.clone());
                 }
-                win::notify_item(f[1]);
-                n += 1;
             }
             "reg" => {
                 if let Ok(k) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(f[1], KEY_WRITE) {
@@ -532,14 +607,25 @@ fn restore_all(hklm: bool) -> i32 {
             _ => {}
         }
     }
-    let _ = std::fs::remove_file(ico_dir().join("backup.txt"));
+    if elevate && !left.is_empty() {
+        let before = left.len();
+        left = admin_links(&left);
+        n += (before - left.len()) as i32;
+    }
+    // что не вернули — остаётся в резервной копии, ничего не теряем
+    let kept = Backup { lines: left };
+    if kept.lines.is_empty() {
+        let _ = std::fs::remove_file(ico_dir().join("backup.txt"));
+    } else {
+        kept.save();
+    }
     if hklm
         && hklm_set()
         && let Some(h) = helper()
     {
         win::run_admin(&h.to_string_lossy(), "--icons-admin-reset");
     }
-    n
+    (n, kept.lines.len())
 }
 
 // ------------------------------------------------------------------ поставить пак
@@ -569,12 +655,13 @@ pub async fn restore() -> Result<()> {
     set_status(true, 1, None);
     let n = tokio::task::spawn_blocking(|| {
         win::com_init();
-        let n = restore_all(true);
+        let n = restore_all(true, true);
         refresh_shell();
         n
     })
     .await
-    .unwrap_or(0);
+    .unwrap_or((0, 0));
+    let (n, left) = n;
     set_applied("");
     {
         let mut s = SETTINGS.lock().clone();
@@ -582,8 +669,8 @@ pub async fn restore() -> Result<()> {
         save(&s).log_error();
         *SETTINGS.lock() = s;
     }
-    log::info!("значки: вернули стандартные ({n})");
-    set_status(false, 0, Some("restored"));
+    log::info!("значки: вернули стандартные ({n}), не вышло {left}");
+    set_status(false, 0, Some(&if left > 0 { format!("restored|admin{left}") } else { "restored".into() }));
     Ok(())
 }
 
@@ -609,24 +696,42 @@ async fn apply() -> Result<()> {
     set_status(true, 1, Some(""));
     let r = apply_inner(&opt).await;
     let msg = match &r {
-        Ok(_) if pack.is_empty() => "restored".to_string(),
-        Ok(n) => format!("done:{n}"),
+        Ok(a) => {
+            let mut m = if pack.is_empty() { "restored".to_string() } else { format!("done:{}", a.changed) };
+            if a.admin_left > 0 {
+                m.push_str(&format!("|admin{}", a.admin_left));
+            }
+            if a.taskbar {
+                m.push_str("|taskbar");
+            }
+            m
+        }
         Err(e) => format!("error:{e}"),
     };
     set_status(false, 0, Some(&msg));
     r.map(|_| ())
 }
 
-async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
+struct ApplyResult {
+    changed: i32,
+    /// общие ярлыки, которые так и не поменялись (не дали прав администратора)
+    admin_left: usize,
+    /// поменялись ярлыки на панели задач — она обновит их после перезапуска Проводника
+    taskbar: bool,
+}
+
+async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
     let pack = opt.pack.clone();
     // сначала вернуть всё как было (другой пак или стандартные)
     let all = opt.all;
-    tokio::task::spawn_blocking(move || {
+    // «стандартные» — общие ярлыки возвращаем сразу (с правами); при смене пака — одним запросом вместе с новыми
+    let only_restore = pack.is_empty();
+    let left = tokio::task::spawn_blocking(move || {
         win::com_init();
-        restore_all(pack.is_empty() || !all);
+        restore_all(pack.is_empty() || !all, only_restore).1
     })
     .await
-    .ok();
+    .unwrap_or(0);
     if opt.pack.is_empty() {
         set_applied("");
         tokio::task::spawn_blocking(|| {
@@ -635,7 +740,7 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
         })
         .await
         .ok();
-        return Ok(0);
+        return Ok(ApplyResult { changed: 0, admin_left: left, taskbar: false });
     }
     let pack = opt.pack.clone();
     let client = reqwest::Client::builder()
@@ -703,8 +808,16 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
                 scan(&win::known_folder(&win::FOLDERID_PublicDesktop), &mut sc, 1);
                 scan(&win::known_folder(&win::FOLDERID_Programs), &mut sc, 0);
                 scan(&win::known_folder(&win::FOLDERID_CommonPrograms), &mut sc, 0);
+                // «Загрузки»: ярлыки в самой папке и на уровень глубже
+                scan(&win::known_folder(&win::FOLDERID_Downloads), &mut sc, 3);
                 let roam = win::known_folder(&win::FOLDERID_RoamingAppData);
-                scan(&format!("{roam}\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar"), &mut sc, 1);
+                let ql = format!("{roam}\\Microsoft\\Internet Explorer\\Quick Launch");
+                // панель задач: закреплённые и те, что Windows закрепила сама
+                scan(&format!("{ql}\\User Pinned\\TaskBar"), &mut sc, 1);
+                scan(&format!("{ql}\\User Pinned\\ImplicitAppShortcuts"), &mut sc, 1);
+                // один ярлык может попасться дважды (рабочий стол — и он же в «Загрузках»)
+                let mut seen = HashSet::new();
+                sc.retain(|s| seen.insert(s.path.to_lowercase()));
                 for s in sc {
                     let mut id = None;
                     if s.steam > 0 && have2.contains(&format!("steam_{}", s.steam)) {
@@ -733,10 +846,11 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
                 ] {
                     folders.push((win::known_folder(id), ico.to_string()));
                 }
-                // обычные папки на рабочем столе — каждой свой desktop.ini
-                let desk = win::known_folder(&win::FOLDERID_Desktop);
+                // обычные папки на рабочем столе и в «Загрузках» — каждой свой desktop.ini
                 let bk = Backup::load();
-                if let Ok(rd) = std::fs::read_dir(&desk) {
+                for desk in [win::known_folder(&win::FOLDERID_Desktop), win::known_folder(&win::FOLDERID_Downloads)] {
+                let Ok(rd) = std::fs::read_dir(&desk) else { continue };
+                {
                     for e in rd.flatten().take(400) {
                         let Ok(ft) = e.file_type() else { continue };
                         if !ft.is_dir() || ft.is_symlink() {
@@ -750,10 +864,11 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
                             continue; // у папки уже свой значок — не трогаем
                         }
                         folders.push((p, "folder".into()));
-                        if folders.len() > 206 {
+                        if folders.len() > 606 {
                             break;
                         }
                     }
+                }
                 }
             }
             (jobs, frames, folders)
@@ -860,7 +975,24 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
     let changed = tokio::task::spawn_blocking(move || {
         win::com_init();
         let mut bk = Backup::load();
+        // после «вернуть» в копии остались только общие ярлыки, которые без прав вернуть не вышло
+        let pending_restore: Vec<String> = bk.lines.iter().filter(|l| l.starts_with("lnk\t") || l.starts_with("url\t")).cloned().collect();
         let mut changed = 0;
+        // не поменялись без прав администратора: (строка задания, путь)
+        let mut admin: Vec<String> = Vec::new();
+        let mut touched: HashSet<String> = HashSet::new();
+        let mut taskbar = false;
+        let mut put = |bk: &mut Backup, s: &Shortcut, ico: &str, admin: &mut Vec<String>, changed: &mut i32| {
+            touched.insert(s.path.to_lowercase());
+            if set_shortcut(bk, s, ico) {
+                *changed += 1;
+                if s.path.contains("\\User Pinned\\") {
+                    taskbar = true;
+                }
+            } else if Path::new(&s.path).exists() {
+                admin.push(format!("{}\t{}\t{}\t0", if s.url { "url" } else { "lnk" }, s.path, ico));
+            }
+        };
         let ico = |id: &str| -> Option<String> {
             if !have2.contains(id) {
                 return None;
@@ -869,17 +1001,32 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
             p.exists().then(|| p.to_string_lossy().to_string())
         };
         for (s, id) in &jobs {
-            if let Some(p) = ico(id)
-                && set_shortcut(&mut bk, s, &p)
-            {
-                changed += 1;
+            if let Some(p) = ico(id) {
+                put(&mut bk, s, &p, &mut admin, &mut changed);
             }
         }
         for (s, p) in &framed {
-            if set_shortcut(&mut bk, s, &p.to_string_lossy()) {
-                changed += 1;
+            put(&mut bk, s, &p.to_string_lossy(), &mut admin, &mut changed);
+        }
+        drop(put);
+        // общие ярлыки, которые этот пак не трогает, — вернуть как было (тем же запросом прав)
+        let mut restoring: HashSet<String> = HashSet::new();
+        for l in &pending_restore {
+            let path = l.split('\t').nth(1).unwrap_or_default().to_lowercase();
+            if !touched.contains(&path) {
+                admin.push(l.clone());
+                restoring.insert(l.clone());
             }
         }
+        let admin_left = if admin.is_empty() {
+            0
+        } else {
+            let failed: HashSet<String> = admin_links(&admin).into_iter().collect();
+            changed += (admin.len() - failed.len()) as i32;
+            // вернули — из копии долой; не вернули — строка остаётся, вернём в другой раз
+            bk.lines.retain(|l| !restoring.contains(l) || failed.contains(l));
+            failed.len()
+        };
         for (dir, id) in &folders {
             if let Some(p) = ico(id)
                 && set_folder(&mut bk, dir, &p)
@@ -932,17 +1079,18 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<i32> {
                 _ => admin_failed = true,
             }
         }
+        bk.save();
         refresh_shell();
-        (changed, admin_failed)
+        (changed, admin_failed, admin_left, taskbar)
     })
     .await
     .map_err(|e| e.to_string())?;
     set_applied(&opt.pack);
-    log::info!("значки: пак {} — поставлено {}", opt.pack, changed.0);
+    log::info!("значки: пак {} — поставлено {}, без прав не вышло {}", opt.pack, changed.0, changed.2);
     if changed.1 {
         return Err("no_admin".into());
     }
-    Ok(changed.0)
+    Ok(ApplyResult { changed: changed.0, admin_left: changed.2, taskbar: changed.3 })
 }
 
 fn path() -> PathBuf {

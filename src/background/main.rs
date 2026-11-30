@@ -71,6 +71,11 @@ async fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(1);
     }
 
+    // Подоконник: запущены с правами администратора, чтобы поменять значки общих ярлыков
+    if let Some(code) = podokonnik::icons::admin_main() {
+        return code;
+    }
+
     // Подоконник: нас запустила Windows как заставку (Podokonnik.scr /s, /p, /c)
     if let Some(mode) = podokonnik::saver::scr_mode() {
         match mode {

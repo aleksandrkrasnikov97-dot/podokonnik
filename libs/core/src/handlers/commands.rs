@@ -797,6 +797,11 @@ slu_commands_declaration! {
     PodokonnikSaverGet = podokonnik_saver_get() -> PodokonnikSaver,
     PodokonnikSaverSet = @fallible() podokonnik_saver_set(on: bool, minutes: u32),
     PodokonnikSaverTest = podokonnik_saver_test(),
+    PodokonnikVpnGet = podokonnik_vpn_get() -> PodokonnikVpn,
+    PodokonnikVpnSet = @async() @fallible() podokonnik_vpn_set(on: bool),
+    PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),
+    PodokonnikVpnOpen = @fallible() podokonnik_vpn_open(),
+    PodokonnikVpnButton = @fallible() podokonnik_vpn_button(on: bool),
     PodokonnikStudioOpen = @async() @fallible() podokonnik_studio_open(),
     PodokonnikStudioSave =
         @async()

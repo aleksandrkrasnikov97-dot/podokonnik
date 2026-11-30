@@ -32,6 +32,7 @@ export function useMainEntries(): NavEntry[] {
     { key: "cursors", route: "/cursors", label: t("podokonnik.menu.cursors"), desc: t("podokonnik.menu.cursors_d"), icon: <Icon iconName="TbPointer" />, words: t("podokonnik.menu.cursors_w") },
     { key: "icons", route: "/icons", label: t("podokonnik.menu.icons"), desc: t("podokonnik.menu.icons_d"), icon: <Icon iconName="TbApps" />, words: t("podokonnik.menu.icons_w") },
     { key: "music", route: "/music", label: t("podokonnik.menu.music"), desc: t("podokonnik.menu.music_d"), icon: <Icon iconName="TbMusic" />, words: t("podokonnik.menu.music_w") },
+    { key: "vpn", route: "/vpn", label: t("podokonnik.menu.vpn"), desc: t("podokonnik.menu.vpn_d"), icon: <Icon iconName="TbShieldLock" />, words: t("podokonnik.menu.vpn_w") },
     { key: "look", route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
   ];
 }

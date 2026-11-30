@@ -166,6 +166,8 @@ slu_events_declaration! {
     PodokonnikFxChanged(PodokonnikFxSettings) as "podokonnik::fx-changed",
     // Подоконник: вечер и ночь на обоях
     PodokonnikTod(PodokonnikTod) as "podokonnik::tod",
+    // Подоконник: VPN (Happ)
+    PodokonnikVpn(PodokonnikVpn) as "podokonnik::vpn",
     // Подоконник: музыка
     PodokonnikMusicChanged(PodokonnikMusicState) as "podokonnik::music-changed",
     @queued()

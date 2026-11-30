@@ -96,6 +96,8 @@ const _virtualDesktops = new LazyScope(
 const _trayIcons = new LazyScope(SeelenCommand.GetSystemTrayIcons, SeelenEvent.SystemTrayChanged);
 const _trashBinInfo = new LazyScope(SeelenCommand.GetTrashBinInfo, SeelenEvent.TrashBinChanged);
 const _waveform = new LazyScope(SeelenCommand.GetMediaWaveform, SeelenEvent.MediaWaveform);
+// Подоконник: VPN через Happ
+const _vpn = new LazyScope(SeelenCommand.PodokonnikVpnGet, SeelenEvent.PodokonnikVpn);
 
 type Data = Record<string, unknown>;
 export interface ScopesResult {
@@ -183,6 +185,10 @@ export function resolveScopes(scopes: string[], { userSourceName }: ScopeMofidie
 
   if (scopesSet.has("trashbin")) {
     fetching ||= trashBinStep(data);
+  }
+
+  if (scopesSet.has("vpn")) {
+    fetching ||= vpnStep(data);
   }
 
   if (scopesSet.has("waveform")) {
@@ -473,6 +479,18 @@ function waveformStep(data: Data): boolean {
   }
 
   data.waveform = _waveform.data;
+
+  return false;
+}
+
+function vpnStep(data: Data): boolean {
+  _vpn.lazyInit();
+
+  if (_vpn.fetching) {
+    return true;
+  }
+
+  data.vpn = _vpn.data;
 
   return false;
 }

@@ -147,6 +147,8 @@ export function PageTitle() {
     label = t("podokonnik.menu.music");
   } else if (parts[0] === "cursors") {
     label = t("podokonnik.menu.cursors");
+  } else if (parts[0] === "vpn") {
+    label = t("podokonnik.menu.vpn");
   } else {
     label = t(`header.labels.${parts[parts.length - 1] === "config" ? "wallpaper" : parts[0]}`);
   }

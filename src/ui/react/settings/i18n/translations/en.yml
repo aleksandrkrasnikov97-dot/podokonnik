@@ -545,6 +545,7 @@ podokonnik:
     shake: Shake off windows
   intensity: Intensity
   lead:
+    vpn: "Podokonnik turns the VPN in the Happ app on and off — here or with a button on the top bar. Servers and subscriptions stay in Happ."
     studio: "Make your own live wallpaper: parallax layers, mouse tracking, particles and video. Press “Save” and it’s on your desktop."
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
     general: Startup with Windows, language, colors and performance.
@@ -576,6 +577,9 @@ podokonnik:
     theme_setup: "Customize"
     panels: Panels and windows
   menu:
+    vpn: "VPN"
+    vpn_d: "Turn Happ on and off"
+    vpn_w: "vpn happ proxy server connect disconnect"
     studio: "Studio"
     studio_d: "Your own live wallpapers"
     studio_w: "studio editor own wallpaper parallax layers create"
@@ -719,6 +723,26 @@ podokonnik:
     bat_0: "As usual"
     bat_1: "Economy"
     bat_2: "Wallpapers paused"
+  vpn:
+    main: "VPN"
+    st_none: "Happ not found — install it from happ.su"
+    st_on: "Connected"
+    st_off: "Off"
+    st_open: "Happ is open but not connected"
+    st_starting: "Turning on…"
+    st_stopping: "Turning off…"
+    hint: "Tip"
+    need_connect: "Happ is open but did not connect by itself. Press its connect button — or turn on \"Auto-connect\" in Happ settings so the VPN turns on from here right away."
+    no_happ: "Happ not found. Install it from happ.su and add a subscription."
+    error: "Failed: {{e}}"
+    open: "Happ window"
+    open_d: "Pick a server, add a subscription"
+    open_btn: "Open Happ"
+    more: "More"
+    button: "Button on the top bar"
+    button_d: "A shield next to the clock: click it to turn the VPN on or off"
+    auto: "To turn the VPN on with one click"
+    auto_d: "In Happ settings turn on \"Auto-connect\" — it then connects right when it starts."
   studio:
     lead: "The Studio opens in its own big window: parallax layers, mouse tracking, particles and video. Press “Save” and the wallpaper is on your desktop."
     opened: "Studio"

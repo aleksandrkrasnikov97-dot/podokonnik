@@ -15,6 +15,7 @@ pub mod music;
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
+mod vpn;
 pub mod update;
 pub mod saver;
 mod wall_seasons;
@@ -143,6 +144,26 @@ impl crate::tauri_handlers::Handlers {
             crate::widgets::loader::hard_restart_widget(&seelen_core::resource::WidgetId::known_wall());
         });
         Ok(())
+    }
+
+    pub fn podokonnik_vpn_get() -> seelen_core::state::PodokonnikVpn {
+        vpn::get()
+    }
+
+    pub async fn podokonnik_vpn_set(on: bool) -> Result<()> {
+        vpn::set(on).await
+    }
+
+    pub async fn podokonnik_vpn_toggle() -> Result<()> {
+        vpn::toggle().await
+    }
+
+    pub fn podokonnik_vpn_open() -> Result<()> {
+        vpn::open()
+    }
+
+    pub fn podokonnik_vpn_button(on: bool) -> Result<()> {
+        vpn::set_button(on)
     }
 
     pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {

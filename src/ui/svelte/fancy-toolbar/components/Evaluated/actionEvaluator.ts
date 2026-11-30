@@ -12,6 +12,8 @@ const ALLOWED_COMMANDS = [
   SeelenCommand.MediaNext,
   SeelenCommand.MediaTogglePlayPause,
   SeelenCommand.SendSystemTrayIconAction,
+  // Подоконник: кнопка VPN (Happ)
+  SeelenCommand.PodokonnikVpnToggle,
 ];
 
 const ActionsScope = {

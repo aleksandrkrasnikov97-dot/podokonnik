@@ -457,6 +457,27 @@ pub struct PodokonnikIconState {
     pub message: String,
 }
 
+/// Подоконник: VPN через Happ
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct PodokonnikVpn {
+    /// Happ установлен
+    pub found: bool,
+    /// окно Happ запущено
+    pub running: bool,
+    /// VPN подключён (работает ядро Happ)
+    pub connected: bool,
+    /// включаем или выключаем прямо сейчас
+    pub busy: bool,
+    /// кнопка VPN на верхней панели
+    pub button: bool,
+    /// подсказка для кнопки на панели (на языке программы)
+    pub label: String,
+    /// итог последнего действия: "", "on", "off", "need_connect", "no_happ", "error:…"
+    pub message: String,
+}
+
 /// Подоконник: заставка Windows
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]

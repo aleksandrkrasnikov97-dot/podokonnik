@@ -171,6 +171,11 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
         "Integrity check",
         utils::integrity::ensure_bundle_files_integrity(get_app_handle()).await
     ) {
+        // Подоконник: обновление не доустановилось — ставим тот же установщик ещё раз
+        if podokonnik::update::try_repair() {
+            ServicePipe::request(SvcAction::Stop).log_error();
+            return Err(err);
+        }
         utils::integrity::show_bundle_integrity_dialog(get_app_handle());
         return Err(err);
     }

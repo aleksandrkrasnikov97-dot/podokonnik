@@ -195,3 +195,37 @@ mod tests {
         assert!(is_newer("6.1", "6.0.5"));
     }
 }
+
+/// Файлы программы повреждены — обычно это недоустановленное обновление. Если установщик ещё лежит
+/// во временной папке, ставим его заново (с окном хода установки) и возвращаем true. Не чаще раза в 15 минут,
+/// чтобы не зациклиться, если установка ломается снова.
+pub fn try_repair() -> bool {
+    let mark = std::env::temp_dir().join("podokonnik-repair.txt");
+    if let Ok(meta) = std::fs::metadata(&mark)
+        && meta.modified().ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d < Duration::from_secs(15 * 60))
+    {
+        return false;
+    }
+    let current = get_app_handle().package_info().version.to_string();
+    let Ok(rd) = std::fs::read_dir(std::env::temp_dir()) else { return false };
+    let mut best: Option<(String, std::path::PathBuf)> = None;
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        let Some(ver) = name.strip_prefix("podokonnik-").and_then(|n| n.strip_suffix("-setup.exe")) else { continue };
+        if e.metadata().map(|m| m.len() < 1_000_000).unwrap_or(true) {
+            continue;
+        }
+        // не старше той версии, что сейчас стоит
+        if is_newer(&current, ver) {
+            continue;
+        }
+        if best.as_ref().is_none_or(|(b, _)| is_newer(ver, b)) {
+            best = Some((ver.to_string(), e.path()));
+        }
+    }
+    let Some((ver, path)) = best else { return false };
+    let _ = std::fs::write(&mark, &ver);
+    log::warn!("Подоконник: файлы повреждены — ставлю заново {}", path.display());
+    // /P — с окном хода установки, без вопросов; /R — запустить программу после
+    crate::platform::shell::execute(&path.to_string_lossy(), Some("/P /R"), None, true).is_ok()
+}

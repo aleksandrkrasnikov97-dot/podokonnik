@@ -18,9 +18,19 @@
   nsExec::Exec $1
   Pop $0
 
+  ; Подоконник: процессы (и их окна WebView2) гаснут не мгновенно. Если сразу удалить static, пока они
+  ; держат файлы, папка остаётся «на удалении» и новые файлы в неё не пишутся — программа потом
+  ; ругается на целостность файлов. Ждём и удаляем ещё раз, если что-то осталось.
+  Sleep 2500
+
   ; Clean static folder to remove assets from previous versions
   DetailPrint 'Cleaning static folder from previous installation...'
   RMDir /r "$INSTDIR\static"
+  IfFileExists "$INSTDIR\static\*.*" 0 podokonnik_static_clean
+    Sleep 3000
+    RMDir /r "$INSTDIR\static"
+  podokonnik_static_clean:
+  Sleep 500
 
   DetailPrint 'Cleaning webview2 runtime from previous installation...'
   RMDir /r "$INSTDIR\runtime"

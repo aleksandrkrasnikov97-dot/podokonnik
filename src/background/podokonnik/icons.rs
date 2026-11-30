@@ -458,11 +458,6 @@ fn refresh_shell() {
 }
 
 /// помощник 5.x рядом с программой (умеет «все папки» с правами администратора и вернуть всё при удалении)
-fn helper() -> Option<PathBuf> {
-    let p = std::env::current_exe().ok()?.parent()?.join("podokonnik-restore.exe");
-    p.exists().then_some(p)
-}
-
 fn hklm_set() -> bool {
     use winreg::RegKey;
     use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
@@ -501,7 +496,36 @@ fn apply_link_line(f: &[&str]) -> bool {
             }
             ok
         }
+        // «Все папки»: значок обычной папки для всей Windows (HKLM, нужны права администратора)
+        "shellicons" => shell_icons(Some((f[1], f[2]))),
+        "shellicons-reset" => shell_icons(None),
         _ => false,
+    }
+}
+
+const SHELL_ICONS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
+/// строка задания «вернуть обычные папки»
+const RESET_LINE: &str = "shellicons-reset\t-\t-\t0";
+
+fn shell_icons(set: Option<(&str, &str)>) -> bool {
+    use winreg::RegKey;
+    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS, KEY_WOW64_64KEY};
+    let hk = RegKey::predef(HKEY_LOCAL_MACHINE);
+    match set {
+        Some((folder, open)) => {
+            let Ok((k, _)) = hk.create_subkey_with_flags(SHELL_ICONS, KEY_ALL_ACCESS | KEY_WOW64_64KEY) else {
+                return false;
+            };
+            k.set_value("3", &format!("{folder},0")).is_ok() && k.set_value("4", &format!("{open},0")).is_ok()
+        }
+        None => {
+            let Ok(k) = hk.open_subkey_with_flags(SHELL_ICONS, KEY_ALL_ACCESS | KEY_WOW64_64KEY) else {
+                return true; // ключа нет — и так обычные
+            };
+            let _ = k.delete_value("3");
+            let _ = k.delete_value("4");
+            true
+        }
     }
 }
 
@@ -610,10 +634,18 @@ fn restore_all(hklm: bool, elevate: bool) -> (i32, usize) {
             _ => {}
         }
     }
-    if elevate && !left.is_empty() {
-        let before = left.len();
-        left = admin_links(&left);
-        n += (before - left.len()) as i32;
+    // «Все папки» вернуть — тем же запросом прав, что и общие ярлыки
+    let reset_hklm = hklm && hklm_set();
+    let mut job: Vec<String> = if elevate { left.clone() } else { Vec::new() };
+    if reset_hklm {
+        job.push(RESET_LINE.to_string());
+    }
+    if !job.is_empty() {
+        let failed = admin_links(&job);
+        n += (job.len() - failed.len()) as i32;
+        if elevate {
+            left = failed.into_iter().filter(|l| l != RESET_LINE).collect();
+        }
     }
     // что не вернули — остаётся в резервной копии, ничего не теряем
     let kept = Backup { lines: left };
@@ -621,12 +653,6 @@ fn restore_all(hklm: bool, elevate: bool) -> (i32, usize) {
         let _ = std::fs::remove_file(ico_dir().join("backup.txt"));
     } else {
         kept.save();
-    }
-    if hklm
-        && hklm_set()
-        && let Some(h) = helper()
-    {
-        win::run_admin(&h.to_string_lossy(), "--icons-admin-reset");
     }
     (n, kept.lines.len())
 }
@@ -1039,6 +1065,17 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
                 restoring.insert(l.clone());
             }
         }
+        // «Все папки» — в том же запросе прав администратора
+        let mut shell_line = None;
+        if opt2.all
+            && let Some(f) = ico("folder")
+        {
+            let fo = ico("folder-open").unwrap_or_else(|| f.clone());
+            let l = format!("shellicons\t{f}\t{fo}\t0");
+            admin.push(l.clone());
+            shell_line = Some(l);
+        }
+        let mut admin_failed = false;
         let admin_left = if admin.is_empty() {
             0
         } else {
@@ -1046,7 +1083,12 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
             changed += (admin.len() - failed.len()) as i32;
             // вернули — из копии долой; не вернули — строка остаётся, вернём в другой раз
             bk.lines.retain(|l| !restoring.contains(l) || failed.contains(l));
-            failed.len()
+            if let Some(l) = &shell_line
+                && failed.contains(l)
+            {
+                admin_failed = true;
+            }
+            failed.len() - usize::from(admin_failed)
         };
         for (dir, id) in &folders {
             if let Some(p) = ico(id)
@@ -1087,17 +1129,6 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
                     reg_set(&mut bk, &format!("{CLS_KEY}{clsid}\\DefaultIcon"), val, &format!("{p},0"));
                     changed += 1;
                 }
-            }
-        }
-        bk.save();
-        let mut admin_failed = false;
-        if opt2.all
-            && let Some(f) = ico("folder")
-        {
-            let fo = ico("folder-open").unwrap_or_else(|| f.clone());
-            match helper() {
-                Some(h) if win::run_admin(&h.to_string_lossy(), &format!("--icons-admin \"{f}\" \"{fo}\"")) => changed += 1,
-                _ => admin_failed = true,
             }
         }
         bk.save();

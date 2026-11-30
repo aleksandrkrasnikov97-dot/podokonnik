@@ -101,6 +101,15 @@ export function IconsPage() {
     }
     refresh();
   };
+  // переключатели: пак уже стоит — сразу ставим заново с новым выбором (для «Все папки» Windows спросит права);
+  // пака нет — запоминаем, применится вместе с паком
+  const opt = (patch: Partial<PodokonnikIconSettings>) => {
+    if (s.pack && st.applied && !st.busy) {
+      apply(patch);
+    } else {
+      setSt({ ...st, settings: { ...s, ...patch } });
+    }
+  };
   const name = (p: Pack) => (i18n.language.startsWith("ru") ? p.name : p.nameEn || p.name);
   const applied = cat?.packs.find((p) => p.id === st.applied);
   const appliedName = applied ? name(applied) : st.appliedName || st.applied;
@@ -162,19 +171,19 @@ export function IconsPage() {
       <PkH2>{t("podokonnik.ico.what")}</PkH2>
       <PkGroup>
         <PkRow title={t("podokonnik.ico.apps")} desc={t("podokonnik.ico.apps_d")}>
-          <PkSwitch value={s.apps} onChange={(apps) => setSt({ ...st, settings: { ...s, apps } })} />
+          <PkSwitch value={s.apps} onChange={(apps) => opt({ apps })} />
         </PkRow>
         <PkRow title={t("podokonnik.ico.frame")} desc={t("podokonnik.ico.frame_d")} off={!s.apps}>
-          <PkSwitch value={s.frame} onChange={(frame) => setSt({ ...st, settings: { ...s, frame } })} />
+          <PkSwitch value={s.frame} onChange={(frame) => opt({ frame })} />
         </PkRow>
         <PkRow title={t("podokonnik.ico.system")} desc={t("podokonnik.ico.system_d")}>
-          <PkSwitch value={s.system} onChange={(system) => setSt({ ...st, settings: { ...s, system } })} />
+          <PkSwitch value={s.system} onChange={(system) => opt({ system })} />
         </PkRow>
         <PkRow title={t("podokonnik.ico.folders")} desc={t("podokonnik.ico.folders_d")}>
-          <PkSwitch value={s.folders} onChange={(folders) => setSt({ ...st, settings: { ...s, folders } })} />
+          <PkSwitch value={s.folders} onChange={(folders) => opt({ folders })} />
         </PkRow>
         <PkRow title={t("podokonnik.ico.all")} desc={t("podokonnik.ico.all_d")}>
-          <PkSwitch value={s.all} onChange={(all) => setSt({ ...st, settings: { ...s, all } })} />
+          <PkSwitch value={s.all} onChange={(all) => opt({ all })} />
         </PkRow>
       </PkGroup>
 

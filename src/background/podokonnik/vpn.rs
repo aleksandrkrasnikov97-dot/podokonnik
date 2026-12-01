@@ -228,6 +228,11 @@ fn notify_proxy() {
 
 // ------------------------------------------------------------------ что с Happ сейчас
 
+/// один список процессов на всё время работы: путь к exe узнаём только у новых процессов,
+/// а не у всех двухсот каждые 3 секунды
+static SYS: std::sync::LazyLock<std::sync::Mutex<sysinfo::System>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(sysinfo::System::new()));
+
 fn refresh(sys: &mut sysinfo::System) {
     sys.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
@@ -239,7 +244,7 @@ fn refresh(sys: &mut sysinfo::System) {
 fn scan() -> Scan {
     let exe = happ_exe();
     let dir = exe.as_ref().and_then(|e| e.parent().map(Path::to_path_buf));
-    let mut sys = sysinfo::System::new();
+    let mut sys = SYS.lock().unwrap_or_else(|e| e.into_inner());
     refresh(&mut sys);
     let (mut running, mut core) = (false, false);
     for p in sys.processes().values() {

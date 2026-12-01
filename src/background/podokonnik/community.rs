@@ -79,6 +79,127 @@ pub async fn mod_api(path: String) -> Result<serde_json::Value> {
     Ok(v)
 }
 
+// ------------------------------------------------------------------ баннеры на главной
+
+const SITE: &str = "https://aleksandrkrasnikov97-dot.github.io/podokonnik";
+
+/// пока модератор ничего не поставил (или сервер недоступен) — свои баннеры
+fn default_banners() -> serde_json::Value {
+    serde_json::json!([
+        { "slot": 0, "title": tr("Канал Подоконника в Telegram — новости, обновления и обои", "Podokonnik on Telegram — news, updates and wallpapers"),
+          "link": "https://t.me/KrasnenkiySasha", "image": "", "icon": "FaTelegramPlane" },
+        { "slot": 1, "title": tr("VPN, которым я пользуюсь", "The VPN I use"),
+          "link": "https://t.me/dino_vpnbot?start=partner_5234160353", "image": "", "icon": "TbShieldLock" },
+        { "slot": 2, "title": tr("Поддержать Подоконник", "Support Podokonnik"),
+          "link": "https://www.donationalerts.com/r/aleshikat", "image": "", "icon": "TbHeart" },
+        { "slot": 3, "title": tr("Сайт Подоконника", "Podokonnik website"),
+          "link": format!("{SITE}/"), "image": "", "icon": "TbWorld" },
+    ])
+}
+
+fn banners_cache() -> PathBuf {
+    data_dir().join("banners.json")
+}
+
+/// заполнить пустые места своими баннерами
+fn with_defaults(list: &serde_json::Value) -> serde_json::Value {
+    let mut out = default_banners();
+    if let (Some(arr), Some(def)) = (list.as_array(), out.as_array_mut()) {
+        for b in arr {
+            let Some(slot) = b["slot"].as_u64() else { continue };
+            if let Some(d) = def.get_mut(slot as usize) {
+                // подпись и ссылку берём с сервера; картинку — если модератор её поставил
+                d["title"] = b["title"].clone();
+                d["link"] = b["link"].clone();
+                if b["image"].as_str().is_some_and(|i| !i.is_empty()) {
+                    d["image"] = b["image"].clone();
+                }
+                d["custom"] = true.into();
+            }
+        }
+    }
+    out
+}
+
+async fn fetch_banners() -> Option<serde_json::Value> {
+    let r = client(12).ok()?.get(format!("{API}/api/banners")).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    let v: serde_json::Value = r.json().await.ok()?;
+    if v["ok"].as_bool() != Some(true) {
+        return None;
+    }
+    Some(v["banners"].clone())
+}
+
+/// баннеры для главной: с сервера, если он недоступен — последние сохранённые, иначе — свои
+pub async fn banners() -> serde_json::Value {
+    let fetched = fetch_banners().await;
+    let list = match fetched {
+        Some(list) => {
+            let _ = std::fs::create_dir_all(data_dir());
+            let _ = std::fs::write(banners_cache(), list.to_string());
+            list
+        }
+        None => std::fs::read_to_string(banners_cache())
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_else(|| serde_json::json!([])),
+    };
+    serde_json::json!({ "banners": with_defaults(&list), "mod": is_moderator() })
+}
+
+/// модератор меняет баннер: подпись, ссылка и (если выбрана) картинка — она ужимается в JPEG
+pub async fn banner_set(slot: u32, title: String, link: String, image: Option<String>, clear: bool) -> Result<serde_json::Value> {
+    let key = mod_key().ok_or("not_moderator")?;
+    if slot > 3 {
+        return Err("bad_slot".into());
+    }
+    let c = client(60)?;
+    let r = if clear {
+        c.post(format!("{API}/api/mod/banner-clear/{slot}")).header("X-Mod-Key", key).send().await?
+    } else {
+        let link = link.trim().to_string();
+        if !link.is_empty() && !(link.starts_with("https://") || link.starts_with("http://") || link.starts_with("tg://")) {
+            return Err(tr("Ссылка должна начинаться с https://", "The link must start with https://").into());
+        }
+        let mut body = serde_json::json!({ "title": title.trim(), "link": link });
+        if let Some(path) = image.filter(|p| !p.is_empty()) {
+            let max_w = if slot == 0 { 2000 } else { 1000 };
+            let jpg = tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
+                let img = image::open(&path).map_err(|e| format!("{e}"))?;
+                let img = if img.width() > max_w { img.resize(max_w, max_w * 4, image::imageops::FilterType::Lanczos3) } else { img };
+                let rgb = img.to_rgb8();
+                for q in [88u8, 80, 70, 60, 50] {
+                    let mut out = Vec::new();
+                    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, q).encode_image(&rgb).map_err(|e| format!("{e}"))?;
+                    if out.len() <= 1_700_000 {
+                        return Ok(out);
+                    }
+                }
+                Err(tr("Картинка слишком большая", "The picture is too big").into())
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            body["image"] = base64::engine::general_purpose::STANDARD.encode(&jpg).into();
+        }
+        c.post(format!("{API}/api/mod/banner/{slot}")).header("X-Mod-Key", key).json(&body).send().await?
+    };
+    let ok = r.status().is_success();
+    let code = r.status().as_u16();
+    let v: serde_json::Value = r.json().await.unwrap_or_default();
+    if !ok {
+        if code == 404 {
+            return Err(tr("Сервер ещё не обновлён — баннеры пока нельзя менять", "The server is not updated yet").into());
+        }
+        return Err(v["error"].as_str().unwrap_or("server_error").to_string().into());
+    }
+    let list = v["banners"].clone();
+    let _ = std::fs::write(banners_cache(), list.to_string());
+    Ok(serde_json::json!({ "banners": with_defaults(&list), "mod": true }))
+}
+
 /// превью для карточки: миниатюра обоев или картинка → JPEG до 640 px; нет — тёмная заглушка
 fn preview(dir: &Path, thumb: Option<&str>, image: Option<&str>) -> Vec<u8> {
     let src = thumb.or(image).map(|f| dir.join(f));

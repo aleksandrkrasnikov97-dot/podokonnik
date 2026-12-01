@@ -24,7 +24,8 @@ export interface NavEntry {
 export function useMainEntries(): NavEntry[] {
   const { t } = useTranslation();
   return [
-    { key: "home", route: RoutePath.Home, label: t("podokonnik.menu.home"), desc: t("podokonnik.menu.home_d"), icon: <Icon iconName="TbHome" /> },
+    { key: "home", route: RoutePath.Home, label: t("podokonnik.menu.home"), desc: t("podokonnik.menu.home_d"), icon: <Icon iconName="TbHome" />, words: t("podokonnik.menu.home_w") },
+    { key: "overview", route: "/overview", label: t("podokonnik.menu.overview"), desc: t("podokonnik.menu.overview_d"), icon: <Icon iconName="TbLayoutDashboard" />, words: t("podokonnik.menu.overview_w") },
     { key: "effects", route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
     { key: "pet", route: "/pet", label: t("podokonnik.menu.pet"), desc: t("podokonnik.menu.pet_d"), icon: <Icon iconName="TbPaw" />, words: t("podokonnik.menu.pet_w") },
     { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },

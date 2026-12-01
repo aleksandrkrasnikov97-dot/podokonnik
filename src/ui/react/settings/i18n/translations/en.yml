@@ -581,6 +581,21 @@ podokonnik:
     themes: "Panel themes"
     theme_setup: "Customize"
     panels: Panels and windows
+  ban:
+    edit_big: Big banner
+    edit_small: "Banner {{n}}"
+    title: Caption
+    link: Link
+    image: Picture
+    pick: Choose picture
+    keep: Keep current
+    size_big: "Wide works best, about 2000×700. The app shrinks and compresses it."
+    size_small: "About 1000×625 (16:10) works best. The app shrinks and compresses it."
+    save: Save
+    saved: Banner updated for everyone
+    clear: Restore default
+    clear_q: Remove this banner and restore the default?
+    cleared: Default banner restored
   menu:
     windows_w: "windows glass transparency acrylic mica animation open mac"
     windows_d: "Glass and animations"
@@ -595,7 +610,11 @@ podokonnik:
     effects_d: Snow, drifts, wildlife
     effects_w: snow leaves rain wind drifts butterflies fireflies season winter spring summer autumn
     home: Home
-    home_d: What's on, season
+    home_d: News and useful links
+    home_w: banners news links home
+    overview: Overview
+    overview_d: What's on, season
+    overview_w: overview season tiles what is on shake
     look: Appearance
     look_d: Dock, top bar, windows
     look_w: dock taskbar start top bar clock tray windows tiling alt tab volume

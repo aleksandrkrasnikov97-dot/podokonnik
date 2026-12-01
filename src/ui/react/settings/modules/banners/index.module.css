@@ -1,0 +1,247 @@
+/* «Главная»: большой баннер во всю ширину и три под ним */
+.page {
+  max-width: 1100px;
+  padding-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--pk-r-lg, 16px);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--pk-sky1, #1d2a4a), var(--pk-sky2, #0f1626));
+  box-shadow: 0 0 0 1px var(--pk-line, rgba(255, 255, 255, 0.08)), 0 18px 50px -28px var(--pk-glow, rgba(0, 0, 0, 0.6));
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &:hover {
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 26px 60px -26px var(--pk-glow, rgba(0, 0, 0, 0.7));
+
+    img {
+      transform: scale(1.035);
+    }
+
+    .go {
+      background: #fff;
+      color: #111;
+    }
+  }
+}
+
+.big {
+  aspect-ratio: auto;
+  height: clamp(220px, 34vw, 340px);
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.62));
+  pointer-events: none;
+}
+
+.caption {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  bottom: 13px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.big .caption {
+  left: 26px;
+  right: 22px;
+  bottom: 22px;
+}
+
+.big .title {
+  max-width: 68%;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.go {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  font-size: 17px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.big .go {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
+
+/* без картинки — цветная плашка с большим значком */
+.art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+  color: rgba(255, 255, 255, 0.9);
+  padding-bottom: 28px;
+
+  :global(.slu-icon) {
+    filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.35));
+  }
+}
+
+.big .art {
+  place-items: center end;
+  padding: 0 8% 0 0;
+
+  :global(.slu-icon) {
+    transform: rotate(-8deg);
+    opacity: 0.95;
+  }
+}
+
+.plain::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 65%);
+  pointer-events: none;
+}
+
+.plain.tone0 {
+  background: radial-gradient(120% 140% at 0% 0%, #3aa0ff 0%, #2353c9 45%, #141c3c 100%);
+}
+
+.plain.tone1 {
+  background: radial-gradient(120% 140% at 0% 0%, #34d399 0%, #0f8a6a 45%, #0d2a2a 100%);
+}
+
+.plain.tone2 {
+  background: radial-gradient(120% 140% at 0% 0%, #ff8fa3 0%, #d9466b 45%, #34142a 100%);
+}
+
+.plain.tone3 {
+  background: radial-gradient(120% 140% at 0% 0%, #ffc46b 0%, #d9822b 45%, #3a2010 100%);
+}
+
+.skeleton {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.edit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.75);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label > span {
+    font-weight: 600;
+  }
+
+  small {
+    opacity: 0.65;
+  }
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.file {
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

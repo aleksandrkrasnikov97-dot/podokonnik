@@ -305,6 +305,20 @@ impl crate::tauri_handlers::Handlers {
         community::is_moderator()
     }
 
+    pub async fn podokonnik_banners() -> serde_json::Value {
+        community::banners().await
+    }
+
+    pub async fn podokonnik_banner_set(
+        slot: u32,
+        title: String,
+        link: String,
+        image: Option<String>,
+        clear: bool,
+    ) -> Result<serde_json::Value> {
+        community::banner_set(slot, title, link, image, clear).await
+    }
+
     pub async fn podokonnik_comm_mod(path: String) -> Result<serde_json::Value> {
         community::mod_api(path).await
     }

@@ -23,6 +23,7 @@ import { Shortcuts } from "./modules/shortcuts/infrastructure.tsx";
 import { Layout } from "./components/layout/index.tsx";
 import { RoutePath } from "./components/navigation/routes.tsx";
 import { Home } from "./modules/Home/index.tsx";
+import { BannersPage } from "./modules/banners/index.tsx";
 import { ThemeView } from "./modules/resources/Theme/View.tsx";
 import { SingleWallpaperView } from "./modules/resources/Wallpapers/View.tsx";
 import { WidgetView } from "./modules/resources/Widget/View.tsx";
@@ -41,7 +42,8 @@ export function Routing() {
   return (
     <Routes>
       <Route Component={Layout}>
-        <Route index Component={Home} />
+        <Route index Component={BannersPage} />
+        <Route path="overview" Component={Home} />
         <Route path={RoutePath.General} Component={GeneralWithMore} />
         <Route path="look" Component={LookView} />
         <Route path="wallpapers" Component={WallpapersPage} />

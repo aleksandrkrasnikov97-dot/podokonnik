@@ -561,7 +561,7 @@ impl Default for Settings {
             by_wallpaper: HashMap::new(),
             wallpaper_collections: Vec::new(),
             hardware_acceleration: true,
-            unstable_optimizations: false,
+            unstable_optimizations: true,
             polling_interval: 3,
             streaming_mode: false,
             backup_sync_enabled: true,

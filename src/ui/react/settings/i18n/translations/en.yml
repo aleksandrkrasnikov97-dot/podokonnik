@@ -545,7 +545,7 @@ podokonnik:
     shake: Shake off windows
   intensity: Intensity
   lead:
-    windows: "Glassy, see-through windows of other apps and smooth window opening like on a Mac. Turn it off and everything goes back."
+    windows: "Glassy, see-through windows of other apps. Turn it off and everything goes back."
     vpn: "Podokonnik turns the VPN in the Happ app on and off — here or with the shield button in the dock next to Start. Servers and subscriptions stay in Happ."
     studio: "Make your own live wallpaper: parallax layers, mouse tracking, particles and video. Press “Save” and it’s on your desktop."
     effects: What falls from the sky and what happens on your windows. Turn off anything you do not need.
@@ -598,7 +598,7 @@ podokonnik:
     cleared: Default banner restored
   menu:
     windows_w: "windows glass transparency acrylic mica animation open mac"
-    windows_d: "Glass and animations"
+    windows_d: "Glass and transparency"
     windows: "Windows"
     vpn: "VPN"
     vpn_d: "Turn Happ on and off"

@@ -78,6 +78,25 @@ fn push_docks() {
     }
 }
 
+/// Один раз включить «Экономить память» (все окна программы в одном процессе WebView2) — до запуска окон.
+pub fn memory_migrate() {
+    let marker = SEELEN_COMMON.app_data_dir().join("podokonnik").join("memory-v1.txt");
+    if marker.exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(SEELEN_COMMON.app_data_dir().join("podokonnik"));
+    let _ = std::fs::write(&marker, "1");
+    if crate::state::FULL_STATE.load().settings.unstable_optimizations {
+        return;
+    }
+    crate::state::FULL_STATE.rcu(|state| {
+        let mut state = state.cloned();
+        state.settings.unstable_optimizations = true;
+        state
+    });
+    crate::state::FULL_STATE.load().write_settings().log_error();
+}
+
 pub fn start() {
     FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();

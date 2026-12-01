@@ -275,6 +275,12 @@ impl WidgetPod {
             window.0.open_devtools();
         }
 
+        // Подоконник: маленьким окнам (док, панель, меню, подсказки) хватает «низкого» уровня памяти —
+        // WebView2 сам отдаёт системе кэши. Настройкам и обоям оставляем обычный.
+        if !matches!(definition.id.as_str(), "@seelen/settings" | "@seelen/wallpaper-manager") {
+            crate::widgets::webview::set_low_memory_target(&window.0);
+        }
+
         self.window = Some(window);
         notify_widget_statuses_change();
         self.start_liveness_prove();
@@ -469,7 +475,9 @@ pub fn start_idle_reaper() {
                         *n = 0;
                     } else {
                         *n += 1;
-                        if *n >= 3 {
+                        // окно настроек тяжёлое — закрываем через минуту, остальные через три
+                        let limit = if id.as_str() == "@seelen/settings" { 1 } else { 3 };
+                        if *n >= limit {
                             kill.push((id.clone(), label.clone()));
                         }
                     }

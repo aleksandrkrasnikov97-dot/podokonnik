@@ -1,4 +1,4 @@
-//! «Окна»: стеклянные и прозрачные окна других программ и анимация появления окон (как на Mac).
+//! «Окна»: стеклянные и прозрачные окна других программ.
 //!
 //! Стекло — так же, как Mica For Everyone (MIT) и DWMBlurGlass/ExplorerBlurMica (LGPL-3.0) делают это
 //! штатными средствами Windows, без внедрения в чужие процессы:
@@ -8,43 +8,21 @@
 //!  • прозрачность всего окна — слой `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (работает везде);
 //!  • тёмный заголовок — `DWMWA_USE_IMMERSIVE_DARK_MODE`.
 //!
-//! Анимация появления — как в WobblyWindows: окно на миг делаем невидимым (alpha 0), снимаем его картинку
-//! (`PrintWindow`, `PW_RENDERFULLCONTENT`), проигрываем увеличение/проявление в своём прозрачном окне поверх
-//! (`UpdateLayeredWindow`) и показываем настоящее окно. Сторож возвращает окно, даже если что-то зависло.
-//!
 //! Всё, что поменяли, запоминаем и возвращаем при выключении и выходе. Чужие окна с собственной
 //! попиксельной прозрачностью (уже WS_EX_LAYERED) не трогаем.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::LazyLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use seelen_core::state::PodokonnikWindows;
-use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, POINT, RECT, SIZE, WPARAM};
-use windows::Win32::Graphics::Dwm::{
-    DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWINDOWATTRIBUTE, DwmGetWindowAttribute, DwmSetWindowAttribute,
-};
-use windows::Win32::Graphics::Gdi::{
-    AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC, CreateDIBSection,
-    COLORONCOLOR, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HALFTONE, HBITMAP, HDC, HGDIOBJ, ReleaseDC, SRCCOPY,
-    SelectObject, SetStretchBltMode, StretchBlt,
-};
-use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWINDOWATTRIBUTE, DwmGetWindowAttribute, DwmSetWindowAttribute};
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
-use windows::Win32::System::Threading::{
-    GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW,
-};
-use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, DispatchMessageW, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor,
-    GetClassNameW, GetLayeredWindowAttributes, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
-    IsHungAppWindow, IsWindow, IsWindowVisible, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, PM_REMOVE, PeekMessageW,
-    SMTO_ABORTIFHUNG, SW_SHOWNOACTIVATE, SendMessageTimeoutW, SetLayeredWindowAttributes, SetWindowLongPtrW,
-    ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WM_NULL, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
-};
-use windows::core::{PCWSTR, s, w};
+use windows::Win32::System::Threading::{GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetLayeredWindowAttributes, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindow, IsWindowVisible, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetLayeredWindowAttributes, SetWindowLongPtrW, WM_NULL, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW};
+use windows::core::{s, w};
 
 use crate::error::Result;
 use crate::utils::lock_free::TracedMutex;
@@ -52,14 +30,11 @@ use crate::utils::lock_free::TracedMutex;
 static SETTINGS: LazyLock<TracedMutex<PodokonnikWindows>> = LazyLock::new(|| TracedMutex::new(load()));
 /// что мы поменяли у каждого окна
 static APPLIED: LazyLock<TracedMutex<HashMap<isize, Applied>>> = LazyLock::new(|| TracedMutex::new(HashMap::new()));
-/// окна, которые сейчас проигрывают появление
-static ANIMATING: LazyLock<TracedMutex<HashSet<isize>>> = LazyLock::new(|| TracedMutex::new(HashSet::new()));
 static EXE_CACHE: LazyLock<TracedMutex<HashMap<u32, String>>> = LazyLock::new(|| TracedMutex::new(HashMap::new()));
 
 const DWMWA_USE_IMMERSIVE_DARK_MODE: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(20);
 const DWMWA_SYSTEMBACKDROP_TYPE: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(38);
 const DWMWA_MICA_EFFECT: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(1029);
-const PW_RENDERFULLCONTENT: u32 = 2;
 
 #[derive(Default, Clone, Copy)]
 struct Applied {
@@ -146,15 +121,8 @@ pub fn stop() {
 /// событие от хука окон: окно показалось (`opened`) или вернулось на экран (смена рабочего стола и т. п.)
 pub fn on_shown(h: isize, opened: bool) {
     let s = get();
-    if !s.glass && s.anim == 0 {
-        return;
-    }
-    if opened && s.anim > 0 && eligible(h, &s).is_some_and(|e| e.can_alpha) && !ANIMATING.lock().contains(&h) {
-        ANIMATING.lock().insert(h);
-        std::thread::spawn(move || {
-            animate(h, &s);
-            ANIMATING.lock().remove(&h);
-        });
+    let _ = opened;
+    if !s.glass {
         return;
     }
     if s.glass && eligible(h, &s).is_some() {
@@ -450,25 +418,11 @@ fn set_accent(w: HWND, state: u32, tint: u32) -> bool {
     }
 }
 
-// ------------------------------------------------------------------ анимация появления
+// ------------------------------------------------------------------ окна, спрятанные анимацией прошлых версий
 
-/// список окон, спрятанных на время анимации (на случай сбоя — вернём при следующем запуске)
+/// список окон, которые прятала анимация появления из 6.0.20–6.0.23 (если программа упала — вернём при запуске)
 fn hidden_file() -> PathBuf {
     std::env::temp_dir().join("podokonnik-anim-hidden.txt")
-}
-
-fn mark_hidden(h: isize, on: bool) {
-    let p = hidden_file();
-    let mut list: Vec<isize> = std::fs::read_to_string(&p)
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.trim().parse().ok())
-        .collect();
-    list.retain(|x| *x != h);
-    if on {
-        list.push(h);
-    }
-    let _ = std::fs::write(&p, list.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("\n"));
 }
 
 fn recover_hidden() {
@@ -490,256 +444,4 @@ fn recover_hidden() {
         }
     }
     let _ = std::fs::remove_file(p);
-}
-
-/// масштаб, прозрачность и сдвиг вниз (в долях высоты) на шаге t ∈ 0..1
-fn curve(style: i32, t: f32) -> (f32, f32, f32) {
-    let t = t.clamp(0.0, 1.0);
-    let ease_out = 1.0 - (1.0 - t).powi(3);
-    match style {
-        // «Растворение»: только проявляется
-        2 => (1.0, ease_out, 0.0),
-        // «Всплытие»: выезжает снизу
-        3 => (0.97 + 0.03 * ease_out, ease_out, 0.06 * (1.0 - ease_out)),
-        // «Пружина»: увеличивается с лёгким перелётом
-        4 => {
-            let c1 = 1.70158 * 1.2;
-            let c3 = c1 + 1.0;
-            let back = 1.0 + c3 * (t - 1.0).powi(3) + c1 * (t - 1.0).powi(2);
-            (0.8 + 0.2 * back, (t * 3.0).min(1.0), 0.0)
-        }
-        // «Как на Mac»: вырастает из чуть меньшего и проявляется
-        _ => (0.86 + 0.14 * ease_out, ease_out, 0.0),
-    }
-}
-
-fn animate(h: isize, s: &PodokonnikWindows) {
-    // зависшее окно не трогаем (IsHungAppWindow не ждёт ответа окна)
-    if unsafe { IsHungAppWindow(hwnd(h)).as_bool() } {
-        return;
-    }
-    // 1) сразу спрятать (alpha 0) — без пауз, иначе окно успевает показаться целиком и «моргает».
-    //    Сторож вернёт окно через 1,5 с при любом сбое.
-    set_alpha(h, Some(0));
-    mark_hidden(h, true);
-    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    {
-        let done = done.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(1500));
-            if !done.load(std::sync::atomic::Ordering::SeqCst) {
-                let s = get();
-                apply(h, &s);
-                set_alpha_final(h, &s);
-                mark_hidden(h, false);
-            }
-        });
-    }
-    // 2) снять картинку и проиграть появление
-    let ok = unsafe { play(h, s) };
-    // 3) показать настоящее окно
-    done.store(true, std::sync::atomic::Ordering::SeqCst);
-    apply(h, s);
-    set_alpha_final(h, s);
-    mark_hidden(h, false);
-    if !ok {
-        log::trace!("окно {h:x}: анимация не вышла — показали сразу");
-    }
-}
-
-/// после анимации: стекло включено — его прозрачность, иначе — полностью видно
-fn set_alpha_final(h: isize, s: &PodokonnikWindows) {
-    if s.glass && s.opacity < 100 && eligible(h, s).is_some_and(|e| e.can_alpha) {
-        set_alpha(h, Some(alpha_of(s)));
-    } else {
-        set_alpha(h, None);
-    }
-}
-
-unsafe fn play(h: isize, s: &PodokonnikWindows) -> bool {
-    let w = hwnd(h);
-    unsafe {
-        let mut wr = RECT::default();
-        if GetWindowRect(w, &mut wr).is_err() {
-            return false;
-        }
-        // видимая рамка без невидимых краёв
-        let mut fr = wr;
-        let _ = DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut fr as *mut _ as *mut _, std::mem::size_of::<RECT>() as u32);
-        if fr.right - fr.left < 50 || fr.bottom - fr.top < 50 || fr.left < wr.left - 2 || fr.top < wr.top - 2 {
-            fr = wr;
-        }
-        let (ww, wh) = (wr.right - wr.left, wr.bottom - wr.top);
-        let (fw, fh) = (fr.right - fr.left, fr.bottom - fr.top);
-        if ww <= 0 || wh <= 0 || (ww as i64 * wh as i64) > 40_000_000 {
-            return false;
-        }
-        let screen = GetDC(None);
-        let cap = Dib::new(screen, ww, wh);
-        let frame = Dib::new(screen, fw, fh);
-        let out = Dib::new(screen, fw, fh);
-        let (Some(cap), Some(frame), Some(out)) = (cap, frame, out) else {
-            ReleaseDC(None, screen);
-            return false;
-        };
-        // только что показанное окно могло ещё не нарисоваться — тогда пробуем ещё пару раз
-        let mut printed = false;
-        for attempt in 0..3 {
-            printed = PrintWindow(w, cap.dc, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool();
-            if !printed || !cap.looks_blank() {
-                break;
-            }
-            if attempt < 2 {
-                std::thread::sleep(Duration::from_millis(35));
-            }
-        }
-        if !printed {
-            ReleaseDC(None, screen);
-            return false;
-        }
-        // вырезать видимую рамку
-        let _ = StretchBlt(frame.dc, 0, 0, fw, fh, Some(cap.dc), fr.left - wr.left, fr.top - wr.top, fw, fh, SRCCOPY);
-        drop(cap);
-
-        let ov = match CreateWindowExW(
-            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            w!("Static"),
-            PCWSTR::null(),
-            WS_POPUP,
-            fr.left,
-            fr.top,
-            fw,
-            fh,
-            None,
-            None,
-            None,
-            None,
-        ) {
-            Ok(o) => o,
-            Err(_) => {
-                ReleaseDC(None, screen);
-                return false;
-            }
-        };
-        let ms = s.anim_ms.clamp(100, 800) as f32;
-        let start = Instant::now();
-        let mut shown = false;
-        loop {
-            let t = start.elapsed().as_secs_f32() * 1000.0 / ms;
-            let (k, a, dy) = curve(s.anim, t);
-            let sw = ((fw as f32 * k).round() as i32).max(1);
-            let sh = ((fh as f32 * k).round() as i32).max(1);
-            let x = fr.left + (fw - sw) / 2;
-            let y = fr.top + (fh - sh) / 2 + (dy * fh as f32) as i32;
-            // во время движения — быстрое масштабирование (кадры ровнее), в конце — сглаженное
-            SetStretchBltMode(out.dc, if k > 0.985 { HALFTONE } else { COLORONCOLOR });
-            let _ = StretchBlt(out.dc, 0, 0, sw, sh, Some(frame.dc), 0, 0, fw, fh, SRCCOPY);
-            let blend = BLENDFUNCTION {
-                BlendOp: AC_SRC_OVER as u8,
-                BlendFlags: 0,
-                SourceConstantAlpha: (a.clamp(0.0, 1.0) * 255.0) as u8,
-                AlphaFormat: 0,
-            };
-            let _ = UpdateLayeredWindow(
-                ov,
-                Some(screen),
-                Some(&POINT { x, y }),
-                Some(&SIZE { cx: sw, cy: sh }),
-                Some(out.dc),
-                Some(&POINT { x: 0, y: 0 }),
-                COLORREF(0),
-                Some(&blend),
-                ULW_ALPHA,
-            );
-            if !shown {
-                let _ = ShowWindow(ov, SW_SHOWNOACTIVATE);
-                shown = true;
-            }
-            let mut msg = MSG::default();
-            while PeekMessageW(&mut msg, Some(ov), 0, 0, PM_REMOVE).as_bool() {
-                DispatchMessageW(&msg);
-            }
-            if t >= 1.0 {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(8));
-        }
-        // настоящее окно — сначала показать, потом убрать картинку (без мигания)
-        apply(h, s);
-        set_alpha_final(h, s);
-        std::thread::sleep(Duration::from_millis(16));
-        let _ = DestroyWindow(ov);
-        ReleaseDC(None, screen);
-        true
-    }
-}
-
-/// картинка в памяти (32 бита) со своим DC
-struct Dib {
-    dc: HDC,
-    bmp: HBITMAP,
-    old: HGDIOBJ,
-    bits: *mut u32,
-    w: i32,
-    h: i32,
-}
-
-impl Dib {
-    unsafe fn new(screen: HDC, w: i32, h: i32) -> Option<Self> {
-        unsafe {
-            let dc = CreateCompatibleDC(Some(screen));
-            if dc.is_invalid() {
-                return None;
-            }
-            let bi = BITMAPINFO {
-                bmiHeader: BITMAPINFOHEADER {
-                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-                    biWidth: w,
-                    biHeight: -h,
-                    biPlanes: 1,
-                    biBitCount: 32,
-                    biCompression: BI_RGB.0,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-            let mut bits = std::ptr::null_mut();
-            let Ok(bmp) = CreateDIBSection(Some(dc), &bi, DIB_RGB_COLORS, &mut bits, None, 0) else {
-                let _ = DeleteDC(dc);
-                return None;
-            };
-            let old = SelectObject(dc, bmp.into());
-            Some(Self { dc, bmp, old, bits: bits as *mut u32, w, h })
-        }
-    }
-}
-
-impl Dib {
-    /// картинка пустая: все пиксели на сетке 8×8 одного цвета
-    fn looks_blank(&self) -> bool {
-        if self.bits.is_null() || self.w <= 0 || self.h <= 0 {
-            return true;
-        }
-        let px = unsafe { std::slice::from_raw_parts(self.bits, (self.w * self.h) as usize) };
-        let first = px[(self.h / 2 * self.w + self.w / 2) as usize] & 0x00FF_FFFF;
-        for gy in 1..8 {
-            for gx in 1..8 {
-                let (x, y) = (self.w * gx / 8, self.h * gy / 8);
-                if px[(y * self.w + x) as usize] & 0x00FF_FFFF != first {
-                    return false;
-                }
-            }
-        }
-        true
-    }
-}
-
-impl Drop for Dib {
-    fn drop(&mut self) {
-        unsafe {
-            SelectObject(self.dc, self.old);
-            let _ = DeleteObject(self.bmp.into());
-            let _ = DeleteDC(self.dc);
-        }
-    }
 }

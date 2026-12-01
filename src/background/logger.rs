@@ -58,6 +58,8 @@ impl SeelenLogger {
             .level_for("wmi", log::LevelFilter::Error)
             .level_for("tungstenite", log::LevelFilter::Error)
             .level_for("tokio_tungstenite", log::LevelFilter::Error)
+            // Подоконник: значки трея меняются каждую секунду — не писать это в журнал
+            .level_for("slu_ipc", log::LevelFilter::Debug)
             .chain(file_dispatch);
 
         #[cfg(dev)]

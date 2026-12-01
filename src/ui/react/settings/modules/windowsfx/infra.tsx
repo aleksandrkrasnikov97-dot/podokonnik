@@ -56,27 +56,6 @@ export function WindowsFxPage() {
         </PkRow>
       </PkGroup>
 
-      <PkH2>{t("podokonnik.win.anim_h")}</PkH2>
-      <PkGroup>
-        <PkRow title={t("podokonnik.win.anim")} desc={t("podokonnik.win.anim_d")}>
-          <PkSeg
-            value={s.anim}
-            onChange={(anim) => save({ anim })}
-            options={[0, 1, 2, 3, 4].map((v) => ({ value: v, label: t(`podokonnik.win.anim_${v}`) }))}
-          />
-        </PkRow>
-        <PkRow title={t("podokonnik.win.speed")} desc={t("podokonnik.win.speed_d")} off={s.anim === 0}>
-          <PkRange
-            value={s.animMs}
-            min={120}
-            max={700}
-            unit={t("podokonnik.win.ms")}
-            onChange={(animMs) => setS({ ...s, animMs })}
-            onChangeComplete={(animMs) => save({ animMs })}
-          />
-        </PkRow>
-      </PkGroup>
-
       <PkH2>{t("podokonnik.win.more")}</PkH2>
       <PkGroup>
         <PkRow title={t("podokonnik.win.exclude")} desc={t("podokonnik.win.exclude_d")}>

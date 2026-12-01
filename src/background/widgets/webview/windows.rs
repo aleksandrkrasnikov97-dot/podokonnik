@@ -101,7 +101,27 @@ pub fn set_owner<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
     builder: tauri::WebviewWindowBuilder<'a, R, M>,
     owner: &Window,
 ) -> tauri::WebviewWindowBuilder<'a, R, M> {
-    // SAFETY: HWND in windows 0.61 (tauri) and 0.62 (ours) share the same memory layout
+    /// Подоконник: `ICoreWebView2_19::SetMemoryUsageTargetLevel(Low)` — WebView2 сам освобождает кэши и
+/// старается занимать меньше памяти. Старый WebView2 без этого интерфейса — просто ничего не делаем.
+pub fn set_low_memory_target(webview: &tauri::WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, ICoreWebView2_19};
+    use windows_core::Interface;
+
+    webview
+        .with_webview(|platform_webview| {
+            let controller = platform_webview.controller();
+            let result = (|| unsafe {
+                let core = controller.CoreWebView2()?.cast::<ICoreWebView2_19>()?;
+                core.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW)
+            })();
+            if let Err(err) = result {
+                log::debug!("MemoryUsageTargetLevel: {err:?}");
+            }
+        })
+        .log_error();
+}
+
+// SAFETY: HWND in windows 0.61 (tauri) and 0.62 (ours) share the same memory layout
     #[allow(clippy::missing_transmute_annotations)]
     builder.owner_raw(unsafe { std::mem::transmute(owner.handle()) })
 }

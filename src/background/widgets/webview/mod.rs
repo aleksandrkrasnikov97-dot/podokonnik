@@ -167,6 +167,11 @@ pub fn lock_rasterization_scale_to_one(webview: &tauri::WebviewWindow) -> Result
     imp::lock_rasterization_scale_to_one(webview)
 }
 
+/// Подоконник: просит WebView2 держать память на низком уровне (`MemoryUsageTargetLevel = Low`).
+pub fn set_low_memory_target(webview: &tauri::WebviewWindow) {
+    imp::set_low_memory_target(webview)
+}
+
 /// Makes the webview release the memory it is not using, as if the OS was under memory pressure.
 pub fn simulate_memory_pressure(webview: &tauri::WebviewWindow) {
     imp::simulate_memory_pressure(webview)
@@ -284,6 +289,8 @@ impl WebviewArgs {
     const BASE_ARGS: &[&str] = &[
         "--disable-features=translate,msWebOOUI,msPdfOOUI,msSmartScreenProtection,RendererAppContainer,BackForwardCache,InterestCohort,SharedArrayBuffer,CalculateNativeWinOcclusion,OptimizationHints,AutofillServerCommunication,PaintHolding",
         "--no-first-run",
+        // Подоконник: V8 бережёт память, а не скорость (окна программы маленькие)
+        "--js-flags=--optimize-for-size",
         "--disable-site-isolation-trials",
         "--disk-cache-size=0",
         "--disable-application-cache",

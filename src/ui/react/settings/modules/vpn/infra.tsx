@@ -1,7 +1,7 @@
 // Подоконник: VPN через Happ — включить, выключить, кнопка на верхней панели.
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import type { PodokonnikVpn } from "@seelen-ui/lib/types";
-import { Button } from "antd";
+import { Button, Modal } from "antd";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ export function VpnPage() {
   const { t } = useTranslation();
   const [vpn, setVpn] = useState<PodokonnikVpn | null>(null);
   const [want, setWant] = useState<boolean | null>(null);
+  const [guide, setGuide] = useState(false);
 
   useEffect(() => {
     invoke(SeelenCommand.PodokonnikVpnGet).then(setVpn).catch(() => {});
@@ -91,8 +92,28 @@ export function VpnPage() {
             onChange={(on) => invoke(SeelenCommand.PodokonnikVpnButton, { on }).catch(() => {})}
           />
         </PkRow>
-        <PkRow title={t("podokonnik.vpn.auto")} desc={t("podokonnik.vpn.auto_d")} />
+        <PkRow title={t("podokonnik.vpn.auto")} desc={t("podokonnik.vpn.auto_d")}>
+          <Button onClick={() => setGuide(true)}>
+            <Icon iconName="TbBook" /> {t("podokonnik.vpn.guide_btn")}
+          </Button>
+        </PkRow>
       </PkGroup>
+
+      <Modal
+        open={guide}
+        title={t("podokonnik.vpn.guide_title")}
+        onCancel={() => setGuide(false)}
+        footer={<Button type="primary" onClick={() => setGuide(false)}>{t("podokonnik.vpn.guide_ok")}</Button>}
+      >
+        <ol style={{ paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, margin: 0 }}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <li key={n}>
+              <b>{t(`podokonnik.vpn.g${n}`)}</b>
+              <div>{t(`podokonnik.vpn.g${n}_d`)}</div>
+            </li>
+          ))}
+        </ol>
+      </Modal>
     </>
   );
 }

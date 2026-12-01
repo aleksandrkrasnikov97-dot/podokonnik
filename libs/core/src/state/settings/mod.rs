@@ -565,7 +565,7 @@ impl Default for Settings {
             polling_interval: 3,
             streaming_mode: false,
             backup_sync_enabled: true,
-            suspend_on_game_mode: false,
+            suspend_on_game_mode: true,
             unlock_shortcuts: false,
         }
     }

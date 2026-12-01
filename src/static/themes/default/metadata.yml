@@ -37,15 +37,15 @@ settings:
   - syntax: "<number>"
     name: "--pk-panel-custom"
     label: "Свой цвет панелей (0/1)"
-    initialValue: 0
+    initialValue: 1
   - syntax: "<color>"
     name: "--pk-panel-color"
     label: "Цвет панелей"
-    initialValue: "#1e1e28"
+    initialValue: "#000000"
   - syntax: "<number>"
     name: "--pk-dock-alpha"
     label: "Непрозрачность дока"
-    initialValue: 0.8
+    initialValue: 0.4
   - syntax: "<number>"
     name: "--pk-bar-alpha"
     label: "Непрозрачность верхней панели"

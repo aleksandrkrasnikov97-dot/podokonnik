@@ -154,10 +154,6 @@ fn initial_items() -> WegItems {
                 id: Uuid::new_v4(),
                 plugin: "@default/weg-start-menu".into(),
             },
-            WegItem::Plugin {
-                id: Uuid::new_v4(),
-                plugin: "@default/weg-show-desktop".into(),
-            },
         ],
         center: vec![WegItem::AppOrFile(WegItemData {
             id: Uuid::new_v4(),
@@ -168,12 +164,29 @@ fn initial_items() -> WegItems {
             prevent_pinning: false,
             relaunch: None,
         })],
+        // Подоконник: как у автора — музыка, трей, сеть, питание, корзина, плеер
         right: vec![
+            WegItem::Media { id: Uuid::new_v4() },
+            WegItem::Plugin {
+                id: Uuid::new_v4(),
+                plugin: "@seelen/dock-system-tray".into(),
+            },
+            WegItem::Plugin {
+                id: Uuid::new_v4(),
+                plugin: "@seelen/dock-network-popup".into(),
+            },
+            WegItem::Plugin {
+                id: Uuid::new_v4(),
+                plugin: "@default/weg-power".into(),
+            },
             WegItem::Plugin {
                 id: Uuid::new_v4(),
                 plugin: "@default/weg-trash-bin".into(),
             },
-            WegItem::Media { id: Uuid::new_v4() },
+            WegItem::Plugin {
+                id: Uuid::new_v4(),
+                plugin: "@seelen/dock-media-popup".into(),
+            },
         ],
     }
 }
@@ -211,17 +224,12 @@ mod tests {
     fn test_initial_items_structure() {
         let items = initial_items();
 
-        assert_eq!(
-            items.left.len(),
-            2,
-            "Left should have StartMenu and ShowDesktop"
-        );
+        assert_eq!(items.left.len(), 1, "Left should have StartMenu");
         assert_eq!(items.center.len(), 1, "Center should have File Explorer");
-        assert_eq!(items.right.len(), 2, "Right should have TrashBin and Media");
+        assert_eq!(items.right.len(), 6, "Right should have Media and five plugins");
 
         // Verify left items
         assert!(matches!(items.left[0], WegItem::Plugin { .. }));
-        assert!(matches!(items.left[1], WegItem::Plugin { .. }));
 
         // Verify center has explorer
         if let WegItem::AppOrFile(ref data) = items.center[0] {
@@ -232,8 +240,8 @@ mod tests {
         }
 
         // Verify right items
-        assert!(matches!(items.right[0], WegItem::Plugin { .. }));
-        assert!(matches!(items.right[1], WegItem::Media { .. }));
+        assert!(matches!(items.right[0], WegItem::Media { .. }));
+        assert!(matches!(items.right[1], WegItem::Plugin { .. }));
     }
 
     #[test]

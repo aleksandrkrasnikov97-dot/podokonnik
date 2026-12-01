@@ -75,7 +75,6 @@ fn initial_items() -> ToolbarState {
                 template: "return focusedApp.title ? \"-\" : \"\"".into(),
                 ..Default::default()
             })),
-            ToolbarItem2::Plugin("@default/focused-app-title".into()),
         ],
         center: vec![ToolbarItem2::Plugin("@seelen/tb-calendar-popup".into())],
         right: vec![
@@ -86,7 +85,10 @@ fn initial_items() -> ToolbarState {
             ToolbarItem2::Plugin("@seelen/tb-media-popup".into()),
             ToolbarItem2::Plugin("@default/power".into()),
             ToolbarItem2::Plugin("@seelen/tb-notifications".into()),
+            ToolbarItem2::Plugin("@seelen/tb-power-menu".into()),
+            ToolbarItem2::Plugin("@podokonnik/vpn".into()),
             ToolbarItem2::Plugin("@seelen/tb-quick-settings".into()),
+            ToolbarItem2::Plugin("@default/focused-app-title".into()),
         ],
         ..Default::default()
     }

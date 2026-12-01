@@ -3,7 +3,7 @@ import { getResourceText } from "libs/ui/react/utils/index.ts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import type { FancyToolbarSettings, SeelenWegSettings } from "@seelen-ui/lib/types";
+import type { FancyToolbarSettings, SeelenWegSettings, WidgetId } from "@seelen-ui/lib/types";
 import { FancyToolbarSide, SeelenWegMode, SeelenWegSide } from "@seelen-ui/lib/types";
 import { Button, ColorPicker } from "antd";
 
@@ -13,9 +13,11 @@ import { widgets } from "../../state/resources.ts";
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 import { LookPreview } from "./preview.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
+import { isWidgetEnabled, patchWidgetConfig } from "../resources/Widget/application.ts";
 
 const WEG = "@seelen/weg";
 const BAR = "@seelen/fancy-toolbar";
+const START = "@seelen/apps-menu" as WidgetId;
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 /** панели меняются сразу: сохраняем чуть погодя, пока тянут ползунок */
@@ -80,6 +82,25 @@ export function LookView() {
   return (
     <>
       <LookPreview />
+
+      <PkH2>{t("podokonnik.look.parts")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.look.part_dock")} desc={t("podokonnik.look.part_dock_d")}>
+          <PkSwitch value={w.enabled} onChange={(enabled) => setWeg({ enabled })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.part_bar")} desc={t("podokonnik.look.part_bar_d")}>
+          <PkSwitch value={b.enabled} onChange={(enabled) => setBar({ enabled })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.part_start")} desc={t("podokonnik.look.part_start_d")}>
+          <PkSwitch
+            value={isWidgetEnabled(START)}
+            onChange={(enabled) => {
+              patchWidgetConfig(START, { enabled });
+              saveSoon();
+            }}
+          />
+        </PkRow>
+      </PkGroup>
 
       <PkH2>{t("podokonnik.look.style")}</PkH2>
       <PkGroup>

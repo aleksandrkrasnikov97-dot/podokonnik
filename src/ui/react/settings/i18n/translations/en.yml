@@ -564,6 +564,13 @@ podokonnik:
   license: Free software under the AGPL-3.0 license. The source code of this build is open.
   life: Wildlife
   look:
+    parts: "What is on"
+    part_dock: "Dock"
+    part_dock_d: "The app icons bar at the bottom of the screen. Turn off to get the normal Windows taskbar back"
+    part_bar: "Top bar"
+    part_bar_d: "Clock, network, sound and notifications at the top of the screen"
+    part_start: "Podokonnik Start menu"
+    part_start_d: "Turn off — the Start button and the Win key open the normal Windows Start. The dock stays"
     style: "Dock and bar look"
     kind: "Style"
     kind_d: "“Glass” — raised tiles, a glowing border and a sheen, like the SENTI-OLED theme. The dock and the top bar change together"

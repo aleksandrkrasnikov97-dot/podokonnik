@@ -21,7 +21,10 @@ use crate::resources::RESOURCES;
 use crate::state::FULL_STATE;
 use crate::utils::constants::SEELEN_COMMON;
 
-const LITE: &str = ".lite.mp4";
+/// облегчённая копия: `<имя>.lite2.mp4`. Копии 6.0 (`.lite.mp4`) пережимались со слишком низким битрейтом —
+/// их переделываем заново из оригинала.
+const LITE: &str = ".lite2.mp4";
+const LITE_OLD: &str = ".lite.mp4";
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 
@@ -72,9 +75,17 @@ fn current() -> Option<Wallpaper> {
     (wp.r#type == WallpaperKind::Video).then(|| Wallpaper::clone(&wp))
 }
 
-fn original_name(name: &str) -> Option<String> {
-    let stem = name.strip_suffix(LITE)?;
-    Some(stem.to_string())
+/// имя оригинала по имени облегчённой копии (любой версии)
+fn original_name(name: &str, folder: &Path) -> Option<String> {
+    let stem = name.strip_suffix(LITE).or_else(|| name.strip_suffix(LITE_OLD))?;
+    // оригинал мог быть .mp4, .webm, .mkv… — ищем файл с тем же именем
+    for ext in ["mp4", "webm", "mkv", "mov", "avi", "m4v", "wmv"] {
+        let cand = format!("{stem}.{ext}");
+        if folder.join(&cand).exists() {
+            return Some(cand);
+        }
+    }
+    None
 }
 
 fn lite_name(name: &str) -> String {
@@ -86,46 +97,47 @@ async fn run() -> Result<()> {
     let Some(mut wp) = current() else { return Ok(()) };
     // как в wallpapers::current_file: папка обоев (в памяти `path` — уже папка, а не metadata.yml)
     let folder = wp.metadata.directory().ok().ok_or("bad wallpaper path")?;
-    let Some(name) = wp.filename.clone() else { return Ok(()) };
+    let Some(mut name) = wp.filename.clone() else { return Ok(()) };
 
-    let on = enabled();
-    let target = if on {
-        // уже облегчённые — оставить; иначе найти облегчённую копию или сделать её
-        if name.ends_with(LITE) {
-            return Ok(());
-        }
-        let lite = lite_name(&name);
-        if !folder.join(&lite).exists() {
-            let src = folder.join(&name);
-            let dst = folder.join(&lite);
-            let failed = dir().join("video-lite-failed.txt");
-            let key = src.to_string_lossy().to_string();
-            if std::fs::read_to_string(&failed).unwrap_or_default().lines().any(|l| l == key) {
+    // обои смотрят на облегчённую копию, которой нет (удалили, не докопировали) — иначе они просто
+    // пропадают со стола; старая копия 6.0 — плохого качества. В обоих случаях начинаем с оригинала
+    // и, что бы ни случилось дальше, сохраняем обоям рабочий файл.
+    let mut old_lite: Option<PathBuf> = None;
+    let is_lite = name.ends_with(LITE) || name.ends_with(LITE_OLD);
+    if is_lite && (!folder.join(&name).exists() || name.ends_with(LITE_OLD)) {
+        match original_name(&name, &folder) {
+            Some(orig) => {
+                if name.ends_with(LITE_OLD) {
+                    old_lite = Some(folder.join(&name));
+                }
+                name = orig;
+            }
+            None => {
+                log::warn!("облегчение обоев: у {} нет ни копии, ни оригинала", wp.id);
                 return Ok(());
             }
-            let made = tokio::task::spawn_blocking(move || make_lite(&src, &dst)).await.map_err(|e| e.to_string())?;
-            match made {
-                Ok(true) => {}
-                Ok(false) => return Ok(()),
-                Err(e) => {
-                    let _ = std::fs::create_dir_all(dir());
-                    let mut list = std::fs::read_to_string(&failed).unwrap_or_default();
-                    list.push_str(&key);
-                    list.push('\n');
-                    let _ = std::fs::write(&failed, list);
-                    return Err(e);
-                }
-            }
         }
-        lite
+    }
+    let reverted = wp.filename.as_deref() != Some(name.as_str());
+
+    let target = if enabled() {
+        match lite_for(&name, &folder).await {
+            Some(lite) => lite,
+            None if reverted => name.clone(),
+            None => return Ok(()),
+        }
     } else {
         // выключили — вернуть оригинал
-        match original_name(&name) {
-            Some(orig) if folder.join(&orig).exists() => orig,
-            _ => return Ok(()),
+        match original_name(&name, &folder) {
+            Some(orig) => orig,
+            None if reverted => name.clone(),
+            None => return Ok(()),
         }
     };
 
+    if wp.filename.as_deref() == Some(target.as_str()) {
+        return Ok(());
+    }
     // обои могли смениться, пока пережимали
     if current().is_none_or(|c| c.id != wp.id) {
         return Ok(());
@@ -135,7 +147,43 @@ async fn run() -> Result<()> {
     RESOURCES.load(&ResourceKind::Wallpaper, &folder).await?;
     RESOURCES.emit_wallpapers();
     log::info!("облегчение обоев: {} теперь играет {target}", wp.id);
+    if let Some(p) = old_lite {
+        // старая копия 6.0 больше не нужна (обои уже смотрят на другой файл)
+        let _ = std::fs::remove_file(p);
+    }
     Ok(())
+}
+
+/// облегчённая копия для оригинала `name`: найти готовую или сделать. None — облегчать не нужно или не вышло.
+async fn lite_for(name: &str, folder: &Path) -> Option<String> {
+    if name.ends_with(LITE) {
+        return Some(name.to_string());
+    }
+    let lite = lite_name(name);
+    if folder.join(&lite).exists() {
+        return Some(lite);
+    }
+    let src = folder.join(name);
+    let dst = folder.join(&lite);
+    let failed = dir().join("video-lite-failed.txt");
+    let key = src.to_string_lossy().to_string();
+    if std::fs::read_to_string(&failed).unwrap_or_default().lines().any(|l| l == key) {
+        return None;
+    }
+    let made = tokio::task::spawn_blocking(move || make_lite(&src, &dst)).await.ok()?;
+    match made {
+        Ok(true) => Some(lite),
+        Ok(false) => None,
+        Err(e) => {
+            log::warn!("облегчение обоев: {e}");
+            let _ = std::fs::create_dir_all(dir());
+            let mut list = std::fs::read_to_string(&failed).unwrap_or_default();
+            list.push_str(&key);
+            list.push('\n');
+            let _ = std::fs::write(&failed, list);
+            None
+        }
+    }
 }
 
 /// самый высокий экран в физических пикселях
@@ -176,16 +224,17 @@ fn make_lite(src: &Path, dst: &Path) -> Result<bool> {
     }
 
     let screen = max_monitor_height().clamp(720, 2160);
-    let big = h as f32 > screen as f32 * 1.15;
-    let heavy = bitrate > 25_000_000;
-    if !big && !heavy {
+    // только видео заметно больше экрана: пережимать то же разрешение ради битрейта — терять качество зря
+    if (h as f32) <= screen as f32 * 1.15 {
         return Ok(false);
     }
-    let th = if big { screen } else { h };
     // чётные размеры — так любят кодеки
-    let th = th & !1;
+    let th = screen & !1;
     let tw = ((w as u64 * th as u64 / h as u64) as u32) & !1;
-    let rate = ((tw as f64 * th as f64 * 30.0 * 0.12) as u32).clamp(2_000_000, 14_000_000);
+    // битрейт с запасом (≈0,25 бита на пиксель: 1080p — ~15 Мбит/с, 1440p — ~28): аппаратные кодировщики
+    // на низком битрейте дают «мыло» и квадраты; но не больше, чем было у оригинала
+    let rate = ((tw as f64 * th as f64 * 30.0 * 0.25) as u32).clamp(8_000_000, 45_000_000);
+    let rate = if bitrate > 0 { rate.min(bitrate) } else { rate };
     log::info!("облегчение обоев: {w}×{h} {bitrate} бит/с → {tw}×{th} 30 к/с {rate} бит/с");
 
     let folder = StorageFolder::GetFolderFromPathAsync(&hs(dst.parent().ok_or("bad path")?))?.join()?;

@@ -1,6 +1,6 @@
 {
-  "version": "6.0.1",
-  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.1/Podokonnik-6-setup.exe",
-  "size": 56962317,
-  "notes": "Стеклянные окна как в 5.x (размытие в Проводнике), видео-обои в нормальном качестве"
+  "version": "6.0.2",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.2/Podokonnik-6-setup.exe",
+  "size": 56896522,
+  "notes": "Новая настройка дока и панели (стиль «Стекло», размеры), меньше нагрузка на компьютер, «Настройки Подоконника» в Alt+Tab, стеклянные окна и нормальные видео-обои"
 }

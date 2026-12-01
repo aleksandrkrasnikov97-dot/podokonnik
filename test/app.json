@@ -1,6 +1,6 @@
 {
-  "version": "6.0.27",
-  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.27/Podokonnik-6-setup.exe",
-  "size": 56667441,
-  "notes": "Новые базовые настройки, пошаговая инструкция по автоподключению VPN в Happ."
+  "version": "6.0.1",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.1/Podokonnik-6-setup.exe",
+  "size": 56962317,
+  "notes": "Стеклянные окна как в 5.x (размытие в Проводнике), видео-обои в нормальном качестве"
 }

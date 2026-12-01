@@ -1,0 +1,134 @@
+# Проверка перехода с Подоконника 5.x (C++) на 6.x (Rust) на чистой Windows-машине GitHub:
+# ставим 5.x с сайта, кладём ему настройки, «обновляем» его переходником из сборки 6.x (так же, как это делает
+# встроенное обновление 5.x) и смотрим, что 6.x встал, 5.x убран, настройки перенеслись.
+name: Migrate test (5.x -> 6.x)
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID запуска сборки «Podokonnik app build» (оттуда берётся переходник)"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  migrate:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - name: Install 5.x from the site
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest "https://aleksandrkrasnikov97-dot.github.io/podokonnik/Podokonnik-Setup.exe" -OutFile "$env:RUNNER_TEMP\p5.exe"
+          Start-Process "$env:RUNNER_TEMP\p5.exe" -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Podokonnik\Подоконник.exe'
+          if (-not (Test-Path $exe)) { throw "5.x не установился" }
+          Get-Process | Where-Object { $_.Path -eq $exe } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-Host "5.x: $exe"
+          Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Podokonnik' | Select-Object DisplayName, DisplayVersion | Format-List
+
+      - name: 5.x settings to carry over
+        shell: pwsh
+        run: |
+          $k = 'HKCU:\Software\Sugrob'
+          New-Item -Path $k -Force | Out-Null
+          New-ItemProperty -Path $k -Name Snow -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $k -Name SeasonMode -Value 2 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $k -Name Pet -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $k -Name PetName -Value 'Проверка' -PropertyType String -Force | Out-Null
+          New-ItemProperty -Path $k -Name WindPct -Value 77 -PropertyType DWord -Force | Out-Null
+
+      - name: Get the migrator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh run download ${{ inputs.run }} -R $env:GITHUB_REPOSITORY -n podokonnik-migrate-x64 -D "$env:RUNNER_TEMP\mig"
+          Get-ChildItem "$env:RUNNER_TEMP\mig"
+
+      - name: Update 5.x the way 5.x does it
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Podokonnik'
+          $cur = Join-Path $dir 'Подоконник.exe'
+          Move-Item $cur "$cur.old" -Force
+          Copy-Item "$env:RUNNER_TEMP\mig\podokonnik-migrate.exe" $cur
+          # переходник показывает окна-сообщения — нажимаем в них «ОК», как пользователь
+          $clicker = Start-Job -ScriptBlock {
+            Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public static class W {
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+          }
+          "@
+            for ($i = 0; $i -lt 600; $i++) {
+              $h = [W]::FindWindow('#32770', 'Подоконник')
+              if ($h -ne [IntPtr]::Zero) { [W]::SendMessage($h, 0x0111, [IntPtr]1, [IntPtr]::Zero) | Out-Null; "OK нажат" }
+              Start-Sleep -Milliseconds 500
+            }
+          }
+          $t = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process $cur -ArgumentList '--updated' -PassThru
+          if (-not $p.WaitForExit(900000)) { Write-Host "переходник не закончил за 15 минут"; $p.Kill() }
+          Write-Host "переходник отработал за $([int]$t.Elapsed.TotalSeconds) с"
+          Stop-Job $clicker; Receive-Job $clicker | Select-Object -Unique
+
+      - name: Let 6.x start
+        shell: pwsh
+        run: Start-Sleep -Seconds 75
+
+      - name: Check
+        shell: pwsh
+        run: |
+          $bad = @()
+          $log = Join-Path $env:LOCALAPPDATA 'Sugrob\migrate.log'
+          Write-Host "--- migrate.log"; if (Test-Path $log) { Get-Content $log } else { $bad += "нет migrate.log" }
+
+          $u6 = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Подоконник' -ErrorAction SilentlyContinue
+          if ($u6) { Write-Host "6.x установлен: $($u6.DisplayVersion) $($u6.DisplayIcon)" } else { $bad += "6.x не установлен" }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Podokonnik') { $bad += "5.x остался в «Программах и компонентах»" }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue
+          if ($run.Podokonnik) { $bad += "5.x остался в автозапуске" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Podokonnik'
+          if (Test-Path (Join-Path $dir 'Подоконник.exe.old')) { $bad += "остался Подоконник.exe.old" }
+
+          $procs = Get-Process seelen-ui -ErrorAction SilentlyContinue
+          if ($procs) { Write-Host "6.x запущен: $($procs.Count) процесс(ов)" } else { $bad += "6.x не запущен" }
+
+          $fx = Join-Path $env:APPDATA 'ru.podokonnik.app\podokonnik\fx.json'
+          if (Test-Path $fx) {
+            $j = Get-Content $fx -Raw | ConvertFrom-Json
+            Write-Host "fx.json: enabled=$($j.enabled) seasonMode=$($j.seasonMode) wind=$($j.wind) pet=$($j.pet) petName=$($j.petCfg.name)"
+            if ($j.seasonMode -ne 2) { $bad += "сезон не перенёсся ($($j.seasonMode))" }
+            if ($j.wind -ne 77) { $bad += "ветер не перенёсся ($($j.wind))" }
+            if (-not $j.pet) { $bad += "питомец не перенёсся" }
+            if ($j.petCfg.name -ne 'Проверка') { $bad += "имя питомца не перенеслось ($($j.petCfg.name))" }
+          } else { $bad += "нет fx.json — настройки 5.x не перенеслись" }
+
+          $slog = Join-Path $env:LOCALAPPDATA 'ru.podokonnik.app\logs\Seelen UI.log'
+          if (Test-Path $slog) {
+            Write-Host "--- ошибки в журнале 6.x"
+            Select-String -Path $slog -Pattern '\[ERROR\]|panicked' | Select-Object -First 40 | ForEach-Object { $_.Line }
+          } else { $bad += "нет журнала 6.x" }
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$env:RUNNER_TEMP\desktop.png")
+
+          if ($bad.Count) { Write-Host "::error::$($bad -join '; ')"; exit 1 } else { Write-Host "Переход прошёл нормально" }
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migrate-test-logs
+          path: |
+            ${{ runner.temp }}/desktop.png
+            ~/AppData/Local/Sugrob/migrate.log
+            ~/AppData/Local/ru.podokonnik.app/logs/
+            ~/AppData/Roaming/ru.podokonnik.app/podokonnik/fx.json
+          if-no-files-found: warn

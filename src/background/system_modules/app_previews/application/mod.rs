@@ -38,6 +38,23 @@ const FALLBACK_REFRESH: Duration = Duration::from_secs(1);
 
 static MANAGER: OnceLock<AppPreviewsManager> = OnceLock::new();
 
+/// Подоконник: картинки окон снимаем, только пока их кто-то смотрит (Alt+Tab, превью в доке) и ещё
+/// столько после этого. Раньше, однажды включившись, захват работал всегда: каждое изменение заголовка
+/// или размера любого окна — снимок, кодирование и рассылка всех картинок во все окна программы.
+const DEMAND_WINDOW: Duration = Duration::from_secs(60);
+/// когда последний раз просили превью (мс от START + 1; 0 — ещё ни разу)
+static LAST_DEMAND: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
+
+fn now_ms() -> u64 {
+    START.elapsed().as_millis() as u64 + 1
+}
+
+fn demand_active() -> bool {
+    let last = LAST_DEMAND.load(std::sync::atomic::Ordering::Relaxed);
+    last != 0 && now_ms().saturating_sub(last) < DEMAND_WINDOW.as_millis() as u64
+}
+
 pub struct AppPreviewsManager {
     platform: Platform,
     previews: SyncHashMap<WindowHandle, PreviewEntry>,
@@ -139,7 +156,20 @@ impl AppPreviewsManager {
 
     /// Only the registered (interactable) windows are captured.
     fn request_capture(&self, hwnd: WindowHandle) {
+        if !demand_active() {
+            return;
+        }
         self.previews.get(&hwnd, |entry| entry.capture.call(()));
+    }
+
+    /// Превью кому-то нужны (открыли Alt+Tab, навели на док): включить захват. Если он спал —
+    /// обновить картинки всех окон (готовые придут событием через доли секунды).
+    pub fn mark_demand(&self) {
+        let was_active = demand_active();
+        LAST_DEMAND.store(now_ms(), std::sync::atomic::Ordering::Relaxed);
+        if !was_active {
+            self.previews.for_each(|(_, entry)| entry.capture.call(()));
+        }
     }
 
     fn queue_capture(&self, hwnd: WindowHandle) {

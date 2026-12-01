@@ -6,7 +6,7 @@ instances: Single
 loader: Internal
 preset: Overlay
 hidden: true
-# lazy: true
+lazy: true
 settings:
   - type: select
     key: defaultView

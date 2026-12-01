@@ -110,6 +110,8 @@ $effect.root(() => {
     let cancelled = false;
 
     if (showing) {
+      // Подоконник: картинки окон снимаются только по запросу — спросить свежие при каждом открытии
+      invoke(SeelenCommand.GetUserAppWindowsPreviews).then((v) => (previews.value = v)).catch(() => {});
       widget.show().then(async () => {
         if (!cancelled) {
           await widget.focus();

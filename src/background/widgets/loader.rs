@@ -455,7 +455,11 @@ pub fn start_idle_reaper() {
             // окна собираем под замком, а видимость спрашиваем уже без него
             let mut windows: Vec<(seelen_core::resource::WidgetId, WidgetWebviewLabel, tauri::WebviewWindow)> = Vec::new();
             WIDGET_MANAGER.deployments.for_each(|(id, deploy)| {
-                if !deploy.definition.lazy || id.as_str() == "@seelen/podokonnik-player" {
+                // меню «Пуск» после первого открытия держим: его ждут мгновенно по клавише Win
+                if !deploy.definition.lazy
+                    || id.as_str() == "@seelen/podokonnik-player"
+                    || id.as_str() == "@seelen/apps-menu"
+                {
                     return;
                 }
                 deploy.pods.for_each(|(label, pod)| {

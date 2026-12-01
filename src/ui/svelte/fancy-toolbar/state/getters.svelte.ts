@@ -27,10 +27,10 @@ Settings.onChange((s) => (settings.value = s));
 export const interactables = lazyRune(() => invoke(SeelenCommand.GetUserAppWindows));
 subscribe(SeelenEvent.UserAppWindowsChanged, interactables.setByPayload);
 
-export const windowsColors = lazyRune<Record<string, UserAppWindowColors>>(
-  () => invoke(SeelenCommand.GetUserAppWindowsColors),
-);
-subscribe(SeelenEvent.UserAppWindowsColorsChanged, windowsColors.setByPayload);
+// Подоконник: цвета краёв развёрнутого окна (--window-gradient) наша тема не использует, а их запрос
+// при запуске включал постоянный захват картинок всех окон (кодирование + рассылка во все окна) —
+// это заметная доля нагрузки. Цвета не запрашиваем: захват включается только для превью окон.
+export const windowsColors = lazyRune<Record<string, UserAppWindowColors>>(async () => ({}));
 
 export const focused = lazyRune(() => invoke(SeelenCommand.GetFocusedApp));
 subscribe(SeelenEvent.GlobalFocusChanged, focused.setByPayload);

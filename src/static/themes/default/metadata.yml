@@ -58,6 +58,30 @@ settings:
     name: "--pk-round"
     label: "Скругление"
     initialValue: 1
+  - syntax: "<number>"
+    name: "--pk-style"
+    label: "Вид дока и панели: 0 — обычный, 1 — стекло (как SENTI-OLED)"
+    initialValue: 0
+  - syntax: "<number>"
+    name: "--pk-glow"
+    label: "Свечение стекла"
+    initialValue: 0.5
+  - syntax: "<color>"
+    name: "--pk-glow-color"
+    label: "Цвет свечения"
+    initialValue: "#b48cff"
+  - syntax: "<number>"
+    name: "--pk-sheen"
+    label: "Блик при наведении (0/1)"
+    initialValue: 1
+  - syntax: "<number>"
+    name: "--pk-magnify"
+    label: "Увеличение значка при наведении"
+    initialValue: 1
+  - syntax: "<number>"
+    name: "--pk-link"
+    label: "Верхняя панель настраивается вместе с доком (0/1)"
+    initialValue: 1
 
 # shared styles across all widgets
 sharedStyles: !include ./shared/index.scss

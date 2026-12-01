@@ -3,31 +3,19 @@ import { getResourceText } from "libs/ui/react/utils/index.ts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import type { ThemeId } from "@seelen-ui/lib/types";
+import type { FancyToolbarSettings, SeelenWegSettings } from "@seelen-ui/lib/types";
+import { FancyToolbarSide, SeelenWegMode, SeelenWegSide } from "@seelen-ui/lib/types";
 import { Button, ColorPicker } from "antd";
 
 import { saveSettings, settings } from "../../state/mod.ts";
 import { widgets } from "../../state/resources.ts";
 
-import { PkGroup, PkH2, PkRange, PkRow, PkSwitch } from "../../components/pk/index.tsx";
+import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+import { LookPreview } from "./preview.tsx";
+import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
 
-const DEFAULT_THEME = "@default/theme" as ThemeId;
-
-/** вид панелей — переменные стандартной темы (default/metadata.yml → settings) */
-const VARS = {
-  custom: ["--pk-panel-custom", "0"],
-  color: ["--pk-panel-color", "#1e1e28"],
-  dock: ["--pk-dock-alpha", "0.8"],
-  bar: ["--pk-bar-alpha", "0.9"],
-  items: ["--pk-items-alpha", "1"],
-  round: ["--pk-round", "1"],
-} as const;
-type VarKey = keyof typeof VARS;
-
-function getVar(k: VarKey): string {
-  const [name, def] = VARS[k];
-  return settings.value.byTheme[DEFAULT_THEME]?.[name] ?? def;
-}
+const WEG = "@seelen/weg";
+const BAR = "@seelen/fancy-toolbar";
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 /** панели меняются сразу: сохраняем чуть погодя, пока тянут ползунок */
@@ -47,14 +35,31 @@ function setVars(patch: Partial<Record<VarKey, string | null>>) {
   saveSoon();
 }
 
-const num = (k: VarKey) => Number(getVar(k)) || 0;
+function weg(): SeelenWegSettings {
+  return settings.value.byWidget[WEG];
+}
+function bar(): FancyToolbarSettings {
+  return settings.value.byWidget[BAR];
+}
+function patchWidget<T>(id: typeof WEG | typeof BAR, patch: Partial<T>) {
+  settings.value = {
+    ...settings.value,
+    byWidget: { ...settings.value.byWidget, [id]: { ...settings.value.byWidget[id], ...patch } },
+  };
+  saveSoon();
+}
+const setWeg = (p: Partial<SeelenWegSettings>) => patchWidget<SeelenWegSettings>(WEG, p);
+const setBar = (p: Partial<FancyToolbarSettings>) => patchWidget<FancyToolbarSettings>(BAR, p);
 
-/** «Оформление»: док, верхняя панель, окна — список, каждая строка ведёт к своим настройкам */
+const num = (k: VarKey) => Number(getVar(k)) || 0;
+const pct = (v: number) => String(Math.round(v) / 100);
+
+/** «Оформление»: живой пример, вид дока и панели (вместе), размер и место, список панелей */
 export function LookView() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const order = ["@seelen/weg", "@seelen/fancy-toolbar", "@seelen/window-manager", "@seelen/task-switcher", "@seelen/flyouts"];
+  const order = [WEG, BAR, "@seelen/window-manager", "@seelen/task-switcher", "@seelen/flyouts"];
   const list = widgets.value
     .filter((w) => !w.hidden && w.id !== "@seelen/wallpaper-manager")
     .toSorted((a, b) => {
@@ -63,10 +68,31 @@ export function LookView() {
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
 
+  const glass = getVar("style") === "1";
+  const linked = getVar("link") === "1";
+  const w = weg();
+  const b = bar();
+
+  // прозрачность: вместе — один ползунок двигает и док, и панель
+  const dockTr = Math.round((1 - num("dock")) * 100);
+  const barTr = Math.round((1 - num("bar")) * 100);
+
   return (
     <>
+      <LookPreview />
+
       <PkH2>{t("podokonnik.look.style")}</PkH2>
       <PkGroup>
+        <PkRow title={t("podokonnik.look.kind")} desc={t("podokonnik.look.kind_d")}>
+          <PkSeg
+            value={getVar("style")}
+            onChange={(style) => setVars({ style })}
+            options={[
+              { value: "0", label: t("podokonnik.look.kind_0") },
+              { value: "1", label: t("podokonnik.look.kind_1") },
+            ]}
+          />
+        </PkRow>
         <PkRow title={t("podokonnik.look.custom")} desc={t("podokonnik.look.custom_d")}>
           {getVar("custom") === "1" && (
             <ColorPicker
@@ -77,49 +103,151 @@ export function LookView() {
           )}
           <PkSwitch value={getVar("custom") === "1"} onChange={(on) => setVars({ custom: on ? "1" : "0" })} />
         </PkRow>
-        <PkRow title={t("podokonnik.look.dock_tr")} desc={t("podokonnik.look.dock_tr_d")}>
-          <PkRange
-            value={Math.round((1 - num("dock")) * 100)}
-            onChange={(v) => setVars({ dock: String(1 - v / 100) })}
+        <PkRow title={t("podokonnik.look.glow")} desc={t("podokonnik.look.glow_d")} off={!glass}>
+          <ColorPicker
+            value={getVar("glowColor")}
+            disabledAlpha
+            disabled={!glass}
+            onChangeComplete={(c) => setVars({ glowColor: c.toHexString() })}
+          />
+          <PkRange value={Math.round(num("glow") * 100)} onChange={(v) => setVars({ glow: pct(v) })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.sheen")} desc={t("podokonnik.look.sheen_d")} off={!glass}>
+          <PkSwitch value={getVar("sheen") === "1"} onChange={(on) => setVars({ sheen: on ? "1" : "0" })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.link")} desc={t("podokonnik.look.link_d")}>
+          <PkSwitch
+            value={linked}
+            onChange={(on) => setVars(on ? { link: "1", bar: getVar("dock") } : { link: "0" })}
           />
         </PkRow>
-        <PkRow title={t("podokonnik.look.bar_tr")} desc={t("podokonnik.look.bar_tr_d")}>
-          <PkRange
-            value={Math.round((1 - num("bar")) * 100)}
-            onChange={(v) => setVars({ bar: String(1 - v / 100) })}
-          />
-        </PkRow>
+        {linked
+          ? (
+            <PkRow title={t("podokonnik.look.both_tr")} desc={t("podokonnik.look.dock_tr_d")}>
+              <PkRange
+                value={dockTr}
+                onChange={(v) => setVars({ dock: String(1 - v / 100), bar: String(1 - v / 100) })}
+              />
+            </PkRow>
+          )
+          : (
+            <>
+              <PkRow title={t("podokonnik.look.dock_tr")} desc={t("podokonnik.look.dock_tr_d")}>
+                <PkRange value={dockTr} onChange={(v) => setVars({ dock: String(1 - v / 100) })} />
+              </PkRow>
+              <PkRow title={t("podokonnik.look.bar_tr")} desc={t("podokonnik.look.bar_tr_d")}>
+                <PkRange value={barTr} onChange={(v) => setVars({ bar: String(1 - v / 100) })} />
+              </PkRow>
+            </>
+          )}
         <PkRow title={t("podokonnik.look.items")} desc={t("podokonnik.look.items_d")}>
-          <PkRange value={Math.round(num("items") * 100)} onChange={(v) => setVars({ items: String(v / 100) })} />
+          <PkRange value={Math.round(num("items") * 100)} onChange={(v) => setVars({ items: pct(v) })} />
         </PkRow>
         <PkRow title={t("podokonnik.look.round")} desc={t("podokonnik.look.round_d")}>
-          <PkRange value={Math.round(num("round") * 100)} max={300} onChange={(v) => setVars({ round: String(v / 100) })} />
+          <PkRange value={Math.round(num("round") * 100)} max={300} onChange={(v) => setVars({ round: pct(v) })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.magnify")} desc={t("podokonnik.look.magnify_d")}>
+          <PkRange
+            value={Math.round((num("magnify") - 1) * 100)}
+            max={40}
+            onChange={(v) => setVars({ magnify: String(1 + v / 100) })}
+            format={(v) => (v === 0 ? t("podokonnik.look.off") : `+${v}%`)}
+          />
         </PkRow>
         <PkRow title={t("podokonnik.look.reset")} desc={t("podokonnik.look.reset_d")}>
           <Button
             onClick={() =>
-              setVars({ custom: null, color: null, dock: null, bar: null, items: null, round: null })}
+              setVars({
+                custom: null,
+                color: null,
+                dock: null,
+                bar: null,
+                items: null,
+                round: null,
+                style: null,
+                glow: null,
+                glowColor: null,
+                sheen: null,
+                magnify: null,
+                link: null,
+              })}
           >
             {t("podokonnik.look.reset_btn")}
           </Button>
         </PkRow>
       </PkGroup>
 
+      <PkH2>{t("podokonnik.look.size")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.look.icon_size")} desc={t("podokonnik.look.icon_size_d")}>
+          <PkRange value={w.size} min={24} max={64} unit=" px" onChange={(size) => setWeg({ size })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.gap")} desc={t("podokonnik.look.gap_d")}>
+          <PkRange
+            value={w.spaceBetweenItems}
+            min={0}
+            max={20}
+            unit=" px"
+            onChange={(spaceBetweenItems) => setWeg({ spaceBetweenItems })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.padding")} desc={t("podokonnik.look.padding_d")}>
+          <PkRange value={w.padding} min={2} max={20} unit=" px" onChange={(padding) => setWeg({ padding })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.margin")} desc={t("podokonnik.look.margin_d")}>
+          <PkRange value={w.margin} min={0} max={32} unit=" px" onChange={(margin) => setWeg({ margin })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.full")} desc={t("podokonnik.look.full_d")}>
+          <PkSwitch
+            value={w.mode === SeelenWegMode.FullWidth}
+            onChange={(on) => setWeg({ mode: on ? SeelenWegMode.FullWidth : SeelenWegMode.MinContent })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.dock_pos")}>
+          <PkSeg
+            value={w.position}
+            onChange={(position) => setWeg({ position })}
+            options={[
+              { value: SeelenWegSide.Bottom, label: t("podokonnik.look.pos_bottom") },
+              { value: SeelenWegSide.Left, label: t("podokonnik.look.pos_left") },
+              { value: SeelenWegSide.Right, label: t("podokonnik.look.pos_right") },
+              { value: SeelenWegSide.Top, label: t("podokonnik.look.pos_top") },
+            ]}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.bar_size")} desc={t("podokonnik.look.bar_size_d")}>
+          <PkRange value={b.itemSize} min={16} max={40} unit=" px" onChange={(itemSize) => setBar({ itemSize })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.bar_margin")} desc={t("podokonnik.look.bar_margin_d")}>
+          <PkRange value={b.margin} min={0} max={24} unit=" px" onChange={(margin) => setBar({ margin })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.bar_pos")}>
+          <PkSeg
+            value={b.position}
+            onChange={(position) => setBar({ position })}
+            options={[
+              { value: FancyToolbarSide.Top, label: t("podokonnik.look.pos_top") },
+              { value: FancyToolbarSide.Bottom, label: t("podokonnik.look.pos_bottom") },
+            ]}
+          />
+        </PkRow>
+      </PkGroup>
+
       <PkH2>{t("podokonnik.look.panels")}</PkH2>
       <PkGroup>
-        {list.map((w) => (
+        {list.map((wd) => (
           <PkRow
-            key={w.id}
+            key={wd.id}
             title={
               <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>
-                <Icon iconName={(w.icon as any) || "BiSolidWidget"} />
-                {getResourceText(w.metadata.displayName, i18n.language)}
+                <Icon iconName={(wd.icon as any) || "BiSolidWidget"} />
+                {getResourceText(wd.metadata.displayName, i18n.language)}
               </span>
             }
-            desc={t(`podokonnik.nav.widget_${(w.id.split("/").pop() ?? "").replace(/-/g, "_")}`, {
-              defaultValue: getResourceText(w.metadata.description, i18n.language),
+            desc={t(`podokonnik.nav.widget_${(wd.id.split("/").pop() ?? "").replace(/-/g, "_")}`, {
+              defaultValue: getResourceText(wd.metadata.description, i18n.language),
             })}
-            onClick={() => navigate(`/widget?${new URLSearchParams({ id: w.id })}`)}
+            onClick={() => navigate(`/widget?${new URLSearchParams({ id: wd.id })}`)}
           >
             <Icon iconName="FaChevronRight" />
           </PkRow>

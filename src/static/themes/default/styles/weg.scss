@@ -352,3 +352,115 @@
     overflow: hidden;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+   Подоконник: увеличение значков при наведении (как на Mac) — «Оформление» → «Увеличение при наведении».
+   Соседи увеличиваются вполовину. Масштаб ограничен, чтобы значок не вылезал за окно дока.
+   ------------------------------------------------------------------------------------------------------------ */
+:root {
+  --pk-mag: clamp(1, var(--pk-magnify, 1), 1.4);
+  --pk-mag-near: calc(1 + (var(--pk-mag) - 1) * 0.45);
+}
+
+.weg-item-drag-container .weg-item {
+  transition: scale 220ms cubic-bezier(0.25, 0.9, 0.3, 1), width 200ms ease, height 200ms ease, padding 200ms ease,
+    border-radius 200ms ease, background-color 200ms ease, box-shadow 250ms ease;
+}
+
+.weg-item-drag-container:hover .weg-item {
+  scale: var(--pk-mag);
+  z-index: 2;
+}
+
+.weg-item-drag-container:has(+ .weg-item-drag-container:hover) .weg-item,
+.weg-item-drag-container:hover + .weg-item-drag-container .weg-item {
+  scale: var(--pk-mag-near);
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+   Подоконник: вид «Стекло» — по мотивам темы SENTI-OLED (градиент, светящаяся рамка, объёмные плашки с бликом).
+   Включается в «Оформлении» (--pk-style: 1); цвет, прозрачность, скругление и свечение — оттуда же.
+   ------------------------------------------------------------------------------------------------------------ */
+@keyframes pk-sheen {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(260%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+:root {
+  --pk-base: color-mix(in oklch, var(--pk-panel-color, #1e1e28) calc(var(--pk-panel-custom, 0) * 100%), var(--slu-std-bg-color));
+  --pk-glow-a: var(--pk-glow, 0.5);
+}
+
+@container style(--pk-style: 1) {
+  .taskbar {
+    isolation: isolate;
+    overflow: visible;
+    background: linear-gradient(
+      135deg,
+      oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-dock-alpha, 0.8)),
+      oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-dock-alpha, 0.8))
+    );
+    border: 1.5px solid
+      color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1));
+    box-shadow:
+      0 0 calc(var(--pk-glow-a) * 14px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 45%, transparent),
+      inset 0 0 40px color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 12%), transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 0 10px rgb(255 255 255 / 0.06);
+  }
+
+  .weg-item {
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: linear-gradient(
+      145deg,
+      oklch(from var(--pk-base) calc(l + 0.1) c h / calc(var(--pk-items-alpha, 1) * 0.9)),
+      oklch(from var(--pk-base) calc(l - 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.9))
+    );
+    box-shadow:
+      inset 2px 2px 4px rgb(255 255 255 / calc(var(--pk-items-alpha, 1) * 0.12)),
+      inset 1px 1px 0 rgb(255 255 255 / calc(var(--pk-items-alpha, 1) * 0.22)),
+      inset 0 -2px 3px rgb(0 0 0 / calc(var(--pk-items-alpha, 1) * 0.35)),
+      1px 3px 4px rgb(0 0 0 / calc(var(--pk-items-alpha, 1) * 0.4));
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 40%;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(120deg, transparent 0%, rgb(255 255 255 / 0.3) 50%, transparent 100%);
+      opacity: 0;
+    }
+
+    &:hover {
+      background: linear-gradient(
+        145deg,
+        oklch(from var(--pk-base) calc(l + 0.16) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1)),
+        oklch(from var(--pk-base) calc(l + 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1))
+      );
+      border-color: color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 60%), rgb(255 255 255 / 0.16));
+      box-shadow:
+        inset 4px 8px 10px rgb(255 255 255 / 0.1),
+        inset 0 -8px 12px rgb(0 0 0 / 0.35),
+        0 0 calc(var(--pk-glow-a) * 10px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 50%, transparent),
+        0 4px 10px rgb(0 0 0 / 0.45);
+    }
+  }
+}
+
+@container style(--pk-style: 1) and style(--pk-sheen: 1) {
+  .weg-item:hover::after {
+    animation: pk-sheen 0.45s ease-out forwards;
+  }
+}

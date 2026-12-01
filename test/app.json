@@ -1,1 +1,6 @@
-{"version": "6.0.26", "setup": "https://aleksandrkrasnikov97-dot.github.io/podokonnik/test/Podokonnik-6-setup.exe", "size": 56674246, "notes": "Исправлено облегчение видео-обоев: видео больше экрана теперь действительно играет облегчённая копия — памяти нужно меньше."}
+{
+  "version": "6.0.27",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.27/Podokonnik-6-setup.exe",
+  "size": 56667441,
+  "notes": "Новые базовые настройки, пошаговая инструкция по автоподключению VPN в Happ."
+}

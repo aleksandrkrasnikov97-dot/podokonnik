@@ -23,6 +23,10 @@ export function PodokonnikAppSettings() {
   }, []);
   const fx = fxSettings.value;
   const [saver, setSaver] = useState<PodokonnikSaver | null>(null);
+  const [vlite, setVlite] = useState<boolean | null>(null);
+  useEffect(() => {
+    invoke(SeelenCommand.PodokonnikVideoLiteGet).then(setVlite).catch(() => {});
+  }, []);
   useEffect(() => {
     invoke(SeelenCommand.PodokonnikSaverGet).then(setSaver).catch(() => {});
   }, []);
@@ -57,6 +61,17 @@ export function PodokonnikAppSettings() {
         <PkRow title={t("podokonnik.app.ram")} desc={t("podokonnik.app.ram_d")}>
           <PkSwitch value={getUnstableOptimizations()} onChange={setUnstableOptimizations} />
         </PkRow>
+        {vlite !== null && (
+          <PkRow title={t("podokonnik.app.vlite")} desc={t("podokonnik.app.vlite_d")}>
+            <PkSwitch
+              value={vlite}
+              onChange={(on) => {
+                setVlite(on);
+                invoke(SeelenCommand.PodokonnikVideoLiteSet, { on }).catch(() => {});
+              }}
+            />
+          </PkRow>
+        )}
         <PkRow title={t("podokonnik.app.updates")} desc={t("podokonnik.app.updates_d")}>
           <Button onClick={() => act("check_update")}>{t("podokonnik.app.updates_btn")}</Button>
         </PkRow>

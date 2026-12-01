@@ -1234,6 +1234,8 @@ podokonnik:
   app:
     ram_d: "The dock, wallpaper, menus and popups share one process — uses noticeably less memory. If one of them hangs, all restart. Needs an app restart."
     ram: "Save memory"
+    vlite: "Lighter video wallpapers"
+    vlite_d: "Videos bigger than the screen (e.g. 4K on a Full HD screen) are re-encoded once to the screen size at 30 fps — far less memory and GPU work. The original is kept: turn this off to play it again."
     saver: "Windows screensaver"
     saver_d: "When the computer is idle: your wallpaper full screen with a clock (no live wallpaper: a night sky). Any mouse movement closes it"
     saver_min: "Start the screensaver after"

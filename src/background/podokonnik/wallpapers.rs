@@ -303,6 +303,8 @@ pub fn apply(id: &str) -> Result<()> {
         state
     });
     FULL_STATE.load().write_settings()?;
+    // видео больше экрана — облегчить в фоне
+    super::video_lite::check_current();
     Ok(())
 }
 

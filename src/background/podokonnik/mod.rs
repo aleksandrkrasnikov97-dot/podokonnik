@@ -16,6 +16,7 @@ pub mod music;
 #[cfg(windows)]
 mod legacy_windows;
 mod tray;
+mod video_lite;
 mod vpn;
 pub mod update;
 pub mod saver;
@@ -119,6 +120,11 @@ pub fn start() {
     saver::start();
     vpn::start();
     crate::widgets::loader::start_idle_reaper();
+    // видео-обои больше экрана — облегчить (через полминуты, когда всё уже запустилось)
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+        video_lite::check_current();
+    });
     start_windows_fx();
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
@@ -168,6 +174,14 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_apply_wallpaper(id: String) -> Result<()> {
         wallpapers::apply(&id)
+    }
+
+    pub fn podokonnik_video_lite_get() -> bool {
+        video_lite::enabled()
+    }
+
+    pub fn podokonnik_video_lite_set(on: bool) -> Result<()> {
+        video_lite::set_enabled(on)
     }
 
     pub fn podokonnik_get_cursors() -> seelen_core::state::PodokonnikCursorState {

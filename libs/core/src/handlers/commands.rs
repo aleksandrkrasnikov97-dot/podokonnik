@@ -794,6 +794,8 @@ slu_commands_declaration! {
         podokonnik_set_wall(settings: PodokonnikWallSettings),
     PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
     PodokonnikCommIsMod = podokonnik_comm_is_mod() -> bool,
+    PodokonnikVideoLiteGet = podokonnik_video_lite_get() -> bool,
+    PodokonnikVideoLiteSet = @fallible() podokonnik_video_lite_set(on: bool),
     PodokonnikBanners = @async() podokonnik_banners() -> serde_json::Value,
     PodokonnikBannerSet = @async() @fallible() podokonnik_banner_set(slot: u32, title: String, link: String, image: Option<String>, clear: bool) -> serde_json::Value,
     PodokonnikSaverGet = podokonnik_saver_get() -> PodokonnikSaver,

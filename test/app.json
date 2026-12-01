@@ -1,6 +1,6 @@
 {
-  "version": "6.0.4",
-  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.4/Podokonnik-6-setup.exe",
-  "size": 56936890,
-  "notes": "Оформление меняет всё: док, панель, Пуск, всплывающие окна; квадратные значки без плашки; меньше памяти (свой Alt+Tab и окна громкости Seelen выключены — штатные Windows)"
+  "version": "6.0.5",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.5/Podokonnik-6-setup.exe",
+  "size": 56954978,
+  "notes": "Превью окон закрываются, док не теряет клики; Пуск, всплывающие окна и превью в стиле «Стекло»; счётчик на значке поверх значка"
 }

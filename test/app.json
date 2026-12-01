@@ -1,1 +1,1 @@
-{"version": "6.0.24", "setup": "https://aleksandrkrasnikov97-dot.github.io/podokonnik/test/Podokonnik-6-setup.exe", "size": 56623137, "notes": "Программа занимает заметно меньше оперативной памяти: все окна работают в одном процессе. Анимация появления окон убрана."}
+{"version": "6.0.25", "setup": "https://aleksandrkrasnikov97-dot.github.io/podokonnik/test/Podokonnik-6-setup.exe", "size": 56655543, "notes": "Видео-обои больше экрана облегчаются под размер экрана — памяти и видеокарты нужно в разы меньше. Оригинал остаётся."}

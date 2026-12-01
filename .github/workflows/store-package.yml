@@ -1,0 +1,32 @@
+# Пакет для Microsoft Store (MSIX) из сборки ветки app — в релиз store-<версия> (pre-release),
+# чтобы его можно было скачать и загрузить в Partner Center → Пакеты.
+name: Store package
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID запуска сборки (Podokonnik app build)"
+        required: true
+      version:
+        description: "Версия, например 6.0.0"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          VER: ${{ inputs.version }}
+        run: |
+          set -e
+          case "$VER" in (*[!0-9.]*|"") echo "плохая версия"; exit 1;; esac
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n podokonnik-msix-x64 -D dl
+          ls -la dl
+          tag="store-$VER"
+          gh release delete "$tag" -R "$GITHUB_REPOSITORY" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" dl/*.msix -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "Подоконник $VER — пакет для Microsoft Store" --notes "Пакет MSIX для загрузки в Partner Center. Для установки вручную не предназначен (без подписи)."

@@ -89,7 +89,9 @@ pub async fn check_for_webview_optimal_state() -> bool {
             log::info!("Webview optimal state confirmed.");
             true
         }
-        _ = tokio::time::sleep(std::time::Duration::from_secs(3)) => {
+        // Подоконник: при первом запуске (и на слабых ПК) WebView2 создаёт папку профиля дольше 3 с —
+        // тогда программа закрывалась сразу после установки. Ждём дольше.
+        _ = tokio::time::sleep(std::time::Duration::from_secs(25)) => {
             log::error!("Webview optimal state check timed out.");
             false
         }

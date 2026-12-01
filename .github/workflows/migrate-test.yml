@@ -54,26 +54,66 @@ jobs:
           $cur = Join-Path $dir 'Подоконник.exe'
           Move-Item $cur "$cur.old" -Force
           Copy-Item "$env:RUNNER_TEMP\mig\podokonnik-migrate.exe" $cur
-          # переходник показывает окна-сообщения — нажимаем в них «ОК», как пользователь
-          $clicker = Start-Job -ScriptBlock {
-            Add-Type @"
-          using System; using System.Runtime.InteropServices;
+          Write-Host "UAC EnableLUA: $((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA), ConsentPromptBehaviorAdmin: $((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System').ConsentPromptBehaviorAdmin)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type @"
+          using System; using System.Text; using System.Runtime.InteropServices;
           public static class W {
-            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+            public delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+            public static string List() {
+              var sb = new StringBuilder();
+              EnumWindows((h, l) => {
+                if (!IsWindowVisible(h)) return true;
+                var t = new StringBuilder(256); var c = new StringBuilder(256);
+                GetWindowText(h, t, 256); GetClassName(h, c, 256);
+                sb.AppendLine(c + " | " + t);
+                return true; }, IntPtr.Zero);
+              return sb.ToString();
+            }
+            public static int ClickOk() {
+              int n = 0;
+              EnumWindows((h, l) => {
+                var t = new StringBuilder(256); var c = new StringBuilder(256);
+                GetWindowText(h, t, 256); GetClassName(h, c, 256);
+                if (c.ToString() == "#32770" && t.ToString() == "Подоконник" && IsWindowVisible(h)) {
+                  var b = GetDlgItem(h, 2); if (b == IntPtr.Zero) b = GetDlgItem(h, 1);
+                  SendMessage(h, 0x0111, (IntPtr)1, b); // WM_COMMAND IDOK
+                  SendMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+                  n++;
+                }
+                return true; }, IntPtr.Zero);
+              return n;
+            }
           }
           "@
-            for ($i = 0; $i -lt 600; $i++) {
-              $h = [W]::FindWindow('#32770', 'Подоконник')
-              if ($h -ne [IntPtr]::Zero) { [W]::SendMessage($h, 0x0111, [IntPtr]1, [IntPtr]::Zero) | Out-Null; "OK нажат" }
-              Start-Sleep -Milliseconds 500
-            }
+          function Shot($name) {
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+            New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+            $bmp.Save("$env:RUNNER_TEMP\out\$name.png")
           }
           $t = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process $cur -ArgumentList '--updated' -PassThru
-          if (-not $p.WaitForExit(900000)) { Write-Host "переходник не закончил за 15 минут"; $p.Kill() }
-          Write-Host "переходник отработал за $([int]$t.Elapsed.TotalSeconds) с"
-          Stop-Job $clicker; Receive-Job $clicker | Select-Object -Unique
+          $shots = 0
+          while (-not $p.HasExited -and $t.Elapsed.TotalMinutes -lt 15) {
+            Start-Sleep -Seconds 2
+            $n = [W]::ClickOk()
+            if ($n) { Write-Host "[$([int]$t.Elapsed.TotalSeconds) с] нажали ОК в $n окне(ах)" }
+            if ([int]$t.Elapsed.TotalSeconds % 60 -lt 2 -and $shots -lt 15) {
+              $shots++; Shot "wait-$shots"
+              Write-Host "--- окна на $([int]$t.Elapsed.TotalSeconds) с:"; [W]::List()
+              $log = Join-Path $env:LOCALAPPDATA 'Sugrob\migrate.log'; if (Test-Path $log) { Get-Content $log -Tail 3 }
+            }
+          }
+          if (-not $p.HasExited) { Write-Host "переходник не закончил за 15 минут"; Shot "stuck"; [W]::List(); $p.Kill() }
+          Write-Host "переходник отработал за $([int]$t.Elapsed.TotalSeconds) с, код $($p.ExitCode)"
 
       - name: Let 6.x start
         shell: pwsh
@@ -117,7 +157,11 @@ jobs:
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
           [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("$env:RUNNER_TEMP\desktop.png")
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+          $bmp.Save("$env:RUNNER_TEMP\out\desktop.png")
+          foreach ($f in @((Join-Path $env:LOCALAPPDATA 'Sugrob\migrate.log'), (Join-Path $env:APPDATA 'ru.podokonnik.app\podokonnik\fx.json'), (Join-Path $env:LOCALAPPDATA 'ru.podokonnik.app\logs\Seelen UI.log'))) {
+            if (Test-Path $f) { Copy-Item $f "$env:RUNNER_TEMP\out\" }
+          }
 
           if ($bad.Count) { Write-Host "::error::$($bad -join '; ')"; exit 1 } else { Write-Host "Переход прошёл нормально" }
 
@@ -126,9 +170,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: migrate-test-logs
-          path: |
-            ${{ runner.temp }}/desktop.png
-            ~/AppData/Local/Sugrob/migrate.log
-            ~/AppData/Local/ru.podokonnik.app/logs/
-            ~/AppData/Roaming/ru.podokonnik.app/podokonnik/fx.json
+          path: ${{ runner.temp }}/out/
           if-no-files-found: warn

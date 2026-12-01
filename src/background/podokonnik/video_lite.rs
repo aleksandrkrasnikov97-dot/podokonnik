@@ -84,7 +84,8 @@ fn lite_name(name: &str) -> String {
 
 async fn run() -> Result<()> {
     let Some(mut wp) = current() else { return Ok(()) };
-    let folder = wp.metadata.internal.path.parent().ok_or("bad wallpaper path")?.to_path_buf();
+    // как в wallpapers::current_file: папка обоев (в памяти `path` — уже папка, а не metadata.yml)
+    let folder = wp.metadata.directory().ok().ok_or("bad wallpaper path")?;
     let Some(name) = wp.filename.clone() else { return Ok(()) };
 
     let on = enabled();
@@ -156,7 +157,8 @@ fn max_monitor_height() -> u32 {
 }
 
 fn hs(p: &Path) -> HSTRING {
-    HSTRING::from(p.to_string_lossy().as_ref())
+    // WinRT (StorageFile) не понимает прямые слэши: «files/x.mp4» → «files\\x.mp4»
+    HSTRING::from(p.to_string_lossy().replace('/', "\\").as_str())
 }
 
 /// пережать видео под экран; Ok(false) — облегчать нечего

@@ -30,3 +30,19 @@ jobs:
           gh release delete "$tag" -R "$GITHUB_REPOSITORY" -y --cleanup-tag 2>/dev/null || true
           gh release create "$tag" dl/*.msix -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
             --title "Подоконник $VER — пакет для Microsoft Store" --notes "Пакет MSIX для загрузки в Partner Center. Для установки вручную не предназначен (без подписи)."
+      # Временная копия на сайт (store/), чтобы пакет можно было загрузить в Partner Center прямо из браузера.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - run: |
+          set -e
+          mkdir -p site/store
+          rm -f site/store/*.msix
+          cp dl/*.msix site/store/
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store
+          git commit -m "Временный пакет MSIX для загрузки в Microsoft Store" || exit 0
+          git push

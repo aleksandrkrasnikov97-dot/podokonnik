@@ -1,0 +1,81 @@
+# Выкладка ТЕСТОВОГО обновления Подоконника 6 (видит только тестовый канал).
+# Запуск вручную (Actions → Publish test update → Run workflow) или через API:
+#   gh workflow run publish-test.yml -f run=<id сборки ветки app> -f version=6.0.27 -f notes="Что нового"
+#
+# Установщик кладётся в GitHub Releases (тег test-<версия>, пометка pre-release) — а не в код сайта,
+# чтобы репозиторий не рос на 56 МБ с каждой версией. На сайте меняется только test/app.json со ссылкой.
+# Переходник для 5.x (test/Podokonnik-6.exe) обновляется, только если включить migrate.
+name: Publish test update
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID запуска сборки (Podokonnik app build, ветка app)"
+        required: true
+      version:
+        description: "Версия, например 6.0.27"
+        required: true
+      notes:
+        description: "Что нового (одной строкой)"
+        required: true
+      migrate:
+        description: "Обновить и переходник для 5.x (test/Podokonnik-6.exe)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: read
+concurrency: publish-test
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Release + test/app.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          VER: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+          MIGRATE: ${{ inputs.migrate }}
+        run: |
+          set -e
+          case "$VER" in (*[!0-9.]*|"") echo "плохая версия: $VER"; exit 1;; esac
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n podokonnik-setup-x64 -D dl
+          n=$(ls dl/*_${VER}_x64-setup.exe | wc -l); [ "$n" = 1 ] || { echo "ждал один установщик $VER"; exit 1; }
+          cp dl/*_${VER}_x64-setup.exe Podokonnik-6-setup.exe
+          st=$(stat -c %s Podokonnik-6-setup.exe)
+
+          tag="test-$VER"
+          gh release delete "$tag" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" Podokonnik-6-setup.exe --prerelease --latest=false \
+            --title "Подоконник $VER (тест)" --notes "Тестовая версия. $NOTES"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Podokonnik-6-setup.exe"
+
+          mkdir -p test
+          jq -n --arg v "$VER" --arg u "$url" --argjson s "$st" --arg n "$NOTES" \
+            '{version: $v, setup: $u, size: $s, notes: $n}' > test/app.json
+          # старый способ — установщик в коде сайта — больше не нужен
+          git rm -q --ignore-unmatch test/Podokonnik-6-setup.exe
+
+          if [ "$MIGRATE" = "true" ]; then
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n podokonnik-migrate-x64 -D dlm
+            cp dlm/podokonnik-migrate.exe test/Podokonnik-6.exe
+            m=$(stat -c %s test/Podokonnik-6.exe)
+            jq -n --arg v "$VER" --argjson s "$m" \
+              '{version: $v, exe: "/podokonnik/test/Podokonnik-6.exe", size: $s, notes: "Тест: новая версия (Rust)"}' > test/version.json
+          fi
+          cat test/app.json
+
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add test
+          git commit -m "Тестовое обновление $VER (только тестовый канал)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+          git push origin HEAD:main
+
+          # оставить только 5 последних тестовых релизов
+          gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("test-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" -y --cleanup-tag || true; done

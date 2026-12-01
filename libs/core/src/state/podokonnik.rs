@@ -464,7 +464,7 @@ pub struct PodokonnikIconState {
 pub struct PodokonnikWindows {
     /// стекло и прозрачность включены
     pub glass: bool,
-    /// 0 — только прозрачность, 1 — акрил, 2 — Mica, 3 — Mica Alt
+    /// 0 — только прозрачность, 1 — акрил, 2 — Mica, 3 — Mica Alt, 4 — стекло (размытие, как в 5.x)
     pub effect: i32,
     /// непрозрачность окон, % (40..100)
     pub opacity: u32,
@@ -482,8 +482,8 @@ impl Default for PodokonnikWindows {
     fn default() -> Self {
         Self {
             glass: true,
-            effect: 2,
-            opacity: 90,
+            effect: 4,
+            opacity: 100,
             dark_titles: true,
             anim: 0,
             anim_ms: 260,

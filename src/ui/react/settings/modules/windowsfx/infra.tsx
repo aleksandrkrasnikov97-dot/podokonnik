@@ -36,6 +36,7 @@ export function WindowsFxPage() {
             onChange={(effect) => save({ effect })}
             options={[
               { value: 0, label: t("podokonnik.win.eff_0") },
+              { value: 4, label: t("podokonnik.win.eff_4") },
               { value: 1, label: t("podokonnik.win.eff_1") },
               { value: 2, label: t("podokonnik.win.eff_2") },
               { value: 3, label: t("podokonnik.win.eff_3") },

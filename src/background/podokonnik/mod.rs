@@ -6,6 +6,7 @@
 mod community;
 pub mod cursors;
 mod cursors_web;
+mod ebm;
 mod hotkeys;
 pub mod icons;
 mod glass;

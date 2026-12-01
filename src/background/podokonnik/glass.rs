@@ -8,6 +8,9 @@
 //!  • прозрачность всего окна — слой `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (работает везде);
 //!  • тёмный заголовок — `DWMWA_USE_IMMERSIVE_DARK_MODE`.
 //!
+//! В самом Проводнике — настоящее стекло, как в Подоконнике 5.x: ExplorerBlurMica (см. `ebm.rs`) делает фон
+//! окон Проводника прозрачным, а под ним размытие. Эффект 4 «Стекло» — чистое размытие, как было в 5.x.
+//!
 //! Всё, что поменяли, запоминаем и возвращаем при выключении и выходе. Чужие окна с собственной
 //! попиксельной прозрачностью (уже WS_EX_LAYERED) не трогаем.
 
@@ -66,15 +69,60 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     std::fs::write(&p, serde_json::to_string_pretty(&s)?)?;
+    let old_look = explorer_look(&get());
+    let new_look = explorer_look(&s);
     restore_all();
     *SETTINGS.lock() = s;
     apply_all();
+    if old_look != new_look {
+        // перезапуск Проводника занимает секунды — не держим окно настроек
+        std::thread::spawn(move || super::ebm::set(new_look, true));
+    }
     Ok(())
+}
+
+/// стекло для окон Проводника (ExplorerBlurMica): None — выключено
+fn explorer_look(s: &PodokonnikWindows) -> Option<super::ebm::Look> {
+    if !s.glass || s.effect == 0 {
+        return None;
+    }
+    let effect = match s.effect {
+        1 => 1, // акрил
+        2 => 2, // Mica
+        3 => 4, // Mica Alt
+        _ => 3, // стекло: чистое размытие, как в 5.x
+    };
+    Some(super::ebm::Look { effect, dark: s.dark_titles })
+}
+
+/// один раз после обновления: окна снова стеклянные, как в 5.x, — размытие вместо прозрачности всего окна
+fn migrate_glass_v2() {
+    let marker = path().with_file_name("glass-v2.txt");
+    if marker.exists() {
+        return;
+    }
+    if let Some(d) = marker.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let _ = std::fs::write(&marker, "1");
+    if !path().exists() {
+        return; // настроек ещё не было — и так возьмутся новые по умолчанию
+    }
+    let mut s = load();
+    if s.effect != 0 {
+        s.effect = 4;
+    }
+    s.opacity = 100;
+    let _ = std::fs::write(path(), serde_json::to_string_pretty(&s).unwrap_or_default());
+    *SETTINGS.lock() = s;
 }
 
 /// при запуске: вернуть окна, оставшиеся невидимыми после сбоя, и применить стекло к открытым окнам
 pub fn start() {
     recover_hidden();
+    migrate_glass_v2();
+    let look = explorer_look(&get());
+    std::thread::spawn(move || super::ebm::set(look, false));
     std::thread::spawn(apply_all);
     start_show_hook();
 }
@@ -151,6 +199,8 @@ pub fn on_destroyed(h: isize) {
 struct Elig {
     /// можно менять прозрачность (окно не было слоистым само)
     can_alpha: bool,
+    /// окно Проводника: стекло в нём делает ExplorerBlurMica
+    explorer: bool,
 }
 
 fn hwnd(h: isize) -> HWND {
@@ -193,7 +243,7 @@ fn eligible(h: isize, s: &PodokonnikWindows) -> Option<Elig> {
         }
         // окна, которые сами прозрачные (попиксельно), и UWP-рамки прозрачностью не трогаем
         let layered_by_app = ex & WS_EX_LAYERED.0 != 0 && !APPLIED.lock().get(&h).is_some_and(|a| a.layered_added);
-        Some(Elig { can_alpha: !layered_by_app && class != "ApplicationFrameWindow" })
+        Some(Elig { can_alpha: !layered_by_app && class != "ApplicationFrameWindow", explorer: exe == "explorer.exe" })
     }
 }
 
@@ -279,6 +329,16 @@ fn apply(h: isize, s: &PodokonnikWindows) {
         return;
     }
     let Some(e) = eligible(h, s) else { return };
+    if e.explorer && explorer_look(s).is_some() {
+        // окна Проводника — настоящее стекло от ExplorerBlurMica; своё сверху не ставим, только тёмный заголовок
+        if s.dark_titles {
+            let v: i32 = 1;
+            let ok = unsafe { DwmSetWindowAttribute(hwnd(h), DWMWA_USE_IMMERSIVE_DARK_MODE, &v as *const _ as *const _, 4).is_ok() };
+            APPLIED.lock().entry(h).or_default().dark |= ok;
+        }
+        set_alpha(h, None);
+        return;
+    }
     let w = hwnd(h);
     let mut a = APPLIED.lock().get(&h).copied().unwrap_or_default();
     unsafe {
@@ -288,7 +348,7 @@ fn apply(h: isize, s: &PodokonnikWindows) {
                 let v: i32 = match s.effect {
                     2 => 2, // Mica
                     3 => 4, // Mica Alt (вкладки)
-                    _ => 3, // акрил
+                    _ => 3, // акрил (и «Стекло»: ближе всего к размытию)
                 };
                 a.backdrop |= DwmSetWindowAttribute(w, DWMWA_SYSTEMBACKDROP_TYPE, &v as *const _ as *const _, 4).is_ok();
             } else if b >= 22000 {
@@ -297,7 +357,9 @@ fn apply(h: isize, s: &PodokonnikWindows) {
             } else {
                 // Windows 10: акриловое размытие позади окна
                 let tint: u32 = if s.dark_titles { 0x6020_2020 } else { 0x40F0_F0F0 };
-                a.accent |= set_accent(w, 4, tint);
+                // «Стекло» — чистое размытие (ACCENT_ENABLE_BLURBEHIND), остальное — акрил
+                let state = if s.effect == 4 { 3 } else { 4 };
+                a.accent |= set_accent(w, state, tint);
             }
         }
         if s.dark_titles {

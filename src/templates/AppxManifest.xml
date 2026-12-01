@@ -45,6 +45,9 @@
     <virtualization:RegistryWriteVirtualization>
       <virtualization:ExcludedKeys>
         <virtualization:ExcludedKey>HKEY_CURRENT_USER\Control Panel\NotifyIconSettings</virtualization:ExcludedKey>
+        <!-- стекло Проводника (ExplorerBlurMica): регистрация должна быть видна самому Проводнику -->
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Classes\CLSID\{887D3A6A-502E-4AF5-9CE6-D515E12AFE89}</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Classes\Drive\shellex\FolderExtensions\{887D3A6A-502E-4AF5-9CE6-D515E12AFE89}</virtualization:ExcludedKey>
       </virtualization:ExcludedKeys>
     </virtualization:RegistryWriteVirtualization>
   </Properties>

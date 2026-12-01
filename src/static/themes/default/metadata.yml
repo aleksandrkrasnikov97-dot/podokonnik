@@ -45,11 +45,11 @@ settings:
   - syntax: "<number>"
     name: "--pk-dock-alpha"
     label: "Непрозрачность дока"
-    initialValue: 0.4
+    initialValue: 0.75
   - syntax: "<number>"
     name: "--pk-bar-alpha"
     label: "Непрозрачность верхней панели"
-    initialValue: 0.9
+    initialValue: 0.75
   - syntax: "<number>"
     name: "--pk-items-alpha"
     label: "Плашки под значками"
@@ -61,15 +61,15 @@ settings:
   - syntax: "<number>"
     name: "--pk-style"
     label: "Вид дока и панели: 0 — обычный, 1 — стекло (как SENTI-OLED)"
-    initialValue: 0
+    initialValue: 1
   - syntax: "<number>"
     name: "--pk-glow"
     label: "Свечение стекла"
-    initialValue: 0.5
+    initialValue: 0
   - syntax: "<color>"
     name: "--pk-glow-color"
     label: "Цвет свечения"
-    initialValue: "#b48cff"
+    initialValue: "#ffffff"
   - syntax: "<number>"
     name: "--pk-sheen"
     label: "Блик при наведении (0/1)"

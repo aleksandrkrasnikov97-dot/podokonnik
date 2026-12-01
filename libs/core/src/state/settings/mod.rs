@@ -223,7 +223,7 @@ impl Default for SeelenWegSettings {
             show_window_title: false,
             temporal_items_visibility: WegTemporalItemsVisibility::All,
             pinned_items_visibility: WegPinnedItemsVisibility::Always,
-            size: 40,
+            size: 38,
             margin: 8,
             padding: 8,
             space_between_items: 8,

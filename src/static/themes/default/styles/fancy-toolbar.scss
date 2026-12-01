@@ -97,8 +97,8 @@
   .ft-bar {
     background: linear-gradient(
       135deg,
-      oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-bar-alpha, 0.9)),
-      oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-bar-alpha, 0.9))
+      #{"oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-bar-alpha, 0.9))"},
+      #{"oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-bar-alpha, 0.9))"}
     );
     border-bottom: 1.5px solid
       color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1));

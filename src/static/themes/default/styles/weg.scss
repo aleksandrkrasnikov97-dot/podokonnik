@@ -407,8 +407,8 @@
     overflow: visible;
     background: linear-gradient(
       135deg,
-      oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-dock-alpha, 0.8)),
-      oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-dock-alpha, 0.8))
+      #{"oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-dock-alpha, 0.8))"},
+      #{"oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-dock-alpha, 0.8))"}
     );
     border: 1.5px solid
       color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1));
@@ -423,8 +423,8 @@
     border: 1px solid rgb(255 255 255 / 0.1);
     background: linear-gradient(
       145deg,
-      oklch(from var(--pk-base) calc(l + 0.1) c h / calc(var(--pk-items-alpha, 1) * 0.9)),
-      oklch(from var(--pk-base) calc(l - 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.9))
+      #{"oklch(from var(--pk-base) calc(l + 0.1) c h / calc(var(--pk-items-alpha, 1) * 0.9))"},
+      #{"oklch(from var(--pk-base) calc(l - 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.9))"}
     );
     box-shadow:
       inset 2px 2px 4px rgb(255 255 255 / calc(var(--pk-items-alpha, 1) * 0.12)),
@@ -446,8 +446,8 @@
     &:hover {
       background: linear-gradient(
         145deg,
-        oklch(from var(--pk-base) calc(l + 0.16) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1)),
-        oklch(from var(--pk-base) calc(l + 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1))
+        #{"oklch(from var(--pk-base) calc(l + 0.16) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1))"},
+        #{"oklch(from var(--pk-base) calc(l + 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.1))"}
       );
       border-color: color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 60%), rgb(255 255 255 / 0.16));
       box-shadow:

@@ -1,6 +1,6 @@
 {
-  "version": "6.0.3",
-  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.3/Podokonnik-6-setup.exe",
-  "size": 56923062,
-  "notes": "Док снова нормального размера; обои не замирают (нет паузы от простоя и от батареи); меньше нагрузки; новая настройка дока; стеклянные окна; нормальное качество видео-обоев"
+  "version": "6.0.4",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/test-6.0.4/Podokonnik-6-setup.exe",
+  "size": 56936890,
+  "notes": "Оформление меняет всё: док, панель, Пуск, всплывающие окна; квадратные значки без плашки; меньше памяти (свой Alt+Tab и окна громкости Seelen выключены — штатные Windows)"
 }

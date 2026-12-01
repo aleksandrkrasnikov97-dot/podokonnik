@@ -137,10 +137,10 @@ general:
   monday: Понедельник
   performance_mode:
     label: Оптимизации
-    on_battery: На батареи
-    on_energy_saver: На энергетическую экономию
+    on_battery: От батареи
+    on_energy_saver: В режиме энергосбережения
     options:
-      disabled: Неполноценный
+      disabled: Выключены
       extreme: Крайний
       minimal: Минимальный
     plugged: Подключено или заряжается

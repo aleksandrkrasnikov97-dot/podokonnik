@@ -773,7 +773,8 @@ impl Default for PerformanceModeSettings {
     fn default() -> Self {
         Self {
             default: PerformanceMode::Disabled,
-            on_battery: PerformanceMode::Minimal,
+            // Подоконник: на батарее обои не останавливаем (пауза — по настройке «От батареи»)
+            on_battery: PerformanceMode::Disabled,
             on_energy_saver: PerformanceMode::Extreme,
         }
     }

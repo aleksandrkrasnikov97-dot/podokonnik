@@ -107,6 +107,9 @@ pub fn start() {
     push_docks();
     log::info!("Подоконник: эффекты запущены");
     tray::create(settings.enabled).log_error();
+    // пауза обоев от батареи — только если так выбрано в «От батареи» («Обои на паузе»). Режим Seelen по
+    // умолчанию ставил обои на паузу на любом ноутбуке без зарядки, и у людей «зависали» обои.
+    set_wall_battery_pause(settings.battery >= 2);
     update::start();
     tokio::spawn(async {
         wallpapers::import_from_5x().await;

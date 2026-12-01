@@ -1,7 +1,6 @@
-import { invoke, SeelenCommand, SeelenEvent, subscribe, Widget } from "@seelen-ui/lib";
+import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import type { Wallpaper } from "@seelen-ui/lib/types";
 import { locale } from "./i18n/index.ts";
-import { debounce } from "lodash";
 import { untrack } from "svelte";
 import { calculateMonitorCoverage } from "./utils/monitorCoverage.ts";
 import {
@@ -33,17 +32,8 @@ $effect.root(() => {
   });
 });
 
-let idle = $state(false);
-const setAsIdle = debounce(
-  () => {
-    idle = true;
-  },
-  1000 * 60 * 3,
-); // 3 min
-subscribe(SeelenEvent.GlobalMouseMove, () => {
-  if (idle) idle = false;
-  setAsIdle();
-});
+// Подоконник: обои больше не встают на паузу, если 3 минуты не трогать мышь — их для того и ставят,
+// чтобы смотреть (в 5.x паузы от простоя не было). Когда компьютер заблокирован, обоями занимается сама программа.
 
 const muted = $derived(!["Progman", "SysListView32"].includes(focused.value.class));
 
@@ -52,7 +42,7 @@ const muted = $derived(!["Progman", "SysListView32"].includes(focused.value.clas
 const UNPAUSE_DEBOUNCE_MS = 400;
 
 const desiredPausedMonitors = $derived.by(() => {
-  if (performanceMode.value !== "Disabled" || idle) {
+  if (performanceMode.value !== "Disabled") {
     return new Set(monitors.all.map((m) => m.id));
   }
 

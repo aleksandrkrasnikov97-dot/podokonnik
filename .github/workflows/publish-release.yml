@@ -1,0 +1,72 @@
+# Выпуск Подоконника 6 для ВСЕХ (общий канал). Запуск вручную или через API:
+#   gh workflow run publish-release.yml -f run=<id сборки ветки app> -f version=6.0.0 -f title=6.0 -f notes="Что нового"
+# Что делает:
+#  • релиз v<title> (последний) с установщиком Podokonnik-6-setup.exe — на него ведёт кнопка «Скачать» на сайте;
+#  • app/version.json — обновление для уже установленных 6.x;
+#  • version.json + Podokonnik-6.exe — переход для 5.x (встроенное обновление 5.x скачивает переходник).
+name: Publish release
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID запуска сборки (Podokonnik app build, ветка app)"
+        required: true
+      version:
+        description: "Версия сборки, например 6.0.0"
+        required: true
+      title:
+        description: "Номер для людей, например 6.0"
+        required: true
+      notes:
+        description: "Что нового (одной строкой)"
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency: publish-release
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Release + feeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          VER: ${{ inputs.version }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -e
+          case "$VER" in (*[!0-9.]*|"") echo "плохая версия: $VER"; exit 1;; esac
+          case "$TITLE" in (*[!0-9.]*|"") echo "плохой номер: $TITLE"; exit 1;; esac
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n podokonnik-setup-x64 -D dl
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n podokonnik-migrate-x64 -D dlm
+          n=$(ls dl/*_${VER}_x64-setup.exe | wc -l); [ "$n" = 1 ] || { echo "ждал один установщик $VER"; exit 1; }
+          cp dl/*_${VER}_x64-setup.exe Podokonnik-6-setup.exe
+          st=$(stat -c %s Podokonnik-6-setup.exe)
+
+          tag="v$TITLE"
+          gh release delete "$tag" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" Podokonnik-6-setup.exe --latest \
+            --title "Подоконник $TITLE" --notes "Что нового: $NOTES"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Podokonnik-6-setup.exe"
+          rm Podokonnik-6-setup.exe
+
+          mkdir -p app
+          jq -n --arg v "$VER" --arg u "$url" --argjson s "$st" --arg n "$NOTES" \
+            '{version: $v, setup: $u, size: $s, notes: $n}' > app/version.json
+
+          cp dlm/podokonnik-migrate.exe Podokonnik-6.exe
+          m=$(stat -c %s Podokonnik-6.exe)
+          jq -n --arg v "$TITLE" --argjson s "$m" --arg n "Новый Подоконник $TITLE: $NOTES" \
+            '{version: $v, exe: "/podokonnik/Podokonnik-6.exe", size: $s, notes: $n}' > version.json
+          cat app/version.json version.json
+
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add app version.json Podokonnik-6.exe
+          git commit -m "Подоконник $TITLE для всех" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+          git push origin HEAD:main

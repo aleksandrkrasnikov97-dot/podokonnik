@@ -1,5 +1,5 @@
 name: Release
-# Когда меняется version.json, выкладываем установщик и архив в GitHub Releases:
+# Только для 5.x. Когда меняется version.json, выкладываем установщик и архив в GitHub Releases:
 # оттуда их скачивают с сайта, и GitHub считает скачивания.
 on:
   push:
@@ -18,6 +18,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(jq -r .version version.json)
+          # 6.x выпускает publish-release.yml (установщик 6.x, а не файлы 5.x)
+          case "$v" in (5.*) ;; (*) echo "версия $v — не 5.x, тут ничего не делаем"; exit 0;; esac
           notes=$(jq -r .notes version.json)
           cp podokonnik.zip Podokonnik.zip
           if gh release view "v$v" >/dev/null 2>&1; then

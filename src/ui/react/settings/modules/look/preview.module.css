@@ -188,9 +188,19 @@
   gap: 6px;
   padding: 12px;
   font-size: 12px;
-  border-radius: calc(10px * var(--pv-round));
-  background: oklch(from var(--pv-base) l c h / max(0.85, var(--pv-bar-a)));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  border-radius: calc(12px * var(--pv-round));
+  /* как «Пуск» и всплывающие окна в программе — всегда «Стекло» */
+  background: linear-gradient(
+    135deg,
+    oklch(from var(--pv-base) calc(l + 0.03) c h / max(0.72, var(--pv-dock-a))),
+    oklch(from var(--pv-base) calc(l + 0.13) c h / max(0.72, var(--pv-dock-a)))
+  );
+  border: 1.5px solid color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 45%), rgb(255 255 255 / 0.1));
+  box-shadow:
+    0 0 calc(var(--pv-glow) * 10px) color-mix(in oklch, var(--pv-glow-color) 40%, transparent),
+    inset 0 0 50px color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 10%), transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 8px 24px rgb(0 0 0 / 0.4);
 
   b {
     font-size: 22px;
@@ -271,20 +281,6 @@
     &[data-margin] {
       border: 1.5px solid color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 45%), rgb(255 255 255 / 0.1));
     }
-  }
-
-  .pop {
-    background: linear-gradient(
-      135deg,
-      oklch(from var(--pv-base) calc(l - 0.02) c h / max(0.85, var(--pv-bar-a))),
-      oklch(from var(--pv-base) calc(l + 0.05) c h / max(0.85, var(--pv-bar-a)))
-    );
-    border: 1.5px solid color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 45%), rgb(255 255 255 / 0.1));
-    box-shadow:
-      0 0 calc(var(--pv-glow) * 12px) color-mix(in oklch, var(--pv-glow-color) 40%, transparent),
-      inset 0 0 40px color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 10%), transparent),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 24px rgb(0 0 0 / 0.4);
   }
 
   .barItem:hover {

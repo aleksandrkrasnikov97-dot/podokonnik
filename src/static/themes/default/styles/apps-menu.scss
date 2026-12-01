@@ -22,12 +22,8 @@ body {
   height: 100%;
   display: grid;
   grid-template-rows: min-content 1fr min-content;
-  background-color: var(--slu-std-bg-color);
+  // Подоконник: фон, рамка и скругление — общие для «Пуска» и всплывающих окон (shared/index.scss)
 
-  &[data-fullscreen="false"] {
-    box-shadow: var(--shadow-m);
-    border-radius: var(--radius-l);
-  }
 
   .apps-menu-header {
     width: 100%;

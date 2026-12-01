@@ -112,44 +112,37 @@ body:has(> div > .slu-std-popover) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------
-   Подоконник: «Оформление» меняет всё сразу — док, верхнюю панель, меню «Пуск», всплывающие окна (календарь,
-   звук, сеть, трей, уведомления, контекстные меню, подсказки) и превью окон. Свой цвет панелей становится
-   фоном и для них; скругление — общее; стиль «Стекло» (как SENTI-OLED) — тоже для всех.
+   Подоконник: меню «Пуск», всплывающие окна (календарь, звук, сеть, трей, уведомления, контекстные меню,
+   подсказки) и превью окон — всегда в стиле дока «Стекло» (по мотивам SENTI-OLED): градиент из цвета панелей,
+   светящаяся рамка, блик сверху. Цвет, свечение и скругление — из «Оформления».
    Значения со «странным» CSS (relative color, calc в oklch) завёрнуты в #{"…"}: компилятор тем их не понимает.
    ------------------------------------------------------------------------------------------------------------ */
 :root {
   --pk-base: #{"color-mix(in oklch, var(--pk-panel-color, #1e1e28) calc(var(--pk-panel-custom, 0) * 100%), var(--color-gray-50))"};
   --pk-glow-a: var(--pk-glow, 0.5);
-  /* всплывающие окна читаются поверх чего угодно — не прозрачнее 85% */
-  --pk-pop-alpha: #{"max(0.85, var(--pk-bar-alpha, 0.9))"};
+  /* окна читаются поверх любых обоев — не прозрачнее 72% */
+  --pk-pop-alpha: #{"max(0.72, var(--pk-dock-alpha, 0.8))"};
 
-  /* свой цвет панелей — общий фон всплывающих окон и меню «Пуск» (выключен — как было, из темы Windows) */
-  --slu-std-bg-color: #{"color-mix(in oklch, var(--pk-panel-color, #1e1e28) calc(var(--pk-panel-custom, 0) * 100%), var(--color-gray-50))"};
-  --slu-std-bg-light-color: #{"color-mix(in oklch, color-mix(in oklch, var(--pk-panel-color, #1e1e28), white 8%) calc(var(--pk-panel-custom, 0) * 100%), light-dark(var(--color-gray-25), var(--color-gray-75)))"};
-  --slu-std-bg-dark-color: #{"color-mix(in oklch, color-mix(in oklch, var(--pk-panel-color, #1e1e28), black 30%) calc(var(--pk-panel-custom, 0) * 100%), light-dark(var(--color-gray-75), var(--color-gray-25)))"};
+  /* плитки внутри окон (списки сетей, уведомления) — светлее фона окна, в тон цвету панелей */
+  --slu-std-bg-light-color: #{"color-mix(in oklch, color-mix(in oklch, var(--pk-panel-color, #1e1e28), white 10%) calc(var(--pk-panel-custom, 0) * 100%), light-dark(var(--color-gray-25), var(--color-gray-75)))"};
+  --slu-std-bg-dark-color: #{"color-mix(in oklch, color-mix(in oklch, var(--pk-panel-color, #1e1e28), white 4%) calc(var(--pk-panel-custom, 0) * 100%), light-dark(var(--color-gray-75), var(--color-gray-25)))"};
 }
 
 .slu-std-popover,
-.apps-menu[data-fullscreen="false"],
+.apps-menu,
 .weg-item-preview-container {
-  border-radius: calc(var(--radius-m) * var(--pk-round, 1));
+  border-radius: calc(var(--radius-l) * var(--pk-round, 1));
+  background: #{"linear-gradient(135deg, oklch(from var(--pk-base) calc(l + 0.03) c h / var(--pk-pop-alpha)), oklch(from var(--pk-base) calc(l + 0.13) c h / var(--pk-pop-alpha)))"};
+  border: 1.5px solid #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1))"};
+  box-shadow:
+    #{"0 0 calc(var(--pk-glow-a) * 10px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 40%, transparent)"},
+    #{"inset 0 0 50px color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 10%), transparent)"},
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 10px rgba(255, 255, 255, 0.05),
+    var(--shadow-m);
 }
 
-.slu-std-popover,
-.apps-menu {
-  background-color: #{"oklch(from var(--slu-std-bg-color) l c h / var(--pk-pop-alpha))"};
-}
-
-@container style(--pk-style: 1) {
-  .slu-std-popover,
-  .apps-menu,
-  .weg-item-preview-container {
-    background: #{"linear-gradient(135deg, oklch(from var(--pk-base) calc(l - 0.02) c h / var(--pk-pop-alpha)), oklch(from var(--pk-base) calc(l + 0.05) c h / var(--pk-pop-alpha)))"};
-    border: 1.5px solid #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1))"};
-    box-shadow:
-      #{"0 0 calc(var(--pk-glow-a) * 12px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 40%, transparent)"},
-      #{"inset 0 0 40px color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 10%), transparent)"},
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      var(--shadow-m);
-  }
+.apps-menu[data-fullscreen="true"] {
+  border-radius: 0;
+  border: 0;
 }

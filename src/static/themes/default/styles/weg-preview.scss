@@ -3,7 +3,6 @@ $itemSize: 256px;
 .weg-item-preview-container {
   width: max-content;
   padding: var(--spacing-xs);
-  background-color: oklch(from var(--slu-std-bg-color) l c h / 0.8);
 
   .weg-item-preview-list {
     display: flex;

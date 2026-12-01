@@ -12,6 +12,11 @@
 // Модератор (заголовок X-Mod-Key):
 //   GET  /api/mod/check, GET /api/mod/list?filter=reported|hidden|all
 //   POST /api/mod/delete/:id, /api/mod/ban/:id (удалить и запретить автору загрузки), /api/mod/keep/:id (снять жалобы)
+// Баннеры на главной вкладке программы (4 места: 0 — большой, 1..3 — под ним):
+//   GET  /api/banners           — список {slot, title, link, image}
+//   GET  /b/:slot-:ver.jpg      — картинка баннера
+//   POST /api/mod/banner/:slot  {title, link, image?(base64 jpeg/png)} — модератор меняет баннер
+//   POST /api/mod/banner-clear/:slot — убрать баннер
 // GitHub Actions (заголовок Authorization: Bearer <OIDC-токен этого репозитория>):
 //   GET /api/sync/pending, POST /api/sync/done {id, file, preview}, POST /api/sync/purged {id}, GET /api/sync/catalog
 
@@ -26,6 +31,8 @@ const UPLOADS_PER_DAY = 10;
 const AUTO_HIDE_REPORTS = 5;           // столько жалоб от разных людей — обои прячутся до решения модератора
 const KINDS = new Set(["video", "web", "image", "scene"]);
 const REASONS = new Set(["nsfw", "violence", "broken", "copyright", "other"]);
+const BANNERS = 4;
+const MAX_BANNER = 1800 * 1024;        // одна картинка — одним значением в SQLite (до 2 МБ)
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -47,11 +54,11 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (url.pathname === "/" ) return json({ ok: true, name: "Podokonnik community" });
-    if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/f/")) return fail(404, "not_found");
+    if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/f/") && !url.pathname.startsWith("/b/")) return fail(404, "not_found");
     const stub = env.HUB.get(env.HUB.idFromName("hub"));
     const res = await stub.fetch(request);
     // кэш браузера и Cloudflare для превью и файлов
-    if (url.pathname.startsWith("/f/") && res.status === 200) {
+    if ((url.pathname.startsWith("/f/") || url.pathname.startsWith("/b/")) && res.status === 200) {
       const h = new Headers(res.headers);
       for (const [k, v] of Object.entries(CORS)) h.set(k, v);
       return new Response(res.body, { status: res.status, headers: h });
@@ -157,7 +164,10 @@ export class Hub {
     const base = url.origin;
 
     if (p[0] === "f" && m === "GET") return this.file(p[1] || "");
+    if (p[0] === "b" && m === "GET") return this.bannerImage(p[1] || "");
     const a = p[1], id = p[2];
+
+    if (a === "banners" && m === "GET") return this.banners(base);
 
     if (a === "list" && m === "GET") return this.list(url, base);
     if (a === "upload" && m === "POST") return this.uploadStart(request, iph, await this.isMod(request));
@@ -171,6 +181,8 @@ export class Hub {
 
     if (a === "mod") {
       if (!(await this.isMod(request))) return fail(403, "not_moderator");
+      if (p[2] === "banner" && m === "POST") return this.bannerSet(request, p[3], base);
+      if (p[2] === "banner-clear" && m === "POST") return this.bannerClear(p[3], base);
       return this.mod(m, p[2], p[3], url, base);
     }
     if (a === "sync") {
@@ -178,6 +190,65 @@ export class Hub {
       return this.sync(m, p[2], request, base);
     }
     return fail(404, "not_found");
+  }
+
+  // ---------------------------------------------------------------- баннеры
+
+  bannerMeta(slot) {
+    const r = this.one("SELECT v FROM meta WHERE k = ?", "banner" + slot);
+    try { return r ? JSON.parse(r.v) : null; } catch { return null; }
+  }
+
+  banners(base) {
+    const out = [];
+    for (let i = 0; i < BANNERS; i++) {
+      const b = this.bannerMeta(i);
+      if (!b) continue;
+      out.push({ slot: i, title: b.title || "", link: b.link || "", image: b.ver ? `${base}/b/${i}-${b.ver}.jpg` : "" });
+    }
+    return json({ ok: true, banners: out });
+  }
+
+  bannerImage(name) {
+    const mm = /^([0-9])-([a-z0-9]+)\.jpg$/.exec(name);
+    if (!mm) return fail(404, "not_found");
+    const b = this.bannerMeta(+mm[1]);
+    const r = this.one("SELECT data FROM blobs WHERE key = ? AND n = 0", "banner" + mm[1]);
+    if (!b || !r) return fail(404, "not_found");
+    return new Response(new Uint8Array(r.data), {
+      headers: { "Content-Type": b.mime || "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable" },
+    });
+  }
+
+  async bannerSet(request, slotStr, base) {
+    const slot = parseInt(slotStr);
+    if (!(slot >= 0 && slot < BANNERS)) return fail(400, "bad_slot");
+    let b;
+    try { b = await request.json(); } catch { return fail(400, "bad_json"); }
+    const link = clean(b.link, 500);
+    if (link && !/^(https?:\/\/|tg:\/\/)/i.test(link)) return fail(400, "bad_link");
+    const cur = this.bannerMeta(slot) || {};
+    const meta = { title: clean(b.title, 80), link, ver: cur.ver || "", mime: cur.mime || "image/jpeg" };
+    if (b.image) {
+      const img = b64bytes(b.image);
+      const png = img && img[0] === 0x89 && img[1] === 0x50;
+      const jpg = img && img[0] === 0xff && img[1] === 0xd8;
+      if (!img || img.length < 100 || img.length > MAX_BANNER || !(png || jpg)) return fail(400, "bad_image");
+      this.sql.exec("DELETE FROM blobs WHERE key = ?", "banner" + slot);
+      this.sql.exec("INSERT INTO blobs VALUES (?, 0, ?)", "banner" + slot, img);
+      meta.ver = rid(8);
+      meta.mime = png ? "image/png" : "image/jpeg";
+    }
+    this.sql.exec("INSERT OR REPLACE INTO meta VALUES (?, ?)", "banner" + slot, JSON.stringify(meta));
+    return this.banners(base);
+  }
+
+  bannerClear(slotStr, base) {
+    const slot = parseInt(slotStr);
+    if (!(slot >= 0 && slot < BANNERS)) return fail(400, "bad_slot");
+    this.sql.exec("DELETE FROM meta WHERE k = ?", "banner" + slot);
+    this.sql.exec("DELETE FROM blobs WHERE key = ?", "banner" + slot);
+    return this.banners(base);
   }
 
   view(r, base, mod = false) {

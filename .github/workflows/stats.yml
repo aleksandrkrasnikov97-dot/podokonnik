@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '17,47 * * * *'
   workflow_run:
-    workflows: [Release]
+    workflows: [Release, Publish release, Publish test update]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -24,8 +24,8 @@ jobs:
           jq '{
             n: ([.[] | select((.draft | not) and ((.tag_name | startswith("community")) | not)) | .assets[] | select(.name | test("setup\\.exe$|\\.zip$"; "i")) | .download_count] | add // 0),
             tag: ([.[] | select((.draft | not) and (.prerelease | not))][0].tag_name),
-            setup: ([.[] | select((.draft | not) and (.prerelease | not))][0].assets[] | select(.name | test("setup\\.exe$"; "i")) | .browser_download_url),
-            zip: ([.[] | select((.draft | not) and (.prerelease | not))][0].assets[] | select(.name | test("\\.zip$"; "i")) | .browser_download_url),
+            setup: (first([.[] | select((.draft | not) and (.prerelease | not))][0].assets[] | select(.name | test("setup\\.exe$"; "i")) | .browser_download_url) // null),
+            zip: (first([.[] | select((.draft | not) and (.prerelease | not))][0].assets[] | select(.name | test("\\.zip$"; "i")) | .browser_download_url) // null),
             updated: (now | todate)
           }' rel.json > stats.json
           cat stats.json

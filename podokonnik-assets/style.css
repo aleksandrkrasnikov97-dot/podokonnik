@@ -274,3 +274,50 @@ button { color: inherit; font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+
+/* ---------- Подоконник 6.0: разделы со старого сайта в новом виде ---------- */
+.dl-count { display: inline-flex; align-items: center; gap: .45rem; margin: .4rem 0 0; color: var(--accent); font-weight: 700; font-size: .95rem; }
+.dl-count .icon { width: 1.05em; height: 1.05em; }
+.hero-count { margin-top: .6rem; }
+.season-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.season-card ul, .music-card ul { margin: .6rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; color: var(--muted); line-height: 1.5; }
+.season-card li { position: relative; padding-left: 1.05rem; }
+.season-card li::before { content: ""; position: absolute; left: 0; top: .62em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--accent); opacity: .8; }
+.music-card h3 { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.music-card h3 span { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.music-card li { border-bottom: 1px solid var(--line); padding-bottom: .45rem; }
+.music-card li.more { border: 0; color: var(--accent); font-weight: 600; }
+.prose-grid { display: grid; gap: 1.25rem; }
+.prose-block { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1.25rem; background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.prose-block .feature-icon { grid-row: span 4; margin: 0; }
+.prose-block h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 0 0 .6rem; }
+.prose-block p { color: var(--muted); line-height: 1.65; margin: 0 0 .75rem; max-width: 72ch; }
+.prose-block .hotkeys { color: var(--accent); font-weight: 600; }
+.steps { margin: 1rem 0; padding-left: 1.3rem; display: grid; gap: .6rem; color: var(--muted); line-height: 1.6; }
+.steps li::marker { color: var(--accent); font-weight: 800; }
+.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.req-card { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); }
+.req-card h3 { margin: 0 0 .9rem; }
+.req-card dl { margin: 0; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .55rem 1rem; }
+.req-card dt { color: var(--muted); font-weight: 600; }
+.req-card dd { margin: 0; line-height: 1.5; }
+.release-card { padding: 1.3rem 1.5rem; border: 1px solid var(--line); border-radius: 1.1rem; background: var(--surface); margin-bottom: .9rem; }
+.release-card h3 { margin: 0 0 .5rem; }
+.release-card p { color: var(--muted); line-height: 1.6; margin: 0 0 .6rem; }
+.release-card p:last-child { margin-bottom: 0; }
+.old-releases > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; padding: 1rem 1.5rem; border: 1px solid var(--line); border-radius: 1.1rem; font-weight: 700; margin-bottom: .9rem; }
+.old-releases > summary::-webkit-details-marker { display: none; }
+.old-releases[open] > summary .icon { transform: rotate(45deg); }
+.old-releases .release-card { background: transparent; }
+.support-inner { text-align: center; display: grid; justify-items: center; gap: .6rem; }
+.support-inner p { color: var(--muted); max-width: 56ch; }
+.faq code { font-size: .9em; }
+@media (max-width: 980px) { .season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .season-grid, .req-grid { grid-template-columns: 1fr; }
+  .prose-block { grid-template-columns: 1fr; }
+  .prose-block .feature-icon { grid-row: auto; margin-bottom: .8rem; }
+  .req-card dl { grid-template-columns: 1fr; gap: .2rem; }
+  .req-card dd { margin-bottom: .5rem; }
+}

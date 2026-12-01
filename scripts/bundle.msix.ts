@@ -48,11 +48,11 @@ const appxPackageVersion = `${major}.${minor}.${patch}.0`;
 const fileVersion = pre ? packageJson.version : appxPackageVersion;
 const installer_msix_path = path.resolve(`${bundleFolder}/Podokonnik_${fileVersion}_${arch}.msix`);
 
-// Подоконник: имя пакета и издатель — из Partner Center (Apps and games → Подоконник → Product identity).
-// Без них собирается пробный пакет (для проверки, что всё упаковывается); в магазин такой не загрузить.
-const identityName = process.env.PK_STORE_IDENTITY || "Podokonnik.Test";
-const publisher = process.env.PK_STORE_PUBLISHER || "CN=Podokonnik";
-const publisherDisplay = process.env.PK_STORE_PUBLISHER_NAME || "Podokonnik";
+// Подоконник: имя пакета и издатель — из Partner Center (Приложения и игры → Подоконник → Product identity,
+// Store ID 9NCG91X92GST). Это не секрет: значения видны в любом установленном пакете.
+const identityName = process.env.PK_STORE_IDENTITY || "Krasnenkiy.41826DFC929D4";
+const publisher = process.env.PK_STORE_PUBLISHER || "CN=F2001ABD-8398-4DF6-B146-D7410790D823";
+const publisherDisplay = process.env.PK_STORE_PUBLISHER_NAME || "Krasnenkiy";
 const xmlEscape = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

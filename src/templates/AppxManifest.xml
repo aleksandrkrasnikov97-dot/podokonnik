@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Подоконник: пакет для Microsoft Store. имя пакета, издатель и имя издателя подставляет scripts/bundle.msix.ts из Partner Center (Product identity). -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -13,16 +14,16 @@
   IgnorableNamespaces="uap uap3 uap5 uap7 uap10 desktop6 desktop7 rescap virtualization"
 >
   <Identity
-    Name="Seelen.SeelenUI"
-    Publisher="CN=7E60225C-94CB-4B2E-B17F-0159A11074CB"
+    Name="{{identity_name}}"
+    Publisher="{{publisher}}"
     Version="{{version}}"
     ProcessorArchitecture="{{architecture}}"
   />
 
   <Properties>
-    <DisplayName>Seelen UI</DisplayName>
-    <PublisherDisplayName>Seelen</PublisherDisplayName>
-    <Description>Fully Customizable Desktop Enviroment for Windows.</Description>
+    <DisplayName>Подоконник</DisplayName>
+    <PublisherDisplayName>{{publisher_display}}</PublisherDisplayName>
+    <Description>Снег на окнах, живые обои, док и панель для Windows.</Description>
     <Logo>static\icons\app\256x256.png</Logo>
 
     <uap10:PackageIntegrity>
@@ -33,8 +34,8 @@
     <!-- will be used on versions 21H1 and newer -->
     <virtualization:FileSystemWriteVirtualization>
       <virtualization:ExcludedDirectories>
-        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\com.seelen.seelen-ui\logs</virtualization:ExcludedDirectory>
-        <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\com.seelen.seelen-ui</virtualization:ExcludedDirectory>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\ru.podokonnik.app\logs</virtualization:ExcludedDirectory>
+        <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\ru.podokonnik.app</virtualization:ExcludedDirectory>
       </virtualization:ExcludedDirectories>
     </virtualization:FileSystemWriteVirtualization>
 
@@ -49,6 +50,7 @@
   </Properties>
 
   <Resources>
+    <Resource Language="ru-ru" />
     <Resource Language="en-us" />
   </Resources>
 
@@ -67,20 +69,20 @@
       EntryPoint="Windows.FullTrustApplication"
     >
       <uap3:VisualElements
-        DisplayName="Seelen UI"
-        Description="Fully Customizable Desktop Enviroment for Windows."
+        DisplayName="Подоконник"
+        Description="Снег на окнах, живые обои, док и панель для Windows."
         Square150x150Logo="static\icons\app\128x128.png"
         Square44x44Logo="static\icons\app\48x48.png"
         BackgroundColor="transparent"
         AppListEntry="default"
-        VisualGroup="Seelen"
+        VisualGroup="Podokonnik"
       ></uap3:VisualElements>
 
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="seelen-ui.file">
             <uap:Logo>static\icons\app\128x128.png</uap:Logo>
-            <uap:DisplayName>Seelen UI</uap:DisplayName>
+            <uap:DisplayName>Подоконник</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType>.slu</uap:FileType>
             </uap:SupportedFileTypes>
@@ -90,7 +92,7 @@
         <uap10:Extension Category="windows.protocol">
           <uap10:Protocol Name="seelen-ui.uri">
             <uap10:Logo>static\icons\app\128x128.png</uap10:Logo>
-            <uap10:DisplayName>Seelen UI</uap10:DisplayName>
+            <uap10:DisplayName>Подоконник</uap10:DisplayName>
           </uap10:Protocol>
         </uap10:Extension>
       </Extensions>
@@ -102,13 +104,13 @@
       EntryPoint="Windows.FullTrustApplication"
     >
       <uap3:VisualElements
-        DisplayName="SLU Terminal Tools"
-        Description="Command-line client for Seelen UI"
+        DisplayName="Подоконник: командная строка"
+        Description="Командная строка Подоконника (slu)"
         Square150x150Logo="static\icons\app\128x128.png"
         Square44x44Logo="static\icons\app\48x48.png"
         BackgroundColor="transparent"
-        AppListEntry="default"
-        VisualGroup="Seelen"
+        AppListEntry="none"
+        VisualGroup="Podokonnik"
       ></uap3:VisualElements>
 
       <Extensions>
@@ -126,13 +128,13 @@
       EntryPoint="Windows.FullTrustApplication"
     >
       <uap3:VisualElements
-        DisplayName="SLU Service"
-        Description="Service Helper for Seelen UI"
+        DisplayName="Подоконник: служба"
+        Description="Служба Подоконника"
         Square150x150Logo="static\icons\app\128x128.png"
         Square44x44Logo="static\icons\app\48x48.png"
         BackgroundColor="transparent"
-        AppListEntry="default"
-        VisualGroup="Seelen"
+        AppListEntry="none"
+        VisualGroup="Podokonnik"
       ></uap3:VisualElements>
 
       <Extensions>

@@ -57,6 +57,25 @@ jobs:
           path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
+      # пакет для Microsoft Store (MSIX). Имя пакета и издатель — переменные репозитория
+      # PK_STORE_IDENTITY / PK_STORE_PUBLISHER / PK_STORE_PUBLISHER_NAME (из Partner Center → Product identity).
+      # Магазин подписывает пакет сам, поэтому здесь он без подписи.
+      - name: Bundle MSIX (Microsoft Store)
+        continue-on-error: true
+        env:
+          PK_STORE_IDENTITY: ${{ vars.PK_STORE_IDENTITY }}
+          PK_STORE_PUBLISHER: ${{ vars.PK_STORE_PUBLISHER }}
+          PK_STORE_PUBLISHER_NAME: ${{ vars.PK_STORE_PUBLISHER_NAME }}
+        run: npx tsx scripts/bundle.msix.ts --target x86_64-pc-windows-msvc
+
+      - name: Upload MSIX
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: podokonnik-msix-x64
+          path: target/x86_64-pc-windows-msvc/release/bundle/msix/*.msix
+          if-no-files-found: error
+
       # переходник для пользователей 5.x: встроенное обновление 5.x скачает его вместо нового exe
       - name: Build 5.x -> 6.x migrator
         shell: pwsh

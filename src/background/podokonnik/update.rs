@@ -26,7 +26,15 @@ struct Remote {
     notes: String,
 }
 
+/// версия из Microsoft Store обновляется самим магазином
+fn from_store() -> bool {
+    crate::platform::info::is_running_as_appx()
+}
+
 pub fn start() {
+    if from_store() {
+        return;
+    }
     tokio::spawn(async {
         tokio::time::sleep(Duration::from_secs(40)).await;
         loop {
@@ -51,6 +59,12 @@ fn client() -> Result<reqwest::Client> {
 
 /// `manual` — по кнопке: тогда говорим и «у тебя последняя версия», и об ошибках
 pub async fn check(manual: bool) -> Result<()> {
+    if from_store() {
+        if manual {
+            say("Подоконник из Microsoft Store обновляется сам — через магазин.".to_string(), MessageDialogKind::Info).await;
+        }
+        return Ok(());
+    }
     let res = check_inner(manual).await;
     if manual && let Err(e) = &res {
         let text = format!("Не получилось проверить обновления. Проверь интернет.\n\n{e}");
@@ -200,6 +214,9 @@ mod tests {
 /// во временной папке, ставим его заново (с окном хода установки) и возвращаем true. Не чаще раза в 15 минут,
 /// чтобы не зациклиться, если установка ломается снова.
 pub fn try_repair() -> bool {
+    if from_store() {
+        return false;
+    }
     let mark = std::env::temp_dir().join("podokonnik-repair.txt");
     if let Ok(meta) = std::fs::metadata(&mark)
         && meta.modified().ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d < Duration::from_secs(15 * 60))

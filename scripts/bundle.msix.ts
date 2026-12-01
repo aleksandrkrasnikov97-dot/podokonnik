@@ -46,13 +46,24 @@ fs.mkdirSync(bundleFolder, { recursive: true });
 // we skip revision here because greater numbers than 65535 are not supported on msix
 const appxPackageVersion = `${major}.${minor}.${patch}.0`;
 const fileVersion = pre ? packageJson.version : appxPackageVersion;
-const installer_msix_path = path.resolve(`${bundleFolder}/Seelen.UI_${fileVersion}_${arch}.msix`);
+const installer_msix_path = path.resolve(`${bundleFolder}/Podokonnik_${fileVersion}_${arch}.msix`);
+
+// Подоконник: имя пакета и издатель — из Partner Center (Apps and games → Подоконник → Product identity).
+// Без них собирается пробный пакет (для проверки, что всё упаковывается); в магазин такой не загрузить.
+const identityName = process.env.PK_STORE_IDENTITY || "Podokonnik.Test";
+const publisher = process.env.PK_STORE_PUBLISHER || "CN=Podokonnik";
+const publisherDisplay = process.env.PK_STORE_PUBLISHER_NAME || "Podokonnik";
+const xmlEscape = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Add manifest
 const manifest = fs
   .readFileSync("src/templates/AppxManifest.xml", "utf-8")
-  .replace("{{version}}", appxPackageVersion)
-  .replace("{{architecture}}", arch);
+  .replaceAll("{{version}}", appxPackageVersion)
+  .replaceAll("{{architecture}}", arch)
+  .replaceAll("{{identity_name}}", xmlEscape(identityName))
+  .replaceAll("{{publisher_display}}", xmlEscape(publisherDisplay))
+  .replaceAll("{{publisher}}", xmlEscape(publisher));
 fs.writeFileSync(`${buildFolder}/AppxManifest.xml`, manifest);
 
 // Add binaries
@@ -61,12 +72,16 @@ fs.copyFileSync(`${outDir}/slu-service.exe`, `${buildFolder}/slu-service.exe`);
 fs.copyFileSync(`${outDir}/slu.exe`, `${buildFolder}/slu.exe`);
 
 // add pdb files if debug
-if (pre || target === "release") {
+if ((pre || target === "release") && fs.existsSync(`${outDir}/seelen_ui.pdb`)) {
   fs.copyFileSync(`${outDir}/seelen_ui.pdb`, `${buildFolder}/seelen_ui.pdb`);
 }
 
 // dlls
 fs.copyFileSync(`${outDir}/sluhk.dll`, `${buildFolder}/sluhk.dll`);
+// Подоконник: помощник «вернуть как было» (панель задач Windows и т. п.)
+if (fs.existsSync(`${outDir}/podokonnik-restore.exe`)) {
+  fs.copyFileSync(`${outDir}/podokonnik-restore.exe`, `${buildFolder}/podokonnik-restore.exe`);
+}
 
 // integrity files
 fs.copyFileSync(`${outDir}/SHA256SUMS`, `${buildFolder}/SHA256SUMS`);
@@ -108,11 +123,14 @@ try {
   let out = execSync(`"${makeappx}" pack /d "${buildFolder}" /p "${installer_msix_path}" /nv /o`);
   console.info(out.toString());
 
-  // sign installer with local certificate (this is for testing only) store changes the cert in the windows store
-  let out2 = execSync(
-    `"${signtool}" sign /fd SHA256 /f ".cert/Seelen.pfx" /p Seelen /tr http://time.certum.pl /td sha256 "${installer_msix_path}"`,
-  );
-  console.info(out2.toString());
+  // Подоконник: для магазина подпись не нужна — Microsoft Store подписывает пакет сам.
+  // Локальная тестовая подпись — только если рядом лежит свой сертификат.
+  if (fs.existsSync(".cert/Podokonnik.pfx")) {
+    let out2 = execSync(
+      `"${signtool}" sign /fd SHA256 /f ".cert/Podokonnik.pfx" /p "${process.env.PK_CERT_PASSWORD ?? ""}" /tr http://time.certum.pl /td sha256 "${installer_msix_path}"`,
+    );
+    console.info(out2.toString());
+  }
 } catch (error) {
   console.error("\n\n", error?.toString());
   process.exit(1);

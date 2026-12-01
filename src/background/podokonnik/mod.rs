@@ -47,7 +47,7 @@ fn start_windows_fx() {
     use crate::platform::window::WindowsWindowExt;
     glass::start();
     HookManager::subscribe(|(event, window)| match event {
-        WindowEvent::Shown => glass::on_shown(window.hwnd().0 as isize, true),
+        // «показалось» glass ловит своим быстрым хуком
         // вернулось после смены рабочего стола — только стекло, без анимации
         WindowEvent::Uncloaked => glass::on_shown(window.hwnd().0 as isize, false),
         WindowEvent::Destroyed => glass::on_destroyed(window.hwnd().0 as isize),

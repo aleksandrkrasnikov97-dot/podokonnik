@@ -27,7 +27,7 @@ use windows::Win32::Graphics::Dwm::{
 };
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC, CreateDIBSection,
-    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HALFTONE, HBITMAP, HDC, HGDIOBJ, ReleaseDC, SRCCOPY,
+    COLORONCOLOR, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HALFTONE, HBITMAP, HDC, HGDIOBJ, ReleaseDC, SRCCOPY,
     SelectObject, SetStretchBltMode, StretchBlt,
 };
 use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
@@ -39,7 +39,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, DispatchMessageW, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor,
     GetClassNameW, GetLayeredWindowAttributes, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
-    IsWindow, IsWindowVisible, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, PM_REMOVE, PeekMessageW,
+    IsHungAppWindow, IsWindow, IsWindowVisible, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, PM_REMOVE, PeekMessageW,
     SMTO_ABORTIFHUNG, SW_SHOWNOACTIVATE, SendMessageTimeoutW, SetLayeredWindowAttributes, SetWindowLongPtrW,
     ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WM_NULL, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
@@ -101,6 +101,41 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
 pub fn start() {
     recover_hidden();
     std::thread::spawn(apply_all);
+    start_show_hook();
+}
+
+/// Свой хук «окно показалось» на отдельном потоке: общий поток событий программы занят многим другим,
+/// а окно надо спрятать в первые же миллисекунды, иначе оно успевает показаться целиком.
+fn start_show_hook() {
+    use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EVENT_OBJECT_SHOW, GetMessageW, OBJID_WINDOW, TranslateMessage, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    };
+    unsafe extern "system" fn cb(_: HWINEVENTHOOK, _: u32, h: HWND, id_object: i32, id_child: i32, _: u32, _: u32) {
+        if id_object == OBJID_WINDOW.0 && id_child == 0 && !h.is_invalid() {
+            on_shown(h.0 as isize, true);
+        }
+    }
+    std::thread::spawn(|| unsafe {
+        let hook = SetWinEventHook(
+            EVENT_OBJECT_SHOW,
+            EVENT_OBJECT_SHOW,
+            None,
+            Some(cb),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        if hook.is_invalid() {
+            log::warn!("окна: хук показа окон не поставился");
+            return;
+        }
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    });
 }
 
 /// при выходе: всё как было
@@ -111,6 +146,9 @@ pub fn stop() {
 /// событие от хука окон: окно показалось (`opened`) или вернулось на экран (смена рабочего стола и т. п.)
 pub fn on_shown(h: isize, opened: bool) {
     let s = get();
+    if !s.glass && s.anim == 0 {
+        return;
+    }
     if opened && s.anim > 0 && eligible(h, &s).is_some_and(|e| e.can_alpha) && !ANIMATING.lock().contains(&h) {
         ANIMATING.lock().insert(h);
         std::thread::spawn(move || {
@@ -476,13 +514,12 @@ fn curve(style: i32, t: f32) -> (f32, f32, f32) {
 }
 
 fn animate(h: isize, s: &PodokonnikWindows) {
-    let w = hwnd(h);
-    let _ = w;
-    // окно не отвечает — PrintWindow завис бы; не анимируем
-    if !responsive(h) {
+    // зависшее окно не трогаем (IsHungAppWindow не ждёт ответа окна)
+    if unsafe { IsHungAppWindow(hwnd(h)).as_bool() } {
         return;
     }
-    // 1) спрятать окно (alpha 0) — сторож вернёт его через 1,5 с при любом сбое
+    // 1) сразу спрятать (alpha 0) — без пауз, иначе окно успевает показаться целиком и «моргает».
+    //    Сторож вернёт окно через 1,5 с при любом сбое.
     set_alpha(h, Some(0));
     mark_hidden(h, true);
     let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -498,8 +535,7 @@ fn animate(h: isize, s: &PodokonnikWindows) {
             }
         });
     }
-    // 2) дать программе нарисоваться и снять картинку
-    std::thread::sleep(Duration::from_millis(70));
+    // 2) снять картинку и проиграть появление
     let ok = unsafe { play(h, s) };
     // 3) показать настоящее окно
     done.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -546,7 +582,17 @@ unsafe fn play(h: isize, s: &PodokonnikWindows) -> bool {
             ReleaseDC(None, screen);
             return false;
         };
-        let printed = PrintWindow(w, cap.dc, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool();
+        // только что показанное окно могло ещё не нарисоваться — тогда пробуем ещё пару раз
+        let mut printed = false;
+        for attempt in 0..3 {
+            printed = PrintWindow(w, cap.dc, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool();
+            if !printed || !cap.looks_blank() {
+                break;
+            }
+            if attempt < 2 {
+                std::thread::sleep(Duration::from_millis(35));
+            }
+        }
         if !printed {
             ReleaseDC(None, screen);
             return false;
@@ -585,7 +631,8 @@ unsafe fn play(h: isize, s: &PodokonnikWindows) -> bool {
             let sh = ((fh as f32 * k).round() as i32).max(1);
             let x = fr.left + (fw - sw) / 2;
             let y = fr.top + (fh - sh) / 2 + (dy * fh as f32) as i32;
-            SetStretchBltMode(out.dc, HALFTONE);
+            // во время движения — быстрое масштабирование (кадры ровнее), в конце — сглаженное
+            SetStretchBltMode(out.dc, if k > 0.985 { HALFTONE } else { COLORONCOLOR });
             let _ = StretchBlt(out.dc, 0, 0, sw, sh, Some(frame.dc), 0, 0, fw, fh, SRCCOPY);
             let blend = BLENDFUNCTION {
                 BlendOp: AC_SRC_OVER as u8,
@@ -632,6 +679,9 @@ struct Dib {
     dc: HDC,
     bmp: HBITMAP,
     old: HGDIOBJ,
+    bits: *mut u32,
+    w: i32,
+    h: i32,
 }
 
 impl Dib {
@@ -659,8 +709,28 @@ impl Dib {
                 return None;
             };
             let old = SelectObject(dc, bmp.into());
-            Some(Self { dc, bmp, old })
+            Some(Self { dc, bmp, old, bits: bits as *mut u32, w, h })
         }
+    }
+}
+
+impl Dib {
+    /// картинка пустая: все пиксели на сетке 8×8 одного цвета
+    fn looks_blank(&self) -> bool {
+        if self.bits.is_null() || self.w <= 0 || self.h <= 0 {
+            return true;
+        }
+        let px = unsafe { std::slice::from_raw_parts(self.bits, (self.w * self.h) as usize) };
+        let first = px[(self.h / 2 * self.w + self.w / 2) as usize] & 0x00FF_FFFF;
+        for gy in 1..8 {
+            for gx in 1..8 {
+                let (x, y) = (self.w * gx / 8, self.h * gy / 8);
+                if px[(y * self.w + x) as usize] & 0x00FF_FFFF != first {
+                    return false;
+                }
+            }
+        }
+        true
     }
 }
 

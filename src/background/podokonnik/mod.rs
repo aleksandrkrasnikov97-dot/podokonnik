@@ -81,6 +81,33 @@ fn push_docks() {
 }
 
 /// Один раз включить «Экономить память» (все окна программы в одном процессе WebView2) — до запуска окон.
+/// Подоконник 6.0.3: свой Alt+Tab Seelen (окно в памяти + постоянные снимки окон) и всплывающие окна
+/// громкости/яркости по умолчанию выключены — работают штатные из Windows, как в 5.x. Один раз; кто
+/// включал их сам (настройка уже записана), тех не трогаем.
+pub fn memory_migrate_v2() {
+    let marker = SEELEN_COMMON.app_data_dir().join("podokonnik").join("memory-v2.txt");
+    if marker.exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(SEELEN_COMMON.app_data_dir().join("podokonnik"));
+    let _ = std::fs::write(&marker, "1");
+    let ids: [seelen_core::resource::WidgetId; 2] = ["@seelen/task-switcher".into(), "@seelen/flyouts".into()];
+    let state = crate::state::FULL_STATE.load();
+    if ids.iter().all(|id| state.settings.by_widget.others.contains_key(id)) {
+        return;
+    }
+    crate::state::FULL_STATE.rcu(|state| {
+        let mut state = state.cloned();
+        for id in &ids {
+            if !state.settings.by_widget.others.contains_key(id) {
+                state.settings.set_widget_enabled(id, false);
+            }
+        }
+        state
+    });
+    crate::state::FULL_STATE.load().write_settings().log_error();
+}
+
 pub fn memory_migrate() {
     let marker = SEELEN_COMMON.app_data_dir().join("podokonnik").join("memory-v1.txt");
     if marker.exists() {

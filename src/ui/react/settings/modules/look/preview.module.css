@@ -177,6 +177,56 @@
   }
 }
 
+/* ---------------------------------------------------------------- всплывающее окно (календарь, звук…) */
+.pop {
+  position: absolute;
+  right: 14px;
+  top: calc(var(--pv-bar-size) + 14px);
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  font-size: 12px;
+  border-radius: calc(10px * var(--pv-round));
+  background: oklch(from var(--pv-base) l c h / max(0.85, var(--pv-bar-a)));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+
+  b {
+    font-size: 22px;
+    font-weight: 600;
+  }
+  small {
+    color: rgb(255 255 255 / 0.6);
+    text-transform: capitalize;
+  }
+
+  .stage[data-bar="bottom"] & {
+    top: auto;
+    bottom: calc(var(--pv-bar-size) + 14px);
+  }
+}
+
+.popRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: calc(6px * var(--pv-round));
+  background: rgb(255 255 255 / 0.06);
+
+  :global(.slu-icon) {
+    height: 12px;
+  }
+}
+
+.popBar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.85) 60%, rgb(255 255 255 / 0.2) 60%);
+}
+
 /* ---------------------------------------------------------------- «Стекло» (как SENTI-OLED) */
 @keyframes pv-sheen {
   0% {
@@ -221,6 +271,20 @@
     &[data-margin] {
       border: 1.5px solid color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 45%), rgb(255 255 255 / 0.1));
     }
+  }
+
+  .pop {
+    background: linear-gradient(
+      135deg,
+      oklch(from var(--pv-base) calc(l - 0.02) c h / max(0.85, var(--pv-bar-a))),
+      oklch(from var(--pv-base) calc(l + 0.05) c h / max(0.85, var(--pv-bar-a)))
+    );
+    border: 1.5px solid color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 45%), rgb(255 255 255 / 0.1));
+    box-shadow:
+      0 0 calc(var(--pv-glow) * 12px) color-mix(in oklch, var(--pv-glow-color) 40%, transparent),
+      inset 0 0 40px color-mix(in oklch, var(--pv-glow-color) calc(var(--pv-glow) * 10%), transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 8px 24px rgb(0 0 0 / 0.4);
   }
 
   .barItem:hover {

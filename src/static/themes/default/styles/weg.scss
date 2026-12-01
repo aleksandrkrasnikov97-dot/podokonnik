@@ -296,6 +296,15 @@
 
   &:has(.weg-item-icon[data-shape="square"]) {
     padding: 0;
+    // Подоконник: квадратный значок (своя плитка, как у Claude/Steam) занимает всю плашку — её фон и
+    // рамка торчали из-под его углов. Плашку прячем, а значок обрезаем по её скруглению.
+    background: transparent;
+    border-color: transparent;
+
+    .weg-item-icon {
+      border-radius: inherit;
+      overflow: hidden;
+    }
   }
 
   .weg-item-attention-indicator {
@@ -456,6 +465,14 @@
         0 0 calc(var(--pk-glow-a) * 10px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 50%, transparent),
         0 4px 10px rgb(0 0 0 / 0.45);
     }
+  }
+}
+
+@container style(--pk-style: 1) {
+  .weg-item:has(.weg-item-icon[data-shape="square"]),
+  .weg-item:has(.weg-item-icon[data-shape="square"]):hover {
+    background: transparent;
+    border-color: transparent;
   }
 }
 

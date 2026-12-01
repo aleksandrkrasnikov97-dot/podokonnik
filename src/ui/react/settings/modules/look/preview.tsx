@@ -86,6 +86,19 @@ export function LookPreview() {
         </span>
       </div>
 
+      <div className={cs.pop}>
+        <b>{time}</b>
+        <small>{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</small>
+        <div className={cs.popRow}>
+          <Icon iconName="FaVolumeUp" />
+          <i className={cs.popBar} />
+        </div>
+        <div className={cs.popRow}>
+          <Icon iconName="FaWifi" />
+          <span>Wi-Fi</span>
+        </div>
+      </div>
+
       <div className={cs.dockWrap}>
         <div className={cs.dock}>
           {APPS.map((a) => (

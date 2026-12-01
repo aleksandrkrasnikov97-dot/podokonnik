@@ -182,6 +182,7 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
 
     SeelenUI::pre_start().await?;
     podokonnik::memory_migrate();
+    podokonnik::memory_migrate_v2();
     // before the widgets are created, so they can connect to the events websocket right away
     server::http::start_http_server();
     SeelenUI::start().await?;

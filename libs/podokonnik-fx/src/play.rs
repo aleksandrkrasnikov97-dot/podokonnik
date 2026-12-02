@@ -90,6 +90,11 @@ pub struct Play {
 }
 
 impl Play {
+    /// в руке снежок
+    pub fn holding(&self) -> bool {
+        self.held.is_some()
+    }
+
     fn ball(&self, id: i32) -> Option<&Ball> {
         self.balls.iter().find(|b| b.id == id && !b.dead)
     }

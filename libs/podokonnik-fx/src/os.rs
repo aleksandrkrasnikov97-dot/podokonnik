@@ -29,35 +29,146 @@ static WINS_DIRTY: AtomicBool = AtomicBool::new(true);
 /// игра мышкой сейчас возможна (не спрятано игрой на весь экран)
 static PLAY_ON: AtomicBool = AtomicBool::new(false);
 
-thread_local! {
-    /// движок потока эффектов — хук мыши зовётся в этом же потоке, пока он ждёт сообщений
-    static ENGINE: std::cell::Cell<*mut Engine> = const { std::cell::Cell::new(std::ptr::null_mut()) };
+/// Мышь для игры со снегом/листьями. Раньше хук мыши жил в потоке эффектов: каждое движение и клик по всей
+/// системе ждали, пока дорисуется кадр (на слабых ПК мышь «не слушалась»), а клики по снегу на заголовках
+/// окон забирались себе — окно нельзя было взять мышкой. Теперь:
+/// - хук в отдельном потоке, который только передаёт события и никогда не ждёт отрисовку;
+/// - клик забираем себе, только если попали в снежок (или зажат Alt — слепить снежок из снега на окне);
+/// - на рабочем столе клик и проходит дальше, и достаётся эффектам (снег, листья, цветы — как раньше).
+#[derive(Clone, Copy)]
+enum Btn {
+    LDown,
+    LUp,
+    RDown,
+    RUp,
+}
+static MOUSE_Q: std::sync::Mutex<Vec<(Btn, i32, i32)>> = std::sync::Mutex::new(Vec::new());
+/// снежки, за которые можно схватить: (x, y, радиус) в экранных координатах — обновляет поток эффектов
+static GRAB: std::sync::Mutex<Vec<(f32, f32, f32)>> = std::sync::Mutex::new(Vec::new());
+/// в руке снежок — правая кнопка бросает его в экран
+static HOLDING: AtomicBool = AtomicBool::new(false);
+static SWALLOW_L: AtomicBool = AtomicBool::new(false);
+static SWALLOW_R: AtomicBool = AtomicBool::new(false);
+static FORWARD_L: AtomicBool = AtomicBool::new(false);
+static FX_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static HOOK_THREAD: AtomicBool = AtomicBool::new(false);
+const WM_FX_MOUSE: u32 = WM_APP + 0x77;
+
+fn push_mouse(b: Btn, x: i32, y: i32) {
+    if let Ok(mut q) = MOUSE_Q.try_lock()
+        && q.len() < 64
+    {
+        q.push((b, x, y));
+    }
+    let tid = FX_THREAD.load(Ordering::Relaxed);
+    if tid != 0 {
+        unsafe { PostThreadMessageW(tid, WM_FX_MOUSE, 0, 0) };
+    }
 }
 
-/// хук мыши: ловим нажатия только по снегу, всё остальное проходит как обычно
+/// под курсором рабочий стол (а не окно программы)
+fn over_desktop(x: i32, y: i32) -> bool {
+    unsafe {
+        let w = WindowFromPoint(POINT { x, y });
+        if w.is_null() {
+            return true;
+        }
+        let root = GetAncestor(w, GA_ROOT);
+        let c = class_of(if root.is_null() { w } else { root });
+        c == "Progman" || c == "WorkerW"
+    }
+}
+
 unsafe extern "system" fn mouse_hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
         if code == HC_ACTION as i32 && PLAY_ON.load(Ordering::Relaxed) {
-            let eng = ENGINE.with(|e| e.get());
-            if !eng.is_null() {
-                let m = &*(lp as *const MSLLHOOKSTRUCT);
-                let (x, y) = (m.pt.x, m.pt.y);
-                let eng = &mut *eng;
-                let ours = match wp as u32 {
-                    WM_LBUTTONDOWN => eng.mouse_down(x, y),
-                    WM_LBUTTONUP => eng.mouse_up(x, y),
-                    WM_RBUTTONDOWN => eng.right_down(x, y),
-                    WM_RBUTTONUP => eng.right_up(),
-                    _ => false,
-                };
-                if ours {
-                    return 1;
+            let m = &*(lp as *const MSLLHOOKSTRUCT);
+            let (x, y) = (m.pt.x, m.pt.y);
+            let swallow = match wp as u32 {
+                WM_LBUTTONDOWN => {
+                    let on_ball = GRAB
+                        .try_lock()
+                        .map(|g| {
+                            g.iter().any(|&(bx, by, r)| {
+                                let (dx, dy) = (x as f32 - bx, y as f32 - by);
+                                dx * dx + dy * dy <= r * r
+                            })
+                        })
+                        .unwrap_or(false);
+                    let alt = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
+                        windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_MENU as i32,
+                    ) < 0;
+                    if on_ball || alt {
+                        SWALLOW_L.store(true, Ordering::Relaxed);
+                        push_mouse(Btn::LDown, x, y);
+                        true
+                    } else {
+                        if over_desktop(x, y) {
+                            FORWARD_L.store(true, Ordering::Relaxed);
+                            push_mouse(Btn::LDown, x, y);
+                        }
+                        false
+                    }
                 }
+                WM_LBUTTONUP => {
+                    if SWALLOW_L.swap(false, Ordering::Relaxed) {
+                        push_mouse(Btn::LUp, x, y);
+                        true
+                    } else {
+                        if FORWARD_L.swap(false, Ordering::Relaxed) {
+                            push_mouse(Btn::LUp, x, y);
+                        }
+                        false
+                    }
+                }
+                WM_RBUTTONDOWN => {
+                    if HOLDING.load(Ordering::Relaxed) {
+                        SWALLOW_R.store(true, Ordering::Relaxed);
+                        push_mouse(Btn::RDown, x, y);
+                        true
+                    } else {
+                        false
+                    }
+                }
+                WM_RBUTTONUP => {
+                    if SWALLOW_R.swap(false, Ordering::Relaxed) {
+                        push_mouse(Btn::RUp, x, y);
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            if swallow {
+                return 1;
             }
         }
         CallNextHookEx(std::ptr::null_mut(), code, wp, lp)
     }
 }
+
+/// отдельный поток только для хука мыши: отвечает Windows мгновенно, что бы ни рисовалось
+fn ensure_mouse_hook_thread() {
+    if HOOK_THREAD.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("podokonnik-fx-mouse".into()).spawn(|| unsafe {
+        let hook = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
+        if hook.is_null() {
+            log::warn!("podokonnik-fx: хук мыши не поставился");
+            HOOK_THREAD.store(false, Ordering::SeqCst);
+            return;
+        }
+        let mut msg: MSG = std::mem::zeroed();
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        UnhookWindowsHookEx(hook);
+    });
+}
+
 static WINS_MOVING: AtomicBool = AtomicBool::new(false);
 
 fn wide(s: &str) -> Vec<u16> {
@@ -764,8 +875,7 @@ pub fn run(shared: Arc<Shared>) {
         let mut hole: Option<Rect> = None;
         let (_, mut hour) = local_time();
         let mut drew = true;
-        let mut mouse: HHOOK = std::ptr::null_mut();
-        ENGINE.with(|e| e.set(&mut eng as *mut Engine));
+        FX_THREAD.store(windows_sys::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
         eng.hol.text_fn = Some(gdi_text);
 
         'main: loop {
@@ -860,16 +970,49 @@ pub fn run(shared: Arc<Shared>) {
             let covered = hole.is_some_and(|h| {
                 h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
             });
-            // хук мыши — только пока играть можно
-            let want_hook = set.interact; // зимой снежки, весной-летом цветы и трава, осенью листва
-            if want_hook && mouse.is_null() {
-                mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
-            } else if !want_hook && !mouse.is_null() {
-                UnhookWindowsHookEx(mouse);
-                mouse = std::ptr::null_mut();
+            // игра мышкой: зимой снежки, весной-летом цветы и трава, осенью листва
+            let want_play = set.interact && (set.enabled || eng.any_snow() || eng.play.any());
+            if want_play {
+                ensure_mouse_hook_thread();
+            } else if PLAY_ON.load(Ordering::Relaxed) {
                 eng.play.release();
             }
-            PLAY_ON.store(want_hook && !covered, Ordering::Relaxed);
+            PLAY_ON.store(want_play && !covered, Ordering::Relaxed);
+            // нажатия из потока хука
+            let events: Vec<(Btn, i32, i32)> = MOUSE_Q.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+            for (b, x, y) in events {
+                match b {
+                    Btn::LDown => {
+                        eng.mouse_down(x, y);
+                    }
+                    Btn::LUp => {
+                        eng.mouse_up(x, y);
+                    }
+                    Btn::RDown => {
+                        eng.right_down(x, y);
+                    }
+                    Btn::RUp => {
+                        eng.right_up();
+                    }
+                }
+            }
+            // за какие снежки можно схватить и есть ли снежок в руке — для потока хука
+            if PLAY_ON.load(Ordering::Relaxed) {
+                let s2 = 2.0 * eng.s;
+                let list: Vec<(f32, f32, f32)> = eng
+                    .play
+                    .balls
+                    .iter()
+                    .filter(|b| !b.dead && b.state == crate::play::BallState::Rest)
+                    .map(|b| (b.x, b.y, b.r + s2))
+                    .collect();
+                if let Ok(mut g) = GRAB.lock() {
+                    *g = list;
+                }
+                HOLDING.store(eng.play.holding(), Ordering::Relaxed);
+            } else {
+                HOLDING.store(false, Ordering::Relaxed);
+            }
 
             if !covered {
                 win_age += dt;
@@ -961,10 +1104,8 @@ pub fn run(shared: Arc<Shared>) {
         }
 
         PLAY_ON.store(false, Ordering::Relaxed);
-        if !mouse.is_null() {
-            UnhookWindowsHookEx(mouse);
-        }
-        ENGINE.with(|e| e.set(std::ptr::null_mut()));
+        HOLDING.store(false, Ordering::Relaxed);
+        FX_THREAD.store(0, Ordering::SeqCst);
         for h in hooks {
             if !h.is_null() {
                 UnhookWinEvent(h);

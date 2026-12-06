@@ -113,6 +113,17 @@ async function updateWidgetPosition() {
 Widget.self.attachPosition();
 Widget.self.preReadyTasks.push(rootEffectAsync(updateWidgetPosition));
 
+// Подоконник 6.0.9: после перезапуска Проводника или сна Windows забывает место, занятое панелью, — и
+// развёрнутые окна заезжают под неё. Раз в 20 с напоминаем (повторная регистрация ничего не ломает).
+setInterval(() => {
+  if (!settingsState.isReady) return;
+  if (settingsState.hideMode !== HideMode.Never && !isTouchPrimary.value) return;
+  invoke(SeelenCommand.RegisterAppBar, {
+    rect: widgetRect,
+    edge: settingsState.position as any,
+  }).catch(() => {});
+}, 20000);
+
 $effect.root(() => {
   $effect(() => {
     const { itemSize, margin, padding } = settingsState;

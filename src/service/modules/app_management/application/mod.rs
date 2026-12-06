@@ -29,7 +29,7 @@ const ALIVE_BUT_SILENT_LIMIT: u32 = 30;
 
 /// How long to wait for the app to restore its IPC pipe after a system resume.
 /// Tauri's async runtime can take several seconds to fully re-initialize.
-const RESUME_GRACE: Duration = Duration::from_secs(10);
+const RESUME_GRACE: Duration = Duration::from_secs(30);
 
 /// Max consecutive failures before giving up and stopping the service.
 /// In debug builds we stop immediately after the first failure.

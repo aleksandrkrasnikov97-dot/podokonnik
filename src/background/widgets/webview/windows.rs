@@ -140,8 +140,12 @@ pub fn register_app_bar(
 
     let addr = app_bar.hwnd().0 as isize;
     let mut registered = REGISTERED_BARS.lock();
+    // Подоконник 6.0.9: регистрируем каждый раз. После перезапуска Проводника (или сна) он забывает
+    // наши панели, а мы считали их зарегистрированными — и развёрнутые окна снова заезжали под док.
+    // Повторная регистрация уже известной панели просто ничего не делает.
+    let ok = app_bar.register();
     if !registered.contains(&addr) {
-        if !app_bar.register() {
+        if !ok {
             return Err("Failed to register App Bar".into());
         }
         registered.push(addr);

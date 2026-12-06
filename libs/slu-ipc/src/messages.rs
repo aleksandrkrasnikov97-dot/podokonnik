@@ -130,6 +130,10 @@ pub enum SvcAction {
         path: Option<std::path::PathBuf>,
     },
     RestoreNativeWallpaper,
+    /// Подоконник: разослать `TaskbarCreated` от имени службы (у неё права администратора). Программы,
+    /// запущенные от администратора (AnyDesk, Wallpaper Engine…), не принимают это сообщение от обычной
+    /// программы — и их значки не появлялись в трее Подоконника.
+    BroadcastTaskbarCreated,
 }
 
 impl SvcAction {

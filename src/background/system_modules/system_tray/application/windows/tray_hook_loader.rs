@@ -65,6 +65,12 @@ impl TrayHookLoader {
 
         Util::refresh_tray_icons().log_error();
         Util::refresh_taskbar_buttons().log_error();
+        // Подоконник: программы от администратора не слышат обычную рассылку — просим службу
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            crate::cli::ServicePipe::request(slu_ipc::messages::SvcAction::BroadcastTaskbarCreated)
+                .log_error();
+        });
 
         Ok(Self {
             _hook_handle: Some(unsafe { Owned::new(hook_handle) }),

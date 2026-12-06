@@ -217,7 +217,8 @@ impl Default for SeelenWegSettings {
             enabled: true,
             shortcuts: None,
             mode: SeelenWegMode::MinContent,
-            hide_mode: HideMode::OnOverlap,
+            // Подоконник 6.0.9: по умолчанию док всегда виден и окна под него не заезжают, как с панелью задач Windows
+            hide_mode: HideMode::Never,
             position: SeelenWegSide::Bottom,
             show_instance_counter: true,
             show_window_title: false,

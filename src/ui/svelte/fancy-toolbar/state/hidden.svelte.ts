@@ -3,9 +3,16 @@ import { isThisWebviewFocused, isTouchPrimary } from "libs/ui/svelte/utils/signa
 import { virtualDesktops } from "./getters.svelte.ts";
 import { settingsState } from "./settings.svelte.ts";
 import { systemState } from "./system.svelte.ts";
-import { windowsState } from "./windows.svelte.ts";
+import { focused, widgetStatuses, windowsState } from "./windows.svelte.ts";
 
 const isSwitchingWorkspace = $derived(virtualDesktops.value.switching);
+
+// Подоконник 6.0.9: открыли «Пуск» — спрятанная панель выезжает вместе с доком
+const START_EXES = ["SearchHost.exe", "StartMenuExperienceHost.exe"];
+const isStartOpen = $derived(
+  START_EXES.some((p) => (focused.value?.exe || "").endsWith(p)) ||
+    widgetStatuses.value.some((w) => w.widgetId === "@seelen/apps-menu" && w.webviewWindowId === focused.value?.id),
+);
 
 let _hiddenByAutohide = $state(false);
 let _isDraggingItem = $state(false);
@@ -57,6 +64,11 @@ $effect.root(() => {
     }
 
     if (_isDraggingItem) {
+      hidden = false;
+      flush = true;
+    }
+
+    if (hidden && isStartOpen) {
       hidden = false;
       flush = true;
     }

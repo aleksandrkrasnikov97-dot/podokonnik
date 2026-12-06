@@ -142,6 +142,11 @@ body:has(> div > .slu-std-popover) {
     var(--shadow-m);
 }
 
+// Подоконник 6.0.9: под «Пуском» теперь настоящее размытие рабочего стола — заливка прозрачнее, чтобы его было видно
+.apps-menu {
+  --pk-pop-alpha: 0.5;
+}
+
 .apps-menu[data-fullscreen="true"] {
   border-radius: 0;
   border: 0;

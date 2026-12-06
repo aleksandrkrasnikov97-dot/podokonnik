@@ -50,6 +50,16 @@ async fn _process_action(command: SvcAction) -> Result<()> {
                 .await
                 .map_err(|err| err.to_string())??
         }
+        SvcAction::BroadcastTaskbarCreated => {
+            use windows::Win32::Foundation::{LPARAM, WPARAM};
+            use windows::Win32::UI::WindowsAndMessaging::{
+                HWND_BROADCAST, RegisterWindowMessageW, SendNotifyMessageW,
+            };
+            let msg = unsafe { RegisterWindowMessageW(windows::core::w!("TaskbarCreated")) };
+            if msg != 0 {
+                unsafe { SendNotifyMessageW(HWND_BROADCAST, msg, WPARAM(0), LPARAM(0)) }?;
+            }
+        }
         SvcAction::RestoreNativeWallpaper => {
             tokio::task::spawn_blocking(|| NativeWallpaperManager::instance().restore())
                 .await

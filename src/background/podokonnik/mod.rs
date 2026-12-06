@@ -9,7 +9,7 @@ mod cursors_web;
 mod ebm;
 mod hotkeys;
 pub mod icons;
-mod glass;
+pub mod glass;
 mod icons_slu;
 mod icons_web;
 mod icons_win;
@@ -156,6 +156,7 @@ pub fn start() {
     // умолчанию ставил обои на паузу на любом ноутбуке без зарядки, и у людей «зависали» обои.
     set_wall_battery_pause(settings.battery >= 2);
     update::start();
+    std::thread::spawn(wallpapers::fix_studio_wallpapers);
     tokio::spawn(async {
         wallpapers::import_from_5x().await;
         wallpapers::import_scenes_from_5x().await;
@@ -175,6 +176,15 @@ pub fn start() {
         video_lite::check_current();
     });
     start_windows_fx();
+    // Подоконник 6.0.9: «Пуск» грузился только при первом нажатии Win и открывался долго —
+    // готовим его заранее, когда всё остальное уже запустилось
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        let id: seelen_core::resource::WidgetId = "@seelen/apps-menu".into();
+        if crate::state::FULL_STATE.load().is_widget_enabled(&id) {
+            crate::widgets::loader::ensure_widget_running(&id);
+        }
+    });
     // молния в грозу — вспышка на обоях
     crate::get_tokio_handle().spawn(async {
         let mut seen = 0u32;
@@ -524,7 +534,21 @@ fn set_wall_battery_pause(pause: bool) {
 /// ноутбук от батареи? раз в 20 секунд — для «От батареи — экономно»
 fn start_power_watch() {
     crate::get_tokio_handle().spawn(async {
+        let mut last_wall = std::time::SystemTime::now();
         loop {
+            // Подоконник 6.0.9: проснулись после сна (часы ушли вперёд намного больше, чем мы спали в цикле) —
+            // вернуть своё: курсоры, стекло окон, обои (видео после сна часто застывает или чернеет)
+            let now = std::time::SystemTime::now();
+            if now.duration_since(last_wall).is_ok_and(|d| d > std::time::Duration::from_secs(90)) {
+                log::info!("Подоконник: компьютер проснулся — возвращаю оформление");
+                crate::get_tokio_handle().spawn(async {
+                    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+                    cursors::sync().await.log_error();
+                    glass::reapply();
+                    crate::widgets::loader::soft_restart_widget(&seelen_core::resource::WidgetId::known_wall());
+                });
+            }
+            last_wall = now;
             let b = on_battery();
             if b != FX_SETTINGS.lock().on_battery {
                 log::info!("Подоконник: {}", if b { "от батареи" } else { "от сети" });

@@ -32,10 +32,12 @@ pub enum PodSource {
 }
 
 const LIVENESS_PROVE_INTERVAL: Duration = Duration::from_secs(5);
-const LIVENESS_PROVE_WAIT_TIMEOUT: Duration = Duration::from_secs(3);
+// Подоконник 6.0.9: было 3 с — на слабом ПК занятые окна (обои с тяжёлым видео) не успевали ответить,
+// их перезагружали раз в несколько секунд, и экран мигал чёрным
+const LIVENESS_PROVE_WAIT_TIMEOUT: Duration = Duration::from_secs(10);
 const LIVENESS_PROVE_MAX_RETRIES: u8 = 5;
 /// После скольких подряд неудачных перезагрузок пересоздать окно целиком
-const LIVENESS_HARD_RESTART_AFTER: u8 = 2;
+const LIVENESS_HARD_RESTART_AFTER: u8 = 3;
 /// Сколько раз подряд можно пересоздать окно одного виджета, пока он так и не ответил
 const LIVENESS_MAX_HARD_RESTARTS: u8 = 3;
 
@@ -281,6 +283,14 @@ impl WidgetPod {
             crate::widgets::webview::set_low_memory_target(&window.0);
         }
 
+        // Подоконник 6.0.9: под «Пуском» — настоящее размытие рабочего стола (Windows 10 и 11)
+        #[cfg(windows)]
+        if definition.id.as_str() == "@seelen/apps-menu"
+            && let Ok(h) = window.0.hwnd()
+        {
+            crate::podokonnik::glass::start_menu_blur(h.0 as isize);
+        }
+
         // Подоконник: упал процесс WebView2 — раньше окно так и оставалось чёрным или застывшим до перезапуска
         // программы (у живых обоев — чёрный экран или застывшая картинка, у панели — стоят часы).
         let is_wall = definition.id.as_str() == "@seelen/wallpaper-manager";
@@ -372,6 +382,11 @@ impl WidgetPod {
                     }
                     _ = tokio::time::sleep(LIVENESS_PROVE_WAIT_TIMEOUT) => {
                         let attempt = retries.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        // Подоконник: один пропуск прощаем — окно могло быть просто занято
+                        if attempt == 0 {
+                            log::info!("Liveness prove missed once for {label}, waiting for the next one.");
+                            continue;
+                        }
                         log::warn!("Liveness prove failed for {label} (attempt {}/{LIVENESS_PROVE_MAX_RETRIES}), reloading webview.", attempt + 1);
 
                         let hard = attempt + 1 >= LIVENESS_HARD_RESTART_AFTER && {
@@ -395,6 +410,8 @@ impl WidgetPod {
                                     pod.soft_restart();
                                 });
                             });
+                            // дать странице загрузиться, прежде чем снова проверять
+                            tokio::time::sleep(LIVENESS_RELOAD_GRACE_PERIOD).await;
                         } else {
                             log::error!("Liveness prove failed for {label} too many times, giving up.");
                             let lang = rust_i18n::locale();
@@ -490,6 +507,13 @@ fn recreate_pod(label: &WidgetWebviewLabel) {
 pub fn hard_restart_widget(id: &seelen_core::resource::WidgetId) {
     WIDGET_MANAGER.deployments.get(id, |deploy| {
         deploy.pods.for_each(|(_, pod)| pod.hard_restart());
+    });
+}
+
+/// Перезагрузить страницы виджета (все его экземпляры) — например, обоев после сна.
+pub fn soft_restart_widget(id: &seelen_core::resource::WidgetId) {
+    WIDGET_MANAGER.deployments.get(id, |deploy| {
+        deploy.pods.for_each(|(_, pod)| pod.soft_restart());
     });
 }
 

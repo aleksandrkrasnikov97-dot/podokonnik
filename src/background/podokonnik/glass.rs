@@ -161,6 +161,13 @@ fn start_show_hook() {
     });
 }
 
+/// после сна: применить стекло заново (окна могли пересоздаться)
+pub fn reapply() {
+    if get().glass {
+        std::thread::spawn(apply_all);
+    }
+}
+
 /// при выходе: всё как было
 pub fn stop() {
     restore_all();
@@ -506,4 +513,56 @@ fn recover_hidden() {
         }
     }
     let _ = std::fs::remove_file(p);
+}
+
+// ------------------------------------------------------------------ размытие под «Пуском»
+
+/// Подоконник 6.0.9: под меню «Пуск» — настоящее размытие рабочего стола (как в 5.x), а не просто
+/// полупрозрачная заливка, которая на светлой теме выглядела белой. Размытие Windows (accent «blur behind»)
+/// работает и на Windows 10, и на 11. Окно меню на 10 px больше самой панели (место под тень), поэтому
+/// окно обрезаем по форме панели — скруглённым прямоугольником; на весь экран — без обрезки.
+pub fn start_menu_blur(h: isize) {
+    use windows::Win32::Graphics::Gdi::{
+        CreateRoundRectRgn, GetMonitorInfoW, HRGN, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+        SetWindowRgn,
+    };
+    std::thread::spawn(move || {
+        let w = hwnd(h);
+        let mut last: Option<(i32, i32, i32, i32)> = None;
+        let mut accent = false;
+        loop {
+            std::thread::sleep(Duration::from_millis(250));
+            unsafe {
+                if !IsWindow(Some(w)).as_bool() {
+                    break;
+                }
+                if !IsWindowVisible(w).as_bool() {
+                    continue;
+                }
+                let mut r = RECT::default();
+                if GetWindowRect(w, &mut r).is_err() {
+                    continue;
+                }
+                let key = (r.left, r.top, r.right, r.bottom);
+                if !accent {
+                    accent = set_accent(w, 3, 0);
+                }
+                if last == Some(key) {
+                    continue;
+                }
+                last = Some(key);
+                let (ww, wh) = (r.right - r.left, r.bottom - r.top);
+                let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+                let mon = MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST);
+                let full = GetMonitorInfoW(mon, &mut mi).as_bool() && mi.rcMonitor == r;
+                let rgn: HRGN = if full {
+                    CreateRoundRectRgn(0, 0, ww + 1, wh + 1, 0, 0)
+                } else {
+                    // отступ #root 10 px; скругление панели ~16 px (1 px CSS = 1 px экрана у наших окон)
+                    CreateRoundRectRgn(10, 10, ww - 10 + 1, wh - 10 + 1, 32, 32)
+                };
+                let _ = SetWindowRgn(w, Some(rgn), true);
+            }
+        }
+    });
 }

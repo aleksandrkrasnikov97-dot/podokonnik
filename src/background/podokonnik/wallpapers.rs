@@ -342,6 +342,34 @@ pub fn toggle_pause() -> Result<()> {
     Ok(())
 }
 
+/// Подоконник 6.0.9: обои из Студии ловили курсор только обычным `mousemove`, а обои лежат под значками
+/// рабочего стола — до них мышь не доходит, а при нескольких мониторах координаты съезжали на полэкрана.
+/// Программа присылает курсор сообщением в долях этого монитора — переводим его в `mousemove` страницы.
+const MOUSE_BRIDGE: &str = "<script>/*pk-mouse-bridge*/addEventListener(\"message\",function(e){var m=e.data;if(m&&m.cmd===\"mouse\"){document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:m.x*innerWidth,clientY:m.y*innerHeight,bubbles:true}))}});</script>";
+
+fn studio_mouse_bridge(folder: &Path) {
+    let p = folder.join("index.html");
+    let Ok(html) = std::fs::read_to_string(&p) else { return };
+    if html.contains("pk-mouse-bridge") {
+        return;
+    }
+    let out = match html.rfind("</body>") {
+        Some(i) => format!("{}{MOUSE_BRIDGE}{}", &html[..i], &html[i..]),
+        None => format!("{html}{MOUSE_BRIDGE}"),
+    };
+    let _ = std::fs::write(&p, out);
+}
+
+/// при запуске: добавить мост курсора в обои Студии, сохранённые прошлыми версиями
+pub fn fix_studio_wallpapers() {
+    let Ok(dir) = std::fs::read_dir(folder()) else { return };
+    for e in dir.flatten() {
+        if e.file_name().to_string_lossy().starts_with("pk-studio-") {
+            studio_mouse_bridge(&e.path());
+        }
+    }
+}
+
 pub fn folder() -> PathBuf {
     SEELEN_COMMON.user_wallpapers_path().to_path_buf()
 }
@@ -545,6 +573,7 @@ pub async fn studio_save(data: serde_json::Value) -> Result<String> {
         let _ = tokio::fs::remove_dir_all(&folder).await;
         return Err("no index.html".into());
     }
+    studio_mouse_bridge(&folder);
     let mut thumbnail = None;
     if let Some(prev) = data["preview"].as_str()
         && let Some((_, b)) = prev.split_once(',')

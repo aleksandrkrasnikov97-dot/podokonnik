@@ -33,6 +33,11 @@ export function HeroCanvas({ season }: { season: number }) {
     const s = devicePixelRatio;
     let last = performance.now();
     const tick = (now: number) => {
+      // Подоконник 6.0.9: 30 кадров хватает, а на слабых ПК окно настроек не тормозит
+      if (now - last < 32) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       ctx.clearRect(0, 0, w, h);

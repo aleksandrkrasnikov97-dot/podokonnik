@@ -446,6 +446,19 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  we:
+    title: "Wallpapers from Wallpaper Engine"
+    lead: "Steam Workshop subscriptions and your own projects. Videos, scenes and web wallpapers go to “Mine”; application wallpapers are not supported. Files on the same drive are not copied — they take no extra space."
+    empty: "Wallpaper Engine was not found or has no wallpapers"
+    all: "Select all"
+    none: "Clear selection"
+    import: "Import ({{n}})"
+    done: "Wallpapers imported: {{n}}"
+    error: "Could not import"
+    already: "already added"
+    k_video: "Video"
+    k_scene: "Scene"
+    k_web: "Web"
   set:
     general: "General"
     autostart: "Start with Windows"
@@ -918,6 +931,8 @@ podokonnik:
     opened_d: "If the Studio window was closed or hidden, open it again"
     open: "Open the Studio"
   wp:
+    add_folder: "Add folder"
+    from_we: "From Wallpaper Engine"
     mon_all: "All monitors"
     mon_n: "Monitor {{n}}"
     mon_main: "main"

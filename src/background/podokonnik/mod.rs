@@ -264,6 +264,18 @@ impl crate::tauri_handlers::Handlers {
         wallpapers::apply_on(&id, monitor)
     }
 
+    pub fn podokonnik_wallpaper_add(folder: bool) {
+        wallpapers::pick_and_add(folder)
+    }
+
+    pub async fn podokonnik_we_list() -> serde_json::Value {
+        tokio::task::spawn_blocking(wallpapers::we_list).await.unwrap_or(serde_json::Value::Null)
+    }
+
+    pub async fn podokonnik_we_import(ids: Vec<String>) -> Result<u32> {
+        wallpapers::we_import(ids).await
+    }
+
     pub fn podokonnik_wallpapers_by_monitor() -> std::collections::HashMap<String, String> {
         wallpapers::per_monitor()
     }

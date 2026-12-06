@@ -759,6 +759,12 @@ slu_commands_declaration! {
     PodokonnikApplyWallpaperOn =
         @fallible()
         podokonnik_apply_wallpaper_on(id: String, monitor: Option<String>),
+    PodokonnikWallpaperAdd = podokonnik_wallpaper_add(folder: bool),
+    PodokonnikWeList = @async() podokonnik_we_list() -> serde_json::Value,
+    PodokonnikWeImport =
+        @async()
+        @fallible()
+        podokonnik_we_import(ids: Vec<String>) -> u32,
     PodokonnikWallpapersByMonitor = podokonnik_wallpapers_by_monitor() -> std::collections::HashMap<String, String>,
     PodokonnikWallpapersFolder =
         @fallible()

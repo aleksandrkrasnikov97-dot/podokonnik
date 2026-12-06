@@ -48,6 +48,7 @@ import { getResourceText } from "libs/ui/react/utils/index.ts";
 import cs from "./index.module.css";
 import { WallpaperExtras } from "../settingsmore/infra.tsx";
 import { ModPanel, ShareDialog, useIsModerator } from "./community.tsx";
+import { WeImportDialog } from "./weImport.tsx";
 
 type Filter = "season" | "all" | "fav" | "catalog" | "community" | "s0" | "s1" | "s2" | "s3" | "mine";
 const FILTERS: Filter[] = ["season", "all", "fav", "catalog", "community", "s0", "s1", "s2", "s3", "mine"];
@@ -63,6 +64,7 @@ export function WallpapersPage() {
   const [reportItem, setReportItem] = useState<WpItem | null>(null);
   const [sharing, setSharing] = useState(false);
   const [modView, setModView] = useState(false);
+  const [weOpen, setWeOpen] = useState(false);
   const isMod = useIsModerator();
   const season = seasonNow();
 
@@ -151,8 +153,14 @@ export function WallpapersPage() {
   return (
     <>
       <div className={cs.toolbar}>
-        <Button onClick={() => invoke(SeelenCommand.StateRequestWallpaperAddition)}>
+        <Button onClick={() => invoke(SeelenCommand.PodokonnikWallpaperAdd, { folder: false })}>
           <Icon iconName="TbPlus" /> {t("podokonnik.wp.add_file")}
+        </Button>
+        <Button onClick={() => invoke(SeelenCommand.PodokonnikWallpaperAdd, { folder: true })}>
+          <Icon iconName="TbFolderPlus" /> {t("podokonnik.wp.add_folder")}
+        </Button>
+        <Button onClick={() => setWeOpen(true)}>
+          <Icon iconName="TbDownload" /> {t("podokonnik.wp.from_we")}
         </Button>
         <Button onClick={() => invoke(SeelenCommand.PodokonnikStudioOpen).catch(() => {})}>
           <Icon iconName="TbBrush" /> {t("podokonnik.wp.studio")}
@@ -442,6 +450,7 @@ export function WallpapersPage() {
         mine={mine.filter((m) => !m.id.startsWith("@user/pk-bi-"))}
         onClose={() => setSharing(false)}
       />
+      <WeImportDialog open={weOpen} onClose={() => setWeOpen(false)} />
     </>
   );
 }

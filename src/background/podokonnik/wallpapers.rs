@@ -523,6 +523,12 @@ async fn import_dir(src: &Path) -> bool {
     if to.exists() || copy_dir(src, &to.join("files")).is_err() {
         return false;
     }
+    register_files_dir(&to, &name, &raw).await
+}
+
+/// в `to/files` уже лежат обои: найти, что это (сцена, страница, видео, картинка), и записать metadata.yml
+async fn register_files_dir(to: &Path, name: &str, raw: &str) -> bool {
+    let raw = raw.to_string();
     let Some((kind, rel)) = detect(&to.join("files")) else {
         let _ = std::fs::remove_dir_all(&to);
         return false;
@@ -556,6 +562,222 @@ async fn import_dir(src: &Path) -> bool {
         return true;
     }
     false
+}
+
+/// Подоконник 6.0.9: как copy_dir, но файлы — жёсткими ссылками, если на том же диске (обои Wallpaper Engine
+/// бывают по полгигабайта — так они не занимают место второй раз); на другом диске — копия
+fn link_or_copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)?.flatten() {
+        let p = e.path();
+        let t = to.join(e.file_name());
+        if p.is_dir() {
+            link_or_copy_dir(&p, &t)?;
+        } else if std::fs::hard_link(&p, &t).is_err() {
+            std::fs::copy(&p, &t)?;
+        }
+    }
+    Ok(())
+}
+
+// ------------------------------------------------------------------ свои обои: файл, zip, папка
+
+/// Подоконник 6.0.9: «Добавить файл» — видео, картинка, zip-архив (обои Wallpaper Engine, веб-обои,
+/// архив с видео) или папка с обоями. Возвращает id новых обоев.
+pub async fn add_local(path: PathBuf) -> Result<String> {
+    let ext = ext_of(&path);
+    let is_zip = ext == "zip"
+        || std::fs::File::open(&path)
+            .ok()
+            .and_then(|mut f| {
+                use std::io::Read;
+                let mut b = [0u8; 4];
+                f.read_exact(&mut b).ok().map(|_| b == *b"PK\x03\x04")
+            })
+            .unwrap_or(false);
+    let stem = path
+        .file_stem()
+        .or_else(|| path.file_name())
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "Обои".into());
+    let name = format!("pk-loc-{}", crate::utils::date_based_hex_id());
+    let to = SEELEN_COMMON.user_wallpapers_path().join(&name);
+
+    if path.is_dir() {
+        let (src, to2) = (path.clone(), to.join("files"));
+        tokio::task::spawn_blocking(move || link_or_copy_dir(&src, &to2)).await.map_err(|e| e.to_string())??;
+    } else if is_zip {
+        let (zip, to2) = (path.clone(), to.join("files"));
+        tokio::task::spawn_blocking(move || unzip(&zip, &to2)).await.map_err(|e| e.to_string())??;
+    } else if Wallpaper::SUPPORTED_VIDEOS.contains(&ext.as_str()) || Wallpaper::SUPPORTED_IMAGES.contains(&ext.as_str()) {
+        let w = Wallpaper::create_from_file(&path, &to, true).await?;
+        return Ok(w.id.to_string());
+    } else {
+        return Err("unsupported wallpaper file".into());
+    }
+
+    if register_files_dir(&to, &name, &stem).await {
+        Ok(format!("@user/{name}"))
+    } else {
+        let _ = tokio::fs::remove_dir_all(&to).await;
+        Err("unsupported wallpaper: no video, picture, scene or web page inside".into())
+    }
+}
+
+/// окно выбора: файлы (видео, картинки, zip) или папка; новые обои добавляются, последние — ставятся
+pub fn pick_and_add(folder: bool) {
+    use tauri_plugin_dialog::DialogExt;
+    let dialog = crate::app::get_app_handle().dialog().file().set_title("Подоконник — добавить обои");
+    let done = |paths: Vec<PathBuf>| {
+        crate::get_tokio_handle().spawn(async move {
+            let mut last = None;
+            for p in paths {
+                match add_local(p.clone()).await {
+                    Ok(id) => last = Some(id),
+                    Err(e) => log::warn!("обои {}: {e}", p.display()),
+                }
+            }
+            RESOURCES.emit_wallpapers();
+            if let Some(id) = last {
+                apply(&id).ok();
+            }
+        });
+    };
+    if folder {
+        dialog.pick_folder(move |picked| {
+            let paths: Vec<PathBuf> = picked.and_then(|p| p.into_path().ok()).into_iter().collect();
+            done(paths);
+        });
+    } else {
+        let mut all: Vec<&str> = Vec::new();
+        all.extend(Wallpaper::SUPPORTED_VIDEOS);
+        all.extend(Wallpaper::SUPPORTED_IMAGES);
+        all.push("zip");
+        dialog
+            .add_filter("Обои", &all)
+            .add_filter("Видео", &Wallpaper::SUPPORTED_VIDEOS)
+            .add_filter("Картинки", &Wallpaper::SUPPORTED_IMAGES)
+            .add_filter("Архив zip", &["zip"])
+            .pick_files(move |picked| {
+                let paths: Vec<PathBuf> =
+                    picked.unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).collect();
+                done(paths);
+            });
+    }
+}
+
+// ------------------------------------------------------------------ импорт из Wallpaper Engine
+
+/// папки Steam-библиотек (основная и из libraryfolders.vdf)
+fn steam_libraries() -> Vec<PathBuf> {
+    let mut libs: Vec<PathBuf> = Vec::new();
+    #[cfg(windows)]
+    {
+        use winreg::RegKey;
+        use winreg::enums::HKEY_CURRENT_USER;
+        if let Ok(k) = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Valve\\Steam")
+            && let Ok(p) = k.get_value::<String, _>("SteamPath")
+        {
+            libs.push(PathBuf::from(p.replace('/', "\\")));
+        }
+    }
+    for base in [r"C:\Program Files (x86)\Steam", r"C:\Program Files\Steam"] {
+        libs.push(PathBuf::from(base));
+    }
+    let mut more = Vec::new();
+    for l in &libs {
+        if let Ok(t) = std::fs::read_to_string(l.join("steamapps").join("libraryfolders.vdf")) {
+            for line in t.lines() {
+                let line = line.trim();
+                if let Some(rest) = line.strip_prefix("\"path\"") {
+                    let v = rest.trim().trim_matches('"').replace("\\\\", "\\");
+                    more.push(PathBuf::from(v));
+                }
+            }
+        }
+    }
+    libs.extend(more);
+    let mut seen = std::collections::HashSet::new();
+    libs.into_iter()
+        .filter(|p| p.is_dir())
+        .filter(|p| seen.insert(p.to_string_lossy().to_lowercase()))
+        .collect()
+}
+
+/// все обои Wallpaper Engine на компьютере: подписки из Мастерской и свои проекты
+fn we_folders() -> Vec<(String, PathBuf)> {
+    let mut out = Vec::new();
+    for lib in steam_libraries() {
+        let ws = lib.join("steamapps").join("workshop").join("content").join("431960");
+        let we = lib.join("steamapps").join("common").join("wallpaper_engine").join("projects");
+        for (tag, dir) in [("ws", ws), ("my", we.join("myprojects")), ("def", we.join("defaultprojects"))] {
+            let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.join("project.json").exists() {
+                    let id = format!("{tag}{}", e.file_name().to_string_lossy());
+                    out.push((id, p));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn we_name(id: &str) -> String {
+    let clean: String = id.chars().filter(|c| c.is_ascii_alphanumeric()).take(40).collect::<String>().to_ascii_lowercase();
+    format!("pk-we-{clean}")
+}
+
+/// список обоев Wallpaper Engine для окна импорта
+pub fn we_list() -> serde_json::Value {
+    let items: Vec<serde_json::Value> = we_folders()
+        .into_iter()
+        .filter_map(|(id, dir)| {
+            let t = std::fs::read_to_string(dir.join("project.json")).ok()?;
+            let v: serde_json::Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()?;
+            let kind = v["type"].as_str().unwrap_or("").to_ascii_lowercase();
+            // программы (application) Подоконник не запускает
+            if !["video", "scene", "web"].contains(&kind.as_str()) {
+                return None;
+            }
+            let preview = v["preview"].as_str().map(|p| dir.join(p)).filter(|p| p.exists());
+            Some(serde_json::json!({
+                "id": id,
+                "title": v["title"].as_str().unwrap_or("Без названия"),
+                "kind": kind,
+                "preview": preview.map(|p| p.to_string_lossy().to_string()),
+                "imported": SEELEN_COMMON.user_wallpapers_path().join(we_name(&id)).join("metadata.yml").exists(),
+            }))
+        })
+        .collect();
+    serde_json::Value::Array(items)
+}
+
+/// перенести выбранные обои Wallpaper Engine (файлы — жёсткими ссылками, если можно)
+pub async fn we_import(ids: Vec<String>) -> Result<u32> {
+    let all = we_folders();
+    let mut n = 0;
+    for id in ids {
+        let Some((_, src)) = all.iter().find(|(i, _)| *i == id) else { continue };
+        let name = we_name(&id);
+        let to = SEELEN_COMMON.user_wallpapers_path().join(&name);
+        if to.join("metadata.yml").exists() {
+            continue;
+        }
+        let _ = std::fs::remove_dir_all(&to);
+        let (src2, to2) = (src.clone(), to.join("files"));
+        let ok = tokio::task::spawn_blocking(move || link_or_copy_dir(&src2, &to2)).await.is_ok_and(|r| r.is_ok());
+        if ok && register_files_dir(&to, &name, &id).await {
+            n += 1;
+        } else {
+            let _ = std::fs::remove_dir_all(&to);
+        }
+    }
+    if n > 0 {
+        RESOURCES.emit_wallpapers();
+    }
+    Ok(n)
 }
 
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {

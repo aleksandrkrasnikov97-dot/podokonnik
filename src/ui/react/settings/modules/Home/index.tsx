@@ -23,7 +23,7 @@ export function calendarSeason(): number {
 }
 
 /** главная — как в Подоконнике 5.x */
-export function Home() {
+export function Home({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [guide, setGuide] = useState(() => localStorage.getItem("pk-guide-closed") !== "1");
@@ -77,7 +77,7 @@ export function Home() {
         </div>
       </div>
 
-      {guide && (
+      {guide && !embedded && (
         <div className={cs.guide}>
           <div className={cs.guideText}>
             <b>{t("podokonnik.home.guide_title")}</b>
@@ -133,6 +133,7 @@ export function Home() {
         </button>
       </div>
 
+      {!embedded && (
       <div className={cs.seasonsBlock}>
       <h2>{t("podokonnik.home.season_title")}</h2>
       <div className={cs.seasons}>
@@ -154,6 +155,7 @@ export function Home() {
         ))}
       </div>
       </div>
+      )}
 
       <h2>{t("podokonnik.home.news")}</h2>
       <NoticeSlider />

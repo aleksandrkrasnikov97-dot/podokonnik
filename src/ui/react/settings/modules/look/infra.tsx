@@ -18,6 +18,7 @@ import { widgets } from "../../state/resources.ts";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 import { LookPreview } from "./preview.tsx";
+import { WindowsFxPage } from "../windowsfx/infra.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
 import { isWidgetEnabled, patchWidgetConfig } from "../resources/Widget/application.ts";
 import { importFromWindowsTaskbar } from "../resources/Widget/seelenweg/application.ts";
@@ -320,6 +321,9 @@ export function LookView() {
           />
         </PkRow>
       </PkGroup>
+
+      {/* стекло окон других программ (бывший раздел «Окна») */}
+      <WindowsFxPage />
 
       <PkH2>{t("podokonnik.look.panels")}</PkH2>
       <PkGroup>

@@ -446,6 +446,33 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  set:
+    general: "General"
+    autostart: "Start with Windows"
+    autostart_d: "Podokonnik turns on by itself after you sign in to Windows"
+    date_d: "How the top bar shows the date, e.g. ddd D MMM, HH:mm"
+    perf: "Performance"
+    plugged: "Saving when plugged in"
+    plugged_d: "When the laptop is charging or this is a desktop PC: “Off” — everything at full power"
+    saver: "Saving in energy saver"
+    saver_d: "When Windows energy saver is on"
+    mode_off: "Off"
+    mode_min: "A bit"
+    mode_max: "A lot"
+    games: "Unload panels in games"
+    games_d: "In Windows game mode the dock, bar and menus close and use no memory or CPU"
+    gpu: "Graphics card for panels"
+    gpu_d: "Animations are drawn by the GPU. Turn off if panels flicker or lag"
+    poll: "System polling, seconds"
+    poll_d: "How often CPU, memory and network on the bar are refreshed. More — less load"
+    keys: "Hotkeys"
+    all_keys: "All shortcuts"
+    all_keys_d: "See and change the shortcuts"
+    data: "Updates and data"
+    version: "Version and license"
+    pro: "Advanced"
+    wp_more: "More about wallpapers"
+    studio_d: "Build your own live wallpaper from pictures and effects"
   app_name: Podokonnik
   based_on: Based on Seelen UI © eythaann
   bg_only: Only over the desktop
@@ -662,6 +689,9 @@ podokonnik:
     clear_q: Remove this banner and restore the default?
     cleared: Default banner restored
   menu:
+    g_desk: "Desktop"
+    g_win: "Windows"
+    g_more: "More"
     windows_w: "windows glass transparency acrylic mica animation open mac"
     windows_d: "Glass and transparency"
     windows: "Windows"
@@ -675,7 +705,7 @@ podokonnik:
     effects_d: Snow, drifts, wildlife
     effects_w: snow leaves rain wind drifts butterflies fireflies season winter spring summer autumn
     home: Home
-    home_d: News and useful links
+    home_d: "News, season, what is on"
     home_w: banners news links home
     overview: Overview
     overview_d: What's on, season
@@ -816,7 +846,7 @@ podokonnik:
     bat_1: "Economy"
     bat_2: "Wallpapers paused"
   win:
-    glass_h: "Glass"
+    glass_h: "Other apps’ windows"
     glass: "Glass windows"
     glass_d: "File Explorer shows the blurred desktop through its windows, like in Podokonnik 5; other apps get a glass frame"
     effect: "Glass style"
@@ -841,7 +871,7 @@ podokonnik:
     speed: "Duration"
     speed_d: "How long the opening takes"
     ms: " ms"
-    more: "More"
+    more: "Exceptions"
     exclude: "Don't touch apps"
     exclude_d: ".exe names separated by spaces or commas — games for example"
     credits: "How it works"

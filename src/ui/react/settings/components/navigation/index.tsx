@@ -1,5 +1,5 @@
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
 
@@ -35,7 +35,12 @@ export const Navigation = memo(() => {
         <b>{t("podokonnik.app_name")}</b>
       </div>
 
-      {main.map((e) => <Item key={e.key} entry={e} active={isActive(e)} />)}
+      {main.map((e) => (
+        <Fragment key={e.key}>
+          {e.group && <div className={cs.group}>{e.group}</div>}
+          <Item entry={e} active={isActive(e)} />
+        </Fragment>
+      ))}
 
       <div className={cs.spacer} />
 

@@ -29,12 +29,6 @@ export function PodokonnikEffects() {
 
   const s = fxSettings.value;
   if (!s) return null;
-  // «от батареи — обои на паузе» живёт в режиме производительности Seelen
-  const battery = appSettings.value.performanceMode.onBattery !== "Disabled" ? 2 : Math.min(s.battery, 1);
-  const quality = (Object.keys(QUALITY) as (keyof typeof QUALITY)[]).find((k) => {
-    const q = QUALITY[k];
-    return q.fps === s.fps && q.light === s.light && q.battery === battery;
-  }) ?? "custom";
   const findCity = async () => {
     setBusy(true);
     setErr(await setWeatherCity(city ?? s.weatherCity));
@@ -258,8 +252,26 @@ export function PodokonnikEffects() {
         </PkRow>
       </PkGroup>
 
-      <PkH2>{t("podokonnik.performance")}</PkH2>
-      <PkGroup>
+    </>
+  );
+}
+
+/** Подоконник 6.0.8: качество эффектов — теперь в «Настройки → Производительность», рядом со всем остальным,
+ *  что влияет на нагрузку */
+export function FxPerformanceRows() {
+  const { t } = useTranslation();
+  useEffect(() => {
+    loadFxSettings();
+  }, []);
+  const s = fxSettings.value;
+  if (!s) return null;
+  const battery = appSettings.value.performanceMode.onBattery !== "Disabled" ? 2 : Math.min(s.battery, 1);
+  const quality = (Object.keys(QUALITY) as (keyof typeof QUALITY)[]).find((k) => {
+    const q = QUALITY[k];
+    return q.fps === s.fps && q.light === s.light && q.battery === battery;
+  }) ?? "custom";
+  return (
+    <>
         <PkRow title={t("podokonnik.q.title")} desc={t(`podokonnik.q.d_${quality}`)}>
           <PkSeg<string>
             value={quality}
@@ -287,7 +299,6 @@ export function PodokonnikEffects() {
             onChange={(fps) => patchFxSettings({ fps })}
           />
         </PkRow>
-      </PkGroup>
     </>
   );
 }

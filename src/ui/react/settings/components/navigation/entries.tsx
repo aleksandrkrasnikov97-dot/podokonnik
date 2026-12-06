@@ -18,6 +18,8 @@ export interface NavEntry {
   icon: ReactNode;
   /** слова, по которым поиск тоже находит пункт */
   words?: string;
+  /** заголовок группы в меню перед этим пунктом */
+  group?: string;
 }
 
 /** основные разделы — слева, как в Подоконнике 5.x */
@@ -25,17 +27,14 @@ export function useMainEntries(): NavEntry[] {
   const { t } = useTranslation();
   return [
     { key: "home", route: RoutePath.Home, label: t("podokonnik.menu.home"), desc: t("podokonnik.menu.home_d"), icon: <Icon iconName="TbHome" />, words: t("podokonnik.menu.home_w") },
-    { key: "overview", route: "/overview", label: t("podokonnik.menu.overview"), desc: t("podokonnik.menu.overview_d"), icon: <Icon iconName="TbLayoutDashboard" />, words: t("podokonnik.menu.overview_w") },
-    { key: "effects", route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
+    { key: "effects", group: t("podokonnik.menu.g_desk"), route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
     { key: "pet", route: "/pet", label: t("podokonnik.menu.pet"), desc: t("podokonnik.menu.pet_d"), icon: <Icon iconName="TbPaw" />, words: t("podokonnik.menu.pet_w") },
     { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },
-    { key: "studio", route: "/studio", label: t("podokonnik.menu.studio"), desc: t("podokonnik.menu.studio_d"), icon: <Icon iconName="TbBrush" />, words: t("podokonnik.menu.studio_w") },
+    { key: "look", group: t("podokonnik.menu.g_win"), route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
     { key: "cursors", route: "/cursors", label: t("podokonnik.menu.cursors"), desc: t("podokonnik.menu.cursors_d"), icon: <Icon iconName="TbPointer" />, words: t("podokonnik.menu.cursors_w") },
     { key: "icons", route: "/icons", label: t("podokonnik.menu.icons"), desc: t("podokonnik.menu.icons_d"), icon: <Icon iconName="TbApps" />, words: t("podokonnik.menu.icons_w") },
-    { key: "music", route: "/music", label: t("podokonnik.menu.music"), desc: t("podokonnik.menu.music_d"), icon: <Icon iconName="TbMusic" />, words: t("podokonnik.menu.music_w") },
-    { key: "windows", route: "/windows", label: t("podokonnik.menu.windows"), desc: t("podokonnik.menu.windows_d"), icon: <Icon iconName="TbAppWindow" />, words: t("podokonnik.menu.windows_w") },
+    { key: "music", group: t("podokonnik.menu.g_more"), route: "/music", label: t("podokonnik.menu.music"), desc: t("podokonnik.menu.music_d"), icon: <Icon iconName="TbMusic" />, words: t("podokonnik.menu.music_w") },
     { key: "vpn", route: "/vpn", label: t("podokonnik.menu.vpn"), desc: t("podokonnik.menu.vpn_d"), icon: <Icon iconName="TbShieldLock" />, words: t("podokonnik.menu.vpn_w") },
-    { key: "look", route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
   ];
 }
 
@@ -77,5 +76,10 @@ export function useSearchEntries(): NavEntry[] {
       }),
       icon: <Icon iconName={(w.icon as any) || "BiSolidWidget"} />,
     }));
-  return [...main, settings, ...more, ...widgetEntries];
+  // разделы, которые теперь живут внутри других страниц, — поиск их всё равно находит
+  const inner: NavEntry[] = [
+    { key: "studio", route: "/studio", label: t("podokonnik.menu.studio"), desc: t("podokonnik.menu.studio_d"), icon: <Icon iconName="TbBrush" />, words: t("podokonnik.menu.studio_w") },
+    { key: "windows", route: LookRoute, label: t("podokonnik.menu.windows"), desc: t("podokonnik.menu.windows_d"), icon: <Icon iconName="TbAppWindow" />, words: t("podokonnik.menu.windows_w") },
+  ];
+  return [...main, ...inner, settings, ...more, ...widgetEntries];
 }

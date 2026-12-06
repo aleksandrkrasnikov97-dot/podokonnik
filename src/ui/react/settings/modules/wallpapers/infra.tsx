@@ -41,6 +41,7 @@ import { PkGroup, PkH2, PkRow, PkSeg, PkSwitch } from "../../components/pk/index
 import { getResourceText } from "libs/ui/react/utils/index.ts";
 
 import cs from "./index.module.css";
+import { WallpaperExtras } from "../settingsmore/infra.tsx";
 import { ModPanel, ShareDialog, useIsModerator } from "./community.tsx";
 
 type Filter = "season" | "all" | "fav" | "catalog" | "community" | "s0" | "s1" | "s2" | "s3" | "mine";
@@ -381,6 +382,8 @@ export function WallpapersPage() {
           />
         </PkRow>
       </PkGroup>
+
+      <WallpaperExtras />
 
       <Modal
         open={!!reportItem}

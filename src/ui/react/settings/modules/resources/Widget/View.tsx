@@ -2,7 +2,7 @@ import type { WidgetId } from "@seelen-ui/lib/types";
 import { Switch } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 
 import {
   getMonitorWidgetConfig,
@@ -23,8 +23,6 @@ import { Button } from "antd";
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../components/SettingsBox/index.tsx";
 import { RenderBySettingsDeclaration } from "./ConfigRenderer.tsx";
 import { WidgetInstanceSelector } from "./InstanceSelector.tsx";
-import { SeelenWegSettings } from "./seelenweg/infra.tsx";
-import { FancyToolbarSettings } from "./fancyToolbar/infra.tsx";
 import { WallSettings } from "./Wall/infra.tsx";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Note } from "../../../components/Note/index.tsx";
@@ -238,12 +236,9 @@ export function WidgetView() {
   const [searchParams] = useSearchParams();
   const widgetId = searchParams.get("id") as WidgetId;
 
-  if (widgetId === "@seelen/weg") {
-    return (
-      <WidgetConfiguration widgetId={widgetId}>
-        <SeelenWegSettings />
-      </WidgetConfiguration>
-    );
+  // Подоконник: док и верхняя панель настраиваются в одном месте — в «Оформлении»
+  if (widgetId === "@seelen/weg" || widgetId === "@seelen/fancy-toolbar") {
+    return <Navigate to="/look" replace />;
   }
 
   if (widgetId === "@seelen/window-manager") {
@@ -254,13 +249,6 @@ export function WidgetView() {
     );
   }
 
-  if (widgetId === "@seelen/fancy-toolbar") {
-    return (
-      <WidgetConfiguration widgetId={widgetId}>
-        <FancyToolbarSettings />
-      </WidgetConfiguration>
-    );
-  }
 
   if (widgetId === "@seelen/wallpaper-manager") {
     return (

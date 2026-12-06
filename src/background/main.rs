@@ -218,6 +218,7 @@ fn app_callback(_: &tauri::AppHandle<tauri::Wry>, event: tauri::RunEvent) {
         }
         tauri::RunEvent::ExitRequested { api, code, .. } => match code {
             Some(code) => {
+                crate::widgets::loader::APP_EXITING.store(true, std::sync::atomic::Ordering::SeqCst);
                 // if exit code is 0 it means that the app was closed by the user
                 if code == 0 {
                     ServicePipe::request(SvcAction::Stop).log_error();
@@ -227,6 +228,7 @@ fn app_callback(_: &tauri::AppHandle<tauri::Wry>, event: tauri::RunEvent) {
             None => api.prevent_exit(),
         },
         tauri::RunEvent::Exit => {
+            crate::widgets::loader::APP_EXITING.store(true, std::sync::atomic::Ordering::SeqCst);
             crate::system_modules::app_previews::clear_native_previews();
             crate::podokonnik::stop();
             log::info!("───────────────────── Exiting Podokonnik ─────────────────────");

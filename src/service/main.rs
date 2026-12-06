@@ -84,7 +84,8 @@ pub fn setup() -> Result<()> {
 /// Restores what the service changed on the system: native taskbar, wallpaper and shortcuts.
 fn cleanup() {
     log_error!(TaskbarManager::instance().restore());
-    log_error!(NativeWallpaperManager::instance().restore());
+    // Подоконник: обои остаются на рабочем столе после выхода (раньше пропадали)
+    log_error!(NativeWallpaperManager::instance().leave());
     HotkeysManager::instance().stop();
 }
 

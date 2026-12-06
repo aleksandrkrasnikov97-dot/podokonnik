@@ -50,6 +50,12 @@ impl NativeWallpaperManager {
         self.request(Job::Restore)
     }
 
+    /// Подоконник: программу закрыли — картинка обоев остаётся на рабочем столе (как в 5.x), а не
+    /// возвращаются прежние обои Windows. Чёрную заглушку (у обоев нет картинки) не оставляем.
+    pub fn leave(&self) -> Result<()> {
+        self.request(Job::Leave)
+    }
+
     fn request(&self, job: Job) -> Result<()> {
         let (tx, rx) = bounded(1);
         self.worker
@@ -62,6 +68,7 @@ impl NativeWallpaperManager {
 enum Job {
     Set(Option<PathBuf>),
     Restore,
+    Leave,
 }
 
 type Request = (Job, Sender<Result<()>>);
@@ -173,6 +180,23 @@ impl Worker {
         Ok(())
     }
 
+    fn leave(&mut self) -> Result<()> {
+        let black = self
+            .state
+            .as_ref()
+            .and_then(|state| state.applied.as_deref())
+            .is_none_or(|applied| applied.to_lowercase().ends_with(BLACK_FILENAME));
+        if black {
+            return self.restore();
+        }
+        log::info!("Leaving the mirrored wallpaper on the desktop");
+        self.state = None;
+        if let Ok(folder) = self.folder() {
+            let _ = std::fs::remove_file(folder.join(STATE_FILENAME));
+        }
+        Ok(())
+    }
+
     fn apply_original(&self, original: &OriginalWallpaper) -> Result<()> {
         self.platform.set_style(original)?;
 
@@ -248,6 +272,7 @@ fn spawn_worker() -> Sender<Request> {
                 let result = match job {
                     Job::Set(path) => worker.set(path),
                     Job::Restore => worker.restore(),
+                    Job::Leave => worker.leave(),
                 };
                 let _ = response.send(result);
             }

@@ -12,7 +12,7 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 /** быстрый выбор качества (как в 5.x) */
 const QUALITY = {
   max: { fps: 60, light: false, battery: 0 },
-  bal: { fps: 60, light: false, battery: 1 },
+  bal: { fps: 30, light: false, battery: 1 },
   eco: { fps: 30, light: true, battery: 2 },
 };
 

@@ -281,10 +281,38 @@ impl WidgetPod {
             crate::widgets::webview::set_low_memory_target(&window.0);
         }
 
+        // Подоконник: упал процесс WebView2 — раньше окно так и оставалось чёрным или застывшим до перезапуска
+        // программы (у живых обоев — чёрный экран или застывшая картинка, у панели — стоят часы).
+        let is_wall = definition.id.as_str() == "@seelen/wallpaper-manager";
+        let failed_label = self.label.clone();
+        crate::widgets::webview::on_process_failed(&window.0, move |kind| {
+            let label = failed_label.clone();
+            log::warn!("WebView2 {label}: сбой процесса (вид {kind})");
+            if kind == 0 {
+                // умер весь WebView2 — окна уже не оживить: перезапускаем программу (не чаще раза в 2 минуты)
+                restart_after_webview_crash();
+                return;
+            }
+            // 1–3 — упала или зависла страница; 4 — служебный процесс (в нём декодируется видео),
+            // 6 — видеокарта: видео обоев после этого остаётся чёрным
+            if matches!(kind, 1..=3) || (is_wall && matches!(kind, 4 | 6)) {
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(800));
+                    WIDGET_MANAGER.deployments.get(&label.widget_id, |deployment| {
+                        deployment.pods.get(&label, |pod| pod.soft_restart());
+                    });
+                });
+            }
+        });
+
         self.window = Some(window);
         notify_widget_statuses_change();
         self.start_liveness_prove();
-        self.start_memory_pressure_simulation();
+        // Подоконник: «имитация нехватки памяти» раз в 30 с заставляет WebView2 выбрасывать кадры и буферы —
+        // живые обои от этого мигали и подвисали. Обоям она не нужна (там почти один <video>).
+        if !is_wall {
+            self.start_memory_pressure_simulation();
+        }
     }
 
     fn start_memory_pressure_simulation(&mut self) {
@@ -404,6 +432,44 @@ impl Drop for WidgetPod {
             handle.abort();
         }
     }
+}
+
+/// Подоконник: умер весь WebView2 (все окна программы чёрные или застывшие) — перезапустить программу.
+/// Не чаще раза в 2 минуты, чтобы при постоянном сбое не уйти в бесконечный перезапуск.
+pub static APP_EXITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn restart_after_webview_crash() {
+    // при выходе из программы WebView2 закрывается сам — это не сбой
+    if APP_EXITING.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    static ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if ONCE.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let mark = crate::utils::constants::SEELEN_COMMON
+        .app_data_dir()
+        .join("podokonnik")
+        .join("webview-crash.txt");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let last: u64 = std::fs::read_to_string(&mark)
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(0);
+    if now.saturating_sub(last) < 120 {
+        log::error!("WebView2 снова упал меньше чем через 2 минуты — не перезапускаемся");
+        return;
+    }
+    let _ = std::fs::create_dir_all(mark.parent().unwrap_or(&mark));
+    let _ = std::fs::write(&mark, now.to_string());
+    log::error!("WebView2 упал целиком — перезапускаю Подоконник");
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(500));
+        get_app_handle().restart();
+    });
 }
 
 /// Убрать под виджета и поднять заново (как после закрытия его окна).

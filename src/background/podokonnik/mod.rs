@@ -126,7 +126,25 @@ pub fn memory_migrate() {
     crate::state::FULL_STATE.load().write_settings().log_error();
 }
 
+/// Подоконник 6.0.8: эффекты по умолчанию рисовались 60 раз в секунду на процессоре — это и грузило ЦП.
+/// Один раз: у кого стояло 60 к/с, теперь 30 к/с (снег и листья на глаз не отличить). Кому надо — «Максимум».
+fn fx_migrate_fps() {
+    let marker = SEELEN_COMMON.app_data_dir().join("podokonnik").join("fx-fps-v2.txt");
+    if marker.exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(SEELEN_COMMON.app_data_dir().join("podokonnik"));
+    let _ = std::fs::write(&marker, "1");
+    let mut s = FX_SETTINGS.lock().clone();
+    if s.fps == 60 {
+        s.fps = 30;
+        save_settings(&s).log_error();
+        *FX_SETTINGS.lock() = s;
+    }
+}
+
 pub fn start() {
+    fx_migrate_fps();
     FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();
     let fx = podokonnik_fx::start(to_fx(&settings));

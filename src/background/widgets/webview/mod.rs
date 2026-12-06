@@ -172,6 +172,11 @@ pub fn set_low_memory_target(webview: &tauri::WebviewWindow) {
     imp::set_low_memory_target(webview)
 }
 
+/// Подоконник: сообщать о падении процессов WebView2 этого окна (вид сбоя — см. `imp::on_process_failed`).
+pub fn on_process_failed(webview: &tauri::WebviewWindow, cb: impl Fn(i32) + Send + 'static) {
+    imp::on_process_failed(webview, cb)
+}
+
 /// Makes the webview release the memory it is not using, as if the OS was under memory pressure.
 pub fn simulate_memory_pressure(webview: &tauri::WebviewWindow) {
     imp::simulate_memory_pressure(webview)

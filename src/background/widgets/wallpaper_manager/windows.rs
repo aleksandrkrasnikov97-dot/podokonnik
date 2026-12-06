@@ -3,9 +3,9 @@ use windows::Win32::{
     Foundation::{HWND, LPARAM, RECT, WPARAM},
     Graphics::Gdi::{InvalidateRect, UpdateWindow},
     UI::WindowsAndMessaging::{
-        FindWindowA, FindWindowExA, GWL_EXSTYLE, GWL_STYLE, PostMessageW, SWP_ASYNCWINDOWPOS,
+        FindWindowA, FindWindowExA, GWL_EXSTYLE, HWND_BOTTOM, GWL_STYLE, PostMessageW, SWP_ASYNCWINDOWPOS,
         SetParent, SetWindowLongPtrW, WS_CHILDWINDOW, WS_CLIPSIBLINGS, WS_EX_ACCEPTFILES,
-        WS_EX_APPWINDOW, WS_EX_WINDOWEDGE,
+        WS_EX_APPWINDOW, WS_EX_WINDOWEDGE, WS_MINIMIZEBOX,
     },
 };
 
@@ -36,8 +36,17 @@ pub fn attach_to_desktop(window: &Window) -> Result<()> {
                 "Failed to attach to desktop hierarchy: {}, using absolute positioning",
                 e
             );
+            // Подоконник: обычное окно на весь экран без z-порядка вставало поверх программ
+            // («ещё один рабочий стол поверх моего», после Win+D — размытые обои без дока).
+            // Кладём его в самый низ и через пару секунд пробуем ещё раз встать под значки.
+            // и чтобы Win+D (свернуть всё) не прятал обои, оставляя размытую картинку Windows
+            unsafe {
+                let style = WindowsApi::get_styles(hwnd) & !WS_MINIMIZEBOX;
+                SetWindowLongPtrW(hwnd, GWL_STYLE, style.0 as isize);
+            }
             WindowsApi::move_window(hwnd, &rect)?;
-            WindowsApi::set_position(hwnd, None, &rect, SWP_ASYNCWINDOWPOS)?;
+            WindowsApi::set_position(hwnd, Some(HWND_BOTTOM), &rect, SWP_ASYNCWINDOWPOS)?;
+            retry_attach_later(hwnd.0 as isize);
         }
     }
 
@@ -46,6 +55,45 @@ pub fn attach_to_desktop(window: &Window) -> Result<()> {
         log::warn!("Failed to refresh desktop after wallpaper attach: {e}");
     }
     Ok(())
+}
+
+/// Подоконник: Проводник ещё не создал слой рабочего стола (сразу после входа, после его перезапуска) —
+/// пробуем встать под значки ещё несколько раз.
+fn retry_attach_later(addr: isize) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static RETRYING: AtomicBool = AtomicBool::new(false);
+    if RETRYING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        for _ in 0..10 {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            let hwnd = HWND(addr as *mut core::ffi::c_void);
+            if !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(hwnd)) }.as_bool() {
+                break;
+            }
+            if try_set_under_desktop_items(hwnd).is_ok() {
+                if let Ok(rect) = WindowsApi::virtual_screen_rect() {
+                    let relative_rect = RECT {
+                        left: 0,
+                        top: 0,
+                        right: rect.right - rect.left,
+                        bottom: rect.bottom - rect.top,
+                    };
+                    let _ = WindowsApi::move_window(hwnd, &relative_rect);
+                    let _ = WindowsApi::set_position(hwnd, None, &relative_rect, SWP_ASYNCWINDOWPOS);
+                }
+                let _ = refresh_desktop();
+                log::info!("обои: встали под значки рабочего стола со второй попытки");
+                break;
+            }
+            // всё ещё не вышло — хотя бы не поверх окон
+            if let Ok(rect) = WindowsApi::virtual_screen_rect() {
+                let _ = WindowsApi::set_position(hwnd, Some(HWND_BOTTOM), &rect, SWP_ASYNCWINDOWPOS);
+            }
+        }
+        RETRYING.store(false, Ordering::SeqCst);
+    });
 }
 
 fn setup_desktop_layer() -> Result<()> {

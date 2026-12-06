@@ -4,8 +4,14 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import type { FancyToolbarSettings, SeelenWegSettings, WidgetId } from "@seelen-ui/lib/types";
-import { FancyToolbarSide, SeelenWegMode, SeelenWegSide } from "@seelen-ui/lib/types";
-import { Button, ColorPicker } from "antd";
+import {
+  FancyToolbarSide,
+  HideMode,
+  SeelenWegMode,
+  SeelenWegSide,
+  WegMiddleClickAction,
+} from "@seelen-ui/lib/types";
+import { Button, ColorPicker, message } from "antd";
 
 import { saveSettings, settings } from "../../state/mod.ts";
 import { widgets } from "../../state/resources.ts";
@@ -14,6 +20,7 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 import { LookPreview } from "./preview.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
 import { isWidgetEnabled, patchWidgetConfig } from "../resources/Widget/application.ts";
+import { importFromWindowsTaskbar } from "../resources/Widget/seelenweg/application.ts";
 
 const WEG = "@seelen/weg";
 const BAR = "@seelen/fancy-toolbar";
@@ -61,9 +68,10 @@ export function LookView() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const order = [WEG, BAR, "@seelen/window-manager", "@seelen/task-switcher", "@seelen/flyouts"];
+  const order = ["@seelen/window-manager", "@seelen/task-switcher", "@seelen/flyouts"];
   const list = widgets.value
-    .filter((w) => !w.hidden && w.id !== "@seelen/wallpaper-manager")
+    // док и верхняя панель целиком настраиваются здесь — отдельные страницы им больше не нужны
+    .filter((w) => !w.hidden && ![WEG, BAR, "@seelen/wallpaper-manager"].includes(w.id))
     .toSorted((a, b) => {
       const ia = order.indexOf(a.id);
       const ib = order.indexOf(b.id);
@@ -98,6 +106,65 @@ export function LookView() {
               patchWidgetConfig(START, { enabled });
               saveSoon();
             }}
+          />
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.look.dock_behavior")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.look.dock_hide")} desc={t("podokonnik.look.dock_hide_d")} off={!w.enabled}>
+          <PkSeg
+            value={w.hideMode}
+            onChange={(hideMode) => setWeg({ hideMode })}
+            options={[
+              { value: HideMode.Never, label: t("podokonnik.look.hide_never") },
+              { value: HideMode.OnOverlap, label: t("podokonnik.look.hide_overlap") },
+              { value: HideMode.Always, label: t("podokonnik.look.hide_always") },
+            ]}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.show_title")} desc={t("podokonnik.look.show_title_d")} off={!w.enabled}>
+          <PkSwitch value={w.showWindowTitle} onChange={(showWindowTitle) => setWeg({ showWindowTitle })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.counter")} desc={t("podokonnik.look.counter_d")} off={!w.enabled}>
+          <PkSwitch value={w.showInstanceCounter} onChange={(showInstanceCounter) => setWeg({ showInstanceCounter })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.split")} desc={t("podokonnik.look.split_d")} off={!w.enabled}>
+          <PkSwitch value={w.splitWindows} onChange={(splitWindows) => setWeg({ splitWindows })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.middle")} off={!w.enabled}>
+          <PkSeg
+            value={w.middleClickAction}
+            onChange={(middleClickAction) => setWeg({ middleClickAction })}
+            options={[
+              { value: WegMiddleClickAction.CloseApp, label: t("podokonnik.look.middle_close") },
+              { value: WegMiddleClickAction.OpenNewInstance, label: t("podokonnik.look.middle_new") },
+            ]}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.import")} desc={t("podokonnik.look.import_d")} off={!w.enabled}>
+          <Button
+            onClick={() =>
+              importFromWindowsTaskbar()
+                .then((n) => message.success(t("podokonnik.look.import_done", { n })))
+                .catch(() => message.error(t("podokonnik.look.import_err")))}
+          >
+            {t("podokonnik.look.import_btn")}
+          </Button>
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.look.bar_behavior")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.look.bar_hide")} desc={t("podokonnik.look.bar_hide_d")} off={!b.enabled}>
+          <PkSeg
+            value={b.hideMode}
+            onChange={(hideMode) => setBar({ hideMode })}
+            options={[
+              { value: HideMode.Never, label: t("podokonnik.look.hide_never") },
+              { value: HideMode.OnOverlap, label: t("podokonnik.look.hide_overlap") },
+              { value: HideMode.Always, label: t("podokonnik.look.hide_always") },
+            ]}
           />
         </PkRow>
       </PkGroup>

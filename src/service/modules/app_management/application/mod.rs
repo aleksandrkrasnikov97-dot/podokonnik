@@ -19,7 +19,13 @@ use super::domain::AppManagementSystem;
 type Platform = windows::WindowsAppManagement;
 
 /// How long to wait for the app to establish its IPC connection after each launch attempt.
-const STARTUP_TIMEOUT: Duration = Duration::from_secs(2);
+/// Подоконник: было 2 с — на слабых ПК программа не успевала запуститься, служба считала это сбоем,
+/// убивала её и запускала снова, и так по кругу (люди видели «сто копий» программы и чёрный экран).
+const STARTUP_TIMEOUT: Duration = Duration::from_secs(45);
+
+/// Подоконник: процесс программы жив, но не отвечает (занят, ПК тормозит) — сколько секунд подряд
+/// это терпим, прежде чем перезапускать.
+const ALIVE_BUT_SILENT_LIMIT: u32 = 30;
 
 /// How long to wait for the app to restore its IPC pipe after a system resume.
 /// Tauri's async runtime can take several seconds to fully re-initialize.
@@ -85,6 +91,7 @@ impl AppManager {
         let mut grace_until: Option<Instant> =
             app_just_launched.then(|| Instant::now() + STARTUP_TIMEOUT);
         let mut was_suspended = false;
+        let mut silent_secs = 0u32;
 
         loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -117,6 +124,7 @@ impl AppManager {
             // ── Normal health check ───────────────────────────────────────────────────
 
             if AppIpc::can_stablish_connection() {
+                silent_secs = 0;
                 if !app_was_connected {
                     log::info!("Seelen UI reconnected successfully, resetting crash counter.");
                     crash_count = 0;
@@ -133,6 +141,15 @@ impl AppManager {
             if matches!(grace_until, Some(deadline) if Instant::now() < deadline) {
                 continue;
             }
+
+            // Подоконник: процесс жив — значит программа просто занята; не убиваем её сразу
+            if self.platform.is_app_alive() {
+                silent_secs += 1;
+                if silent_secs < ALIVE_BUT_SILENT_LIMIT {
+                    continue;
+                }
+            }
+            silent_secs = 0;
 
             // Failure: either the app was connected and just disappeared (runtime crash),
             // or a grace window expired without the app establishing IPC.

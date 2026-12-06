@@ -10,4 +10,7 @@ pub trait AppManagementSystem: Sized + Send + Sync {
 
     /// Kills every Seelen UI process of the current OS user session.
     fn kill_app_instances(&self) -> Result<()>;
+
+    /// Подоконник: жив ли процесс программы в этой сессии (даже если ещё не отвечает по IPC).
+    fn is_app_alive(&self) -> bool;
 }

@@ -118,7 +118,7 @@ impl Default for PodokonnikFxSettings {
             hide_fullscreen: true,
             hide_maximized: false,
             bg_only: false,
-            fps: 60,
+            fps: 30,
             cursor_trail: 0,
             cursor_px: 32,
             interact: true,
@@ -153,7 +153,7 @@ impl Default for PodokonnikFxSettings {
             weather_temp: 0.0,
             weather_text: String::new(),
             light: false,
-            battery: 0,
+            battery: 1,
             on_battery: false,
         }
     }
@@ -481,7 +481,7 @@ pub struct PodokonnikWindows {
 impl Default for PodokonnikWindows {
     fn default() -> Self {
         Self {
-            glass: true,
+            glass: false,
             effect: 4,
             opacity: 100,
             dark_titles: true,

@@ -18,6 +18,7 @@
 
   let retryCount = 0;
   let lastTimeUpdate = 0;
+  let stillChecks = 0;
   let isLoaded = false;
   // Guards against overlapping doReload() calls from waiting/stalled/stallCheck firing in parallel.
   let isReloading = false;
@@ -62,10 +63,12 @@
     stallCheckInterval = setInterval(() => {
       if (!videoElement || paused || !isLoaded || isReloading) return;
       const currentTime = videoElement.currentTime;
-      if (
-        Math.abs(currentTime - lastTimeUpdate) < 0.01 &&
-        videoElement.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
-      ) {
+      const still = Math.abs(currentTime - lastTimeUpdate) < 0.01;
+      // Подоконник: видео застыло, хотя данных хватает (после сбоя декодера/видеокарты картинка встаёт
+      // или чернеет, а readyState остаётся высоким) — две проверки подряд (10 с) без движения: перезапуск
+      stillChecks = still && !videoElement.paused ? stillChecks + 1 : 0;
+      if (still && (videoElement.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || stillChecks >= 2)) {
+        stillChecks = 0;
         tryRecover("stall-check");
       }
       lastTimeUpdate = currentTime;

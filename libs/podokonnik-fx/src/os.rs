@@ -1020,7 +1020,7 @@ pub fn run(shared: Arc<Shared>) {
                 if want_wins
                     && (WINS_DIRTY.swap(false, Ordering::Relaxed)
                         || WINS_MOVING.load(Ordering::Relaxed)
-                        || win_age > 0.1)
+                        || win_age > 0.25)
                 {
                     win_age = 0.0;
                     let mut cx = WinCtx {

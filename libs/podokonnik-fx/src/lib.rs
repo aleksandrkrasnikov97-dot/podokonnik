@@ -133,7 +133,7 @@ impl Default for FxSettings {
             hide_fullscreen: true,
             hide_maximized: false,
             bg_only: false,
-            fps: 60,
+            fps: 30,
             cursor_trail: 0,
             cursor_px: 32,
             interact: false,

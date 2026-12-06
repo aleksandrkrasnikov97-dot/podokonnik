@@ -67,7 +67,10 @@ export function useSearchEntries(): NavEntry[] {
     .filter((w) => !w.hidden)
     .map((w) => ({
       key: w.id,
-      route: `/widget?${new URLSearchParams({ id: w.id })}`,
+      // док и верхняя панель настраиваются в «Оформлении»
+      route: w.id === "@seelen/weg" || w.id === "@seelen/fancy-toolbar"
+        ? "/look"
+        : `/widget?${new URLSearchParams({ id: w.id })}`,
       label: getResourceText(w.metadata.displayName, i18n.language),
       desc: t(`podokonnik.nav.widget_${(w.id.split("/").pop() ?? "").replace(/-/g, "_")}`, {
         defaultValue: getResourceText(w.metadata.description, i18n.language),

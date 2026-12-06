@@ -280,3 +280,34 @@ pub fn set_low_memory_target(webview: &tauri::WebviewWindow) {
         })
         .log_error();
 }
+
+/// Подоконник: следить, не упал ли процесс WebView2 этого окна. `cb` получает вид сбоя
+/// (`COREWEBVIEW2_PROCESS_FAILED_KIND`: 0 — весь WebView2, 1/2/3 — страница, 4 — служебный процесс
+/// (в нём декодируется видео), 6 — видеокарта). Вызывается в потоке окна — тяжёлое делать в другом.
+pub fn on_process_failed(webview: &tauri::WebviewWindow, cb: impl Fn(i32) + Send + 'static) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
+    use webview2_com::ProcessFailedEventHandler;
+
+    webview
+        .with_webview(move |platform_webview| {
+            let controller = platform_webview.controller();
+            let result = (|| unsafe {
+                let core = controller.CoreWebView2()?;
+                let mut token = 0i64;
+                let handler = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+                    let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                    if let Some(args) = args {
+                        #[allow(unused_unsafe)]
+                        let _ = unsafe { args.ProcessFailedKind(&mut kind) };
+                    }
+                    cb(kind.0);
+                    Ok(())
+                }));
+                core.add_ProcessFailed(&handler, &mut token)
+            })();
+            if let Err(err) = result {
+                log::warn!("ProcessFailed: {err:?}");
+            }
+        })
+        .log_error();
+}

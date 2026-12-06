@@ -329,12 +329,15 @@ impl Engine {
         match on {
             On::Cap(h) => {
                 let c = self.caps.get(&h)?;
-                if !self.wins.iter().any(|wi| wi.h == h) {
-                    return None;
-                }
+                let wi = self.wins.iter().find(|wi| wi.h == h)?;
                 let x = c.r.l as f32 + rel;
                 if x < c.r.l as f32 + 4.0 * s || x > c.r.r as f32 - 4.0 * s {
                     return None;
+                }
+                // автоскрываемая панель задач: когда она выезжает, снег с полоски убирается, но питомец
+                // стоит дальше на краю экрана — иначе он падал, приземлялся и прыгал обратно без остановки
+                if wi.auto_hid {
+                    return Some((x, c.r.t as f32));
                 }
                 let j = (rel / CW as f32) as i32;
                 if j < 0 || j >= c.n() || c.vis[j as usize] == 0 {

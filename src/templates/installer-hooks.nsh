@@ -66,6 +66,14 @@
   DetailPrint 'Exec: slu-service.exe uninstall'
   nsExec::Exec '"$INSTDIR\slu-service.exe" uninstall'
   Pop $0
+  ; Подоконник: добиваем всё, что осталось, — иначе служба через минуту снова запускала программу,
+  ; а занятые файлы не удалялись («удалил, а через 5 минут опять появился»)
+  Sleep 1500
+  nsExec::Exec "taskkill.exe /F /T /IM slu-service.exe"
+  Pop $0
+  nsExec::Exec "taskkill.exe /F /T /IM seelen-ui.exe"
+  Pop $0
+  Sleep 1500
   ; Подоконник: при удалении вернуть Windows как было — курсоры, тему панели задач и «Пуска», значки
   IfFileExists "$INSTDIR\podokonnik-restore.exe" 0 podokonnik_restore_done
     DetailPrint 'Podokonnik: restoring cursors, taskbar theme and icons'

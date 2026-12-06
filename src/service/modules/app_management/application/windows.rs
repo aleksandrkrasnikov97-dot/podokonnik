@@ -33,6 +33,21 @@ impl AppManagementSystem for WindowsAppManagement {
         Ok(())
     }
 
+    fn is_app_alive(&self) -> bool {
+        let current_session = WindowsApi::current_session_id();
+        let mut sys = sysinfo::System::new();
+        sys.refresh_processes(ProcessesToUpdate::All, true);
+        sys.processes().values().any(|p| {
+            if !p.exe().is_some_and(|path| path.ends_with(APP_EXE_NAME)) {
+                return false;
+            }
+            let mut session_id = 0u32;
+            let in_session =
+                unsafe { ProcessIdToSessionId(p.pid().as_u32(), &mut session_id).is_ok() };
+            in_session && session_id == current_session
+        })
+    }
+
     fn kill_app_instances(&self) -> Result<()> {
         let current_session = WindowsApi::current_session_id();
 

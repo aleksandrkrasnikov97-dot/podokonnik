@@ -313,7 +313,9 @@
     background-color: var(--weg-item-attention-color);
 
     &.weg-item-attention-indicator-flashing {
-      animation: weg-item-flashing 0.5s ease-in-out infinite alternate;
+      // Подоконник 6.0.9: мигаем 3 секунды, а не вечно — Steam и подобные «просят внимания» часами,
+      // и бесконечная анимация заставляла видеокарту перерисовывать док 60 раз в секунду
+      animation: weg-item-flashing 0.5s ease-in-out 6 alternate;
     }
   }
 

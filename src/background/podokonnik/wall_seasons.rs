@@ -185,7 +185,7 @@ async fn check() -> Result<()> {
             .await?
         }
     };
-    wallpapers::apply(&id)?;
+    wallpapers::apply_keep_monitors(&id)?;
     log::info!("Подоконник: обои сезона {season} — {id}");
     let mut next = get();
     next.applied_season = season;
@@ -206,7 +206,7 @@ fn check_tod() -> Result<()> {
     }
     let id = (0..4).find_map(|k| s.by_tod.get(((ph - k + 4) % 4) as usize).cloned().flatten());
     if let Some(id) = id {
-        wallpapers::apply(&id)?;
+        wallpapers::apply_keep_monitors(&id)?;
         log::info!("Подоконник: обои на время суток {ph} — {id}");
     }
     let mut next = get();

@@ -918,6 +918,10 @@ podokonnik:
     opened_d: "If the Studio window was closed or hidden, open it again"
     open: "Open the Studio"
   wp:
+    mon_all: "All monitors"
+    mon_n: "Monitor {{n}}"
+    mon_main: "main"
+    mon_same: "Same as all"
     scene_kind: "Scene"
     scene_fit: "Scene scaling"
     scene_fit_d: "“Auto” fills the screen and keeps clocks and text that would end up off-screen in view"

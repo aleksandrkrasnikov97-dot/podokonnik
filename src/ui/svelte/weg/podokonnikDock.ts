@@ -11,7 +11,15 @@ export function reportDockRect(el: HTMLElement): () => void {
   const send = async () => {
     let rect: number[] | null = null;
     const k = globalThis.devicePixelRatio || 1;
-    if (!el.classList.contains("hidden")) {
+    // Подоконник 6.0.9: окно дока спрятано целиком (игра на весь экран и т.п.) — снегу не на чем лежать,
+    // иначе он висел в воздухе там, где был док
+    let visible = true;
+    try {
+      visible = await win.isVisible();
+    } catch {
+      visible = true;
+    }
+    if (visible && !el.classList.contains("hidden")) {
       try {
         const pos = await win.outerPosition();
         const r = el.getBoundingClientRect();
@@ -44,7 +52,12 @@ export function reportDockRect(el: HTMLElement): () => void {
   mo.observe(el, { attributes: true, attributeFilter: ["class", "style", "data-size"] });
   el.addEventListener("transitionend", soon);
   // окно дока могли передвинуть (другой монитор, другая сторона)
-  const every = setInterval(send, 3000);
+  // раз в 3 с — даже без изменений: программа сама убирает доки, чьё окно спрятано, и должна узнать, что он снова виден
+  const every = setInterval(() => {
+    last = "";
+    send();
+  }, 3000);
+  document.addEventListener("visibilitychange", soon);
   soon();
 
   return () => {
@@ -52,6 +65,7 @@ export function reportDockRect(el: HTMLElement): () => void {
     mo.disconnect();
     el.removeEventListener("transitionend", soon);
     clearInterval(every);
+    document.removeEventListener("visibilitychange", soon);
     clearTimeout(timer);
     invoke(SeelenCommand.PodokonnikDockRect, { id, rect: null, radius: 0 }).catch(() => {});
   };

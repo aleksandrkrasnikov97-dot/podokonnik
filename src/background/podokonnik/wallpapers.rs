@@ -277,6 +277,15 @@ pub async fn install(item: PodokonnikWallpaperSource) -> Result<String> {
 
 /// поставить обои на рабочий стол: подборка «Подоконник» = [id], она основная, менеджер обоев включён
 pub fn apply(id: &str) -> Result<()> {
+    apply_inner(id, true)
+}
+
+/// то же, но мониторы со своими обоями не трогать (смена обоев по временам года)
+pub fn apply_keep_monitors(id: &str) -> Result<()> {
+    apply_inner(id, false)
+}
+
+fn apply_inner(id: &str, clear_monitors: bool) -> Result<()> {
     let wid: seelen_core::resource::WallpaperId = id.to_string().into();
     if RESOURCES.wallpapers.get_sync(&wid).is_none() {
         return Err("wallpaper not found".into());
@@ -297,8 +306,10 @@ pub fn apply(id: &str) -> Result<()> {
         s.by_widget.wall.default_collection = Some(cid);
         s.by_widget.wall.enabled = true;
         // на всех мониторах — те же обои
-        for m in s.monitors_v3.values_mut() {
-            m.wallpaper_collection = None;
+        if clear_monitors {
+            for m in s.monitors_v3.values_mut() {
+                m.wallpaper_collection = None;
+            }
         }
         state
     });
@@ -306,6 +317,65 @@ pub fn apply(id: &str) -> Result<()> {
     // видео больше экрана — облегчить в фоне
     super::video_lite::check_current();
     Ok(())
+}
+
+/// Подоконник 6.0.9: свои обои на одном мониторе. У монитора — своя подборка «Подоконник · монитор»
+/// (номер подборки постоянный, считается от номера монитора), остальные мониторы не меняются.
+pub fn apply_on(id: &str, monitor: Option<String>) -> Result<()> {
+    let Some(mid) = monitor.filter(|m| !m.is_empty()) else {
+        return apply(id);
+    };
+    let wid: seelen_core::resource::WallpaperId = id.to_string().into();
+    if RESOURCES.wallpapers.get_sync(&wid).is_none() {
+        return Err("wallpaper not found".into());
+    }
+    let cid = monitor_collection_id(&mid);
+    FULL_STATE.rcu(|state| {
+        let mut state = state.cloned();
+        let s = &mut state.settings;
+        match s.wallpaper_collections.iter_mut().find(|c| c.id == cid) {
+            Some(c) => c.wallpapers = vec![wid.clone()],
+            None => s.wallpaper_collections.push(WallpaperCollection {
+                id: cid,
+                name: "Подоконник · монитор".into(),
+                wallpapers: vec![wid.clone()],
+                hidden: true,
+            }),
+        }
+        s.by_widget.wall.enabled = true;
+        s.monitors_v3
+            .entry(seelen_core::system_state::MonitorId(mid.clone()))
+            .or_default()
+            .wallpaper_collection = Some(cid);
+        state
+    });
+    FULL_STATE.load().write_settings()?;
+    super::video_lite::check_current();
+    Ok(())
+}
+
+/// какие обои стоят на каждом мониторе отдельно: номер монитора → номер обоев
+pub fn per_monitor() -> std::collections::HashMap<String, String> {
+    let state = FULL_STATE.load();
+    let s = &state.settings;
+    let mut out = std::collections::HashMap::new();
+    for (mid, cfg) in &s.monitors_v3 {
+        let Some(cid) = cfg.wallpaper_collection else { continue };
+        if let Some(w) = s.wallpaper_collections.iter().find(|c| c.id == cid).and_then(|c| c.wallpapers.first()) {
+            out.insert(mid.0.clone(), w.to_string());
+        }
+    }
+    out
+}
+
+fn monitor_collection_id(mid: &str) -> uuid::Uuid {
+    // FNV-1a 128 бит от номера монитора — одна и та же подборка для одного монитора
+    let mut h: u128 = 0x6c62272e07bb014262b821756295c58d;
+    for b in "podokonnik-monitor:".bytes().chain(mid.bytes()) {
+        h ^= b as u128;
+        h = h.wrapping_mul(0x0000000001000000000000000000013B);
+    }
+    uuid::Builder::from_u128(h).with_variant(uuid::Variant::RFC4122).with_version(uuid::Version::Random).into_uuid()
 }
 
 /// обои, которые сейчас стоят: ("video" | "image" | "web", файл) — для заставки

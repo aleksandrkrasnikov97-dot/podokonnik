@@ -33,6 +33,11 @@ import {
   toggleFavorite,
   wallConfig,
   wallSeasons,
+  loadMonitors,
+  monitorOwnCollection,
+  monitors,
+  resetMonitorWallpaper,
+  wpTarget,
   type WpItem,
 } from "./application.ts";
 import { wallpapers } from "../../state/resources.ts";
@@ -64,6 +69,7 @@ export function WallpapersPage() {
   useEffect(() => {
     loadCatalog();
     loadWallSeasons();
+    loadMonitors();
   }, []);
   useEffect(() => {
     try {
@@ -159,6 +165,21 @@ export function WallpapersPage() {
         </NavLink>
       </div>
 
+      {monitors.value.length > 1 && (
+        <div className={cs.chips} data-monitors="">
+          <button aria-pressed={wpTarget.value === ""} onClick={() => (wpTarget.value = "")}>
+            <Icon iconName="TbDevices" /> {t("podokonnik.wp.mon_all")}
+          </button>
+          {monitors.value.map((m, i) => (
+            <button key={m.id} aria-pressed={wpTarget.value === m.id} onClick={() => (wpTarget.value = m.id)}>
+              <Icon iconName="TbDeviceDesktop" /> {t("podokonnik.wp.mon_n", { n: i + 1 })}
+              {m.isPrimary ? ` · ${t("podokonnik.wp.mon_main")}` : ""}
+              {monitorOwnCollection(m.id) ? " ★" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className={cs.current}>
         <div className={cs.curThumb}>
           {current && localThumb(current) && <img src={localThumb(current)} alt="" />}
@@ -178,7 +199,10 @@ export function WallpapersPage() {
               </>
             )}
         </div>
-        {cfg?.enabled && current && (
+        {wpTarget.value && monitorOwnCollection(wpTarget.value) && (
+          <Button onClick={() => resetMonitorWallpaper(wpTarget.value)}>{t("podokonnik.wp.mon_same")}</Button>
+        )}
+        {cfg?.enabled && current && !wpTarget.value && (
           <Button
             onClick={() => {
               patchWall({ enabled: false });

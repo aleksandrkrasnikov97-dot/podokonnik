@@ -756,6 +756,10 @@ slu_commands_declaration! {
     PodokonnikApplyWallpaper =
         @fallible()
         podokonnik_apply_wallpaper(id: String),
+    PodokonnikApplyWallpaperOn =
+        @fallible()
+        podokonnik_apply_wallpaper_on(id: String, monitor: Option<String>),
+    PodokonnikWallpapersByMonitor = podokonnik_wallpapers_by_monitor() -> std::collections::HashMap<String, String>,
     PodokonnikWallpapersFolder =
         @fallible()
         podokonnik_wallpapers_folder(),

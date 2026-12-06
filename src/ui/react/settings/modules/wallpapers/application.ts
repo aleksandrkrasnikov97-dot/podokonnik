@@ -1,6 +1,6 @@
 // Подоконник: «Живые обои» как в 5.x — встроенные видео, каталог с сайта, обои сообщества и свои.
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import type { PodokonnikWallSettings, Wallpaper, WallpaperId } from "@seelen-ui/lib/types";
+import type { PhysicalMonitor, PodokonnikWallSettings, Wallpaper, WallpaperId } from "@seelen-ui/lib/types";
 import { computed, signal } from "@preact/signals";
 
 import { settings } from "../../state/mod.ts";
@@ -211,8 +211,42 @@ export async function installAndApply(item: WpItem) {
   }
 }
 
+// ---------- Подоконник 6.0.9: свои обои на каждом мониторе
+/** куда ставить обои: "" — на все мониторы, иначе номер монитора */
+export const wpTarget = signal<string>("");
+export const monitors = signal<PhysicalMonitor[]>([]);
+export async function loadMonitors() {
+  try {
+    const list = await invoke(SeelenCommand.SystemGetMonitors);
+    monitors.value = [...list].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.rect.left - b.rect.left);
+    if (wpTarget.value && !monitors.value.some((m) => m.id === wpTarget.value)) wpTarget.value = "";
+  } catch {
+    monitors.value = [];
+  }
+}
+
 export async function applyWallpaper(id: string) {
-  await invoke(SeelenCommand.PodokonnikApplyWallpaper, { id });
+  if (wpTarget.value) {
+    await invoke(SeelenCommand.PodokonnikApplyWallpaperOn, { id, monitor: wpTarget.value });
+  } else {
+    await invoke(SeelenCommand.PodokonnikApplyWallpaper, { id });
+  }
+}
+
+/** у монитора свои обои (не как на всех) */
+export function monitorOwnCollection(mid: string): string | null {
+  return (settings.value.monitorsV3 as Record<string, { wallpaperCollection?: string | null }>)[mid]?.wallpaperCollection ??
+    null;
+}
+
+/** монитор снова показывает те же обои, что и все */
+export function resetMonitorWallpaper(mid: string) {
+  const all = settings.value.monitorsV3 as Record<string, any>;
+  if (!all[mid]) return;
+  settings.value = {
+    ...settings.value,
+    monitorsV3: { ...all, [mid]: { ...all[mid], wallpaperCollection: null } },
+  };
 }
 
 // ---------- избранное (только в этом окне, как удобство)
@@ -242,7 +276,8 @@ export const wallConfig = computed(() => settings.value.byWidget[WALL]);
 export const currentWallpaper = computed<Wallpaper | null>(() => {
   const cfg = wallConfig.value;
   if (!cfg?.enabled) return null;
-  const col = settings.value.wallpaperCollections.find((c) => c.id === cfg.defaultCollection);
+  const own = wpTarget.value ? monitorOwnCollection(wpTarget.value) : null;
+  const col = settings.value.wallpaperCollections.find((c) => c.id === (own ?? cfg.defaultCollection));
   const first = col?.wallpapers[0];
   return wallpapers.value.find((w) => w.id === first) ?? null;
 });

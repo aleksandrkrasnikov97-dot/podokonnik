@@ -61,6 +61,30 @@ fn start_windows_fx() {
 static DOCKS: std::sync::LazyLock<TracedMutex<std::collections::HashMap<String, (i32, i32, i32, i32, f32)>>> =
     std::sync::LazyLock::new(|| TracedMutex::new(std::collections::HashMap::new()));
 
+/// Подоконник 6.0.9: док выключили или его окно закрылось/спряталось, а снег так и лежал в воздухе там,
+/// где был док. Оставляем только доки, чьё окно есть и видно.
+fn prune_docks() -> bool {
+    use tauri::Manager;
+    let app = crate::app::get_app_handle();
+    let mut d = DOCKS.lock();
+    let before = d.len();
+    d.retain(|id, _| {
+        app.get_webview_window(id)
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(false)
+    });
+    before != d.len()
+}
+
+fn start_dock_prune() {
+    std::thread::spawn(|| loop {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        if prune_docks() {
+            push_docks();
+        }
+    });
+}
+
 fn push_docks() {
     let docks: Vec<podokonnik_fx::DockRect> = DOCKS
         .lock()
@@ -145,6 +169,7 @@ fn fx_migrate_fps() {
 
 pub fn start() {
     fx_migrate_fps();
+    start_dock_prune();
     FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();
     let fx = podokonnik_fx::start(to_fx(&settings));
@@ -233,6 +258,14 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_apply_wallpaper(id: String) -> Result<()> {
         wallpapers::apply(&id)
+    }
+
+    pub fn podokonnik_apply_wallpaper_on(id: String, monitor: Option<String>) -> Result<()> {
+        wallpapers::apply_on(&id, monitor)
+    }
+
+    pub fn podokonnik_wallpapers_by_monitor() -> std::collections::HashMap<String, String> {
+        wallpapers::per_monitor()
     }
 
     pub fn podokonnik_video_lite_get() -> bool {

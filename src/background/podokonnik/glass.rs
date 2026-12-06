@@ -517,6 +517,22 @@ fn recover_hidden() {
 
 // ------------------------------------------------------------------ размытие под «Пуском»
 
+/// размытие Windows сейчас рисуется: включены «Эффекты прозрачности» и не включена экономия заряда
+fn blur_available() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let transparency = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
+        .and_then(|k| k.get_value::<u32, _>("EnableTransparency"))
+        .map(|v| v != 0)
+        .unwrap_or(true);
+    if !transparency {
+        return false;
+    }
+    let mut ps = SYSTEM_POWER_STATUS::default();
+    let saver = unsafe { GetSystemPowerStatus(&mut ps).is_ok() } && ps.SystemStatusFlag == 1;
+    !saver
+}
+
 /// Подоконник 6.0.9: под меню «Пуск» — настоящее размытие рабочего стола (как в 5.x), а не просто
 /// полупрозрачная заливка, которая на светлой теме выглядела белой. Размытие Windows (accent «blur behind»)
 /// работает и на Windows 10, и на 11. Окно меню на 10 px больше самой панели (место под тень), поэтому
@@ -530,6 +546,7 @@ pub fn start_menu_blur(h: isize) {
         let w = hwnd(h);
         let mut last: Option<(i32, i32, i32, i32)> = None;
         let mut accent = false;
+        let mut tick = 0u32;
         loop {
             std::thread::sleep(Duration::from_millis(250));
             unsafe {
@@ -544,9 +561,19 @@ pub fn start_menu_blur(h: isize) {
                     continue;
                 }
                 let key = (r.left, r.top, r.right, r.bottom);
-                if !accent {
-                    accent = set_accent(w, 3, 0);
+                // 6.1.2: когда в Windows выключены «Эффекты прозрачности» (или включена экономия заряда),
+                // DWM вместо размытия рисует сплошной чёрный фон — меню становилось чёрным прямоугольником.
+                // Тогда размытие не включаем (или снимаем) и остаётся обычная полупрозрачность.
+                if tick % 8 == 0 {
+                    let want = blur_available();
+                    if want && !accent {
+                        accent = set_accent(w, 3, 0);
+                    } else if !want && accent {
+                        set_accent(w, 0, 0);
+                        accent = false;
+                    }
                 }
+                tick = tick.wrapping_add(1);
                 if last == Some(key) {
                     continue;
                 }

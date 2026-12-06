@@ -38,8 +38,23 @@ impl crate::tauri_handlers::Handlers {
         if was_focused {
             window.set_state_async(WindowState::Minimized)?;
         } else {
+            // Подоконник 6.0.9: окно восстанавливается из свёрнутого не мгновенно (анимация), а focus() у
+            // всё ещё «свёрнутого» окна молча ничего не делал — Alt+Tab и клик по доку не переключали на
+            // Telegram/Steam, пока поверх было видео в браузере. Ждём восстановления (до 0,4 с) и фокусируем.
+            let was_minimized = window.is_minimized();
             window.unminimize()?;
-            window.focus()?;
+            if was_minimized {
+                for _ in 0..8 {
+                    if !window.is_minimized() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+            }
+            if window.focus().is_err() {
+                std::thread::sleep(std::time::Duration::from_millis(80));
+                window.focus()?;
+            }
         }
         Ok(())
     }

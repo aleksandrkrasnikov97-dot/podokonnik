@@ -718,7 +718,7 @@ podokonnik:
     effects_d: Snow, drifts, wildlife
     effects_w: snow leaves rain wind drifts butterflies fireflies season winter spring summer autumn
     home: Home
-    home_d: "News, season, what is on"
+    home_d: News and useful links
     home_w: banners news links home
     overview: Overview
     overview_d: What's on, season

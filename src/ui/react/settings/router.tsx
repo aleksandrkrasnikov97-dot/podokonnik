@@ -26,22 +26,12 @@ import { ThemeView } from "./modules/resources/Theme/View.tsx";
 import { SingleWallpaperView } from "./modules/resources/Wallpapers/View.tsx";
 import { WidgetView } from "./modules/resources/Widget/View.tsx";
 
-/** «Главная»: новости-баннеры, время года и что включено (бывший «Обзор») — на одной странице */
-function HomePage() {
-  return (
-    <>
-      <BannersPage />
-      <Home embedded />
-    </>
-  );
-}
-
 export function Routing() {
   return (
     <Routes>
       <Route Component={Layout}>
-        <Route index Component={HomePage} />
-        <Route path="overview" element={<Navigate to="/" replace />} />
+        <Route index Component={BannersPage} />
+        <Route path="overview" Component={Home} />
         <Route path={RoutePath.General} Component={SettingsPage} />
         <Route path="look" Component={LookView} />
         <Route path="wallpapers" Component={WallpapersPage} />

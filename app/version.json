@@ -1,6 +1,6 @@
 {
-  "version": "6.1.2",
-  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/v6.1.2/Podokonnik-6-setup.exe",
-  "size": 57059077,
-  "notes": "Меню приложений больше не становится чёрным прямоугольником, когда в Windows выключены «Эффекты прозрачности» или включена экономия заряда — остаётся полупрозрачным. Если эффекты прозрачности включены — под меню настоящее размытие."
+  "version": "6.1.3",
+  "setup": "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/v6.1.3/Podokonnik-6-setup.exe",
+  "size": 57069418,
+  "notes": "Музыка: новая галочка «Играть всегда, даже в играх» — музыка и радио не встают на паузу, когда открыта игра или окно на весь экран. После выхода из игры музыка снова включается сама."
 }

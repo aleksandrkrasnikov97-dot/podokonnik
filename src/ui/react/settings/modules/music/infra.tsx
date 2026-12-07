@@ -83,9 +83,14 @@ export function MusicPage() {
         <PkRow title={t("podokonnik.mus.follow")} desc={t("podokonnik.mus.follow_d")}>
           <PkSwitch value={s.followSeason} onChange={(followSeason) => patch({ followSeason })} />
         </PkRow>
-        <PkRow title={t("podokonnik.mus.pause_fs")} desc={t("podokonnik.mus.pause_fs_d")}>
-          <PkSwitch value={s.pauseFullscreen} onChange={(pauseFullscreen) => patch({ pauseFullscreen })} />
+        <PkRow title={t("podokonnik.mus.always")} desc={t("podokonnik.mus.always_d")}>
+          <PkSwitch value={s.alwaysPlay} onChange={(alwaysPlay) => patch({ alwaysPlay })} />
         </PkRow>
+        {!s.alwaysPlay && (
+          <PkRow title={t("podokonnik.mus.pause_fs")} desc={t("podokonnik.mus.pause_fs_d")}>
+            <PkSwitch value={s.pauseFullscreen} onChange={(pauseFullscreen) => patch({ pauseFullscreen })} />
+          </PkRow>
+        )}
       </PkGroup>
 
       <PkH2>{t("podokonnik.mus.radio")}</PkH2>

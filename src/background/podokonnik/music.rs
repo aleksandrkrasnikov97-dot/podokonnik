@@ -245,14 +245,24 @@ static PLAYER_IDLE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32:
 fn player_keep(active: bool, idle_step: u32) {
     use std::sync::atomic::Ordering::SeqCst;
     let id = seelen_core::resource::WidgetId::from("@seelen/podokonnik-player");
+    static CHECK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if active {
         PLAYER_IDLE.store(0, SeqCst);
-        if !PLAYER_RUNNING.swap(true, SeqCst) {
+        // 6.1.3: раз в 5 секунд проверяем, что проигрыватель жив: игровой режим Windows закрывал все окна
+        // программы, и после игры музыка так и не возвращалась (запуск повторно ничего не делает, если окно есть)
+        let recheck = idle_step == 1 && CHECK.fetch_add(1, SeqCst) % 5 == 4;
+        if !PLAYER_RUNNING.swap(true, SeqCst) || recheck {
             crate::widgets::loader::ensure_widget_running(&id);
         }
     } else if PLAYER_IDLE.fetch_add(idle_step, SeqCst) + idle_step >= 30 && PLAYER_RUNNING.swap(false, SeqCst) {
         crate::widgets::loader::stop_widget(&id);
     }
+}
+
+/// 6.1.3: музыка должна играть и в играх — проигрыватель не выключается в игровом режиме Windows
+pub fn always_play() -> bool {
+    let m = MUSIC.lock();
+    m.s.always_play && (m.s.on || m.s.radio_on)
 }
 
 fn tick(minute: bool) {
@@ -266,7 +276,7 @@ fn tick(minute: bool) {
     {
         let mut m = MUSIC.lock();
         let active = m.s.on || m.s.radio_on;
-        let fs = active && m.s.pause_fullscreen && win::fullscreen_app();
+        let fs = active && m.s.pause_fullscreen && !m.s.always_play && win::fullscreen_app();
         if fs != m.hold_fs {
             m.hold_fs = fs;
             resend = true;

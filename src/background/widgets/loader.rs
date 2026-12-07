@@ -521,7 +521,8 @@ pub fn soft_restart_widget(id: &seelen_core::resource::WidgetId) {
 pub fn ensure_widget_running(id: &seelen_core::resource::WidgetId) {
     WIDGET_MANAGER.deployments.get(id, |deploy| {
         deploy.reconcile();
-        if !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire) {
+        let player_always = id.as_str() == "@seelen/podokonnik-player" && crate::podokonnik::music::always_play();
+        if player_always || !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire) {
             deploy.start_all_webviews();
         }
     });

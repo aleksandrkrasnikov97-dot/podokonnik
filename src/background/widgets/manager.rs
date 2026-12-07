@@ -72,7 +72,12 @@ impl WidgetManager {
 
     pub fn suspend_all(&self) {
         GAME_MODE_ACTIVE.store(true, Ordering::Release);
-        self.deployments.for_each(|(_, deploy)| {
+        // Подоконник 6.1.3: «Играть всегда» — проигрыватель музыки в игре не закрываем
+        let keep_player = crate::podokonnik::music::always_play();
+        self.deployments.for_each(|(id, deploy)| {
+            if keep_player && id.as_str() == "@seelen/podokonnik-player" {
+                return;
+            }
             deploy.pods.clear();
         });
     }

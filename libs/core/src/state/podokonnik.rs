@@ -333,6 +333,8 @@ pub struct PodokonnikMusicSettings {
     pub repeat: bool,
     /// пауза, пока окно на весь экран
     pub pause_fullscreen: bool,
+    /// играть всегда — и когда открыта игра (не ставить на паузу и не выключать в игровом режиме)
+    pub always_play: bool,
     /// радио играет
     pub radio_on: bool,
     /// станция (-1 — своя ссылка)
@@ -355,6 +357,7 @@ impl Default for PodokonnikMusicSettings {
             track: 0,
             repeat: true,
             pause_fullscreen: true,
+            always_play: false,
             radio_on: false,
             radio_station: 0,
             radio_url: String::new(),

@@ -1092,6 +1092,8 @@ podokonnik:
     volume: Volume
     follow: Change with the season
     follow_d: The winter playlist plays in winter, the spring one in spring, and so on
+    always: Always play, even in games
+    always_d: Music and radio keep playing when a game or a fullscreen window is open
     pause_fs: Pause in fullscreen
     pause_fs_d: Music and radio pause and continue from the same place
     radio: Internet radio

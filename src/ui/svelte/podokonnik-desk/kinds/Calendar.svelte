@@ -1,158 +1,191 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
-  import { locale, tr } from "../i18n.ts";
+  import { deskState } from "../state.svelte.ts";
+  import { locale } from "../i18n.ts";
 
   const start = new Date();
   let today = $state(start);
   let shown = $state(new Date(start.getFullYear(), start.getMonth(), 1));
 
   onMount(() => {
-    // в полночь подсветить новый день
+    // в полночь — новый день; если листали месяцы, через минуту без дела вернуться к текущему
+    let idle = 0;
     const t = setInterval(() => {
       const d = new Date();
       if (d.getDate() !== today.getDate()) today = d;
-    }, 60_000);
-    return () => clearInterval(t);
+      idle += 1;
+      if (idle >= 60 && (shown.getMonth() !== today.getMonth() || shown.getFullYear() !== today.getFullYear())) {
+        shown = new Date(today.getFullYear(), today.getMonth(), 1);
+      }
+    }, 1000);
+    const wake = () => (idle = 0);
+    window.addEventListener("pointermove", wake);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("pointermove", wake);
+    };
   });
 
-  // неделя с понедельника
+  const dateView = $derived(deskState.item?.variant === "date");
+
+  // одна буква на день недели, неделя с понедельника
   const weekdays = $derived(
     Array.from({ length: 7 }, (_, i) =>
-      new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "short" }).replace(".", ""),
+      new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "narrow" }).toUpperCase(),
     ),
   );
 
-  const title = $derived(shown.toLocaleDateString(locale, { month: "long", year: "numeric" }).replace(" г.", ""));
+  const month = $derived(shown.toLocaleDateString(locale, { month: "long" }).toUpperCase());
+  const year = $derived(shown.getFullYear() !== today.getFullYear() ? String(shown.getFullYear()) : "");
 
   const cells = $derived.by(() => {
     const y = shown.getFullYear();
     const m = shown.getMonth();
     const lead = (new Date(y, m, 1).getDay() + 6) % 7;
     const days = new Date(y, m + 1, 0).getDate();
-    const out: { d: number; cur: boolean; today: boolean; weekend: boolean }[] = [];
-    for (let i = 0; i < 42; i++) {
-      const date = new Date(y, m, i - lead + 1);
+    const out: { d: number; today: boolean; weekend: boolean }[] = [];
+    for (let i = 0; i < lead; i++) out.push({ d: 0, today: false, weekend: false });
+    for (let d = 1; d <= days; d++) {
+      const i = lead + d - 1;
       out.push({
-        d: date.getDate(),
-        cur: date.getMonth() === m,
-        today: date.toDateString() === today.toDateString(),
+        d,
+        today: d === today.getDate() && m === today.getMonth() && y === today.getFullYear(),
         weekend: i % 7 >= 5,
       });
     }
-    // шестая строка, если она целиком из следующего месяца, не нужна
-    return lead + days <= 35 ? out.slice(0, 35) : out;
+    return out;
   });
+  const rows = $derived(Math.ceil(cells.length / 7));
 
-  function shift(n: number) {
-    shown = new Date(shown.getFullYear(), shown.getMonth() + n, 1);
+  // колесо мыши листает месяцы
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    shown = new Date(shown.getFullYear(), shown.getMonth() + (e.deltaY > 0 ? 1 : -1), 1);
   }
+
+  // «Вт, дек» — день недели и месяц коротко
+  const top = $derived.by(() => {
+    const wd = today.toLocaleDateString(locale, { weekday: "short" }).replace(/\./g, "");
+    const mo = today.toLocaleDateString(locale, { month: "short" }).replace(/\./g, "");
+    return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${mo}`;
+  });
 </script>
 
-<div class="cal">
-  <div class="cal-head">
-    <button class="cal-nav" onclick={() => shift(-1)}><Icon iconName="TbChevronLeft" /></button>
-    <button class="cal-title" onclick={() => (shown = new Date(today.getFullYear(), today.getMonth(), 1))} title={tr("today")}>
-      {title}
-    </button>
-    <button class="cal-nav" onclick={() => shift(1)}><Icon iconName="TbChevronRight" /></button>
+{#if dateView}
+  <div class="date">
+    <div class="date-top">{top}</div>
+    <div class="date-day">{today.getDate()}</div>
   </div>
-  <div class="cal-grid">
-    {#each weekdays as w, i (i)}
-      <div class="cal-wd" class:weekend={i >= 5}>{w}</div>
-    {/each}
-    {#each cells as c, i (i)}
-      <div class="cal-day" class:other={!c.cur} class:today={c.today} class:weekend={c.weekend}>{c.d}</div>
-    {/each}
+{:else}
+  <div class="month" onwheel={onWheel} style:--rows={rows}>
+    <div class="month-head">
+      <span>{month}</span>
+      {#if year}<span class="year">{year}</span>{/if}
+    </div>
+    <div class="grid">
+      {#each weekdays as w, i (i)}
+        <div class="wd" class:weekend={i >= 5}>{w}</div>
+      {/each}
+      {#each cells as c, i (i)}
+        <div class="day" class:weekend={c.weekend} class:today={c.today}>
+          {#if c.d}<span>{c.d}</span>{/if}
+        </div>
+      {/each}
+    </div>
   </div>
-</div>
+{/if}
 
 <style>
-  .cal {
+  .month {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    container-type: size;
+    font-weight: 700;
   }
 
-  .cal-head {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .cal-title {
-    flex: 1;
-    border: none;
-    background: transparent;
-    color: var(--desk-fg);
-    font: inherit;
-    font-weight: 600;
-    text-transform: capitalize;
-    cursor: pointer;
-    border-radius: 8px;
-    padding: 2px 0;
-  }
-
-  .cal-nav {
-    width: 26px;
-    height: 24px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--desk-fg-soft);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .cal-nav:hover,
-  .cal-title:hover {
-    background: var(--desk-key);
-  }
-
-  .cal-grid {
+  .grid {
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    grid-auto-rows: 1fr;
-    gap: 2px;
+    grid-template-rows: repeat(calc(var(--rows) + 1), 1fr);
     text-align: center;
     font-variant-numeric: tabular-nums;
+    /* цифры — от высоты строки и ширины столбца, чтобы месяц всегда влезал */
+    font-size: min(calc(100cqh / (var(--rows) + 2) * 0.62), 6.4cqw);
   }
 
-  .cal-wd {
-    font-size: 0.75em;
-    color: var(--desk-fg-soft);
-    text-transform: capitalize;
+  .month-head {
+    display: flex;
+    gap: 0.4em;
+    align-items: center;
+    height: calc(100cqh / (var(--rows) + 2));
+    font-size: min(calc(100cqh / (var(--rows) + 2) * 0.58), 6cqw);
+    letter-spacing: 0.04em;
+    color: var(--w-solid);
+  }
+
+  .year {
+    color: var(--w-fg3);
+  }
+
+  .wd {
+    font-size: 0.86em;
+    color: var(--w-fg2);
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .cal-day {
+  .day {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    font-size: 0.9em;
   }
 
   .weekend {
-    color: var(--desk-fg-soft);
+    color: var(--w-fg2);
   }
 
-  .cal-day.other {
-    opacity: 0.35;
+  .wd.weekend {
+    color: var(--w-fg3);
   }
 
-  .cal-day.today {
-    background: var(--desk-fg);
-    color: var(--desk-bg-solid);
-    font-weight: 600;
-    opacity: 1;
+  .day.today span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 50%;
+    background: var(--w-solid);
+    color: var(--w-on);
+  }
+
+  .date {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+  }
+
+  .date-top {
+    font-size: min(16cqh, 14cqw);
+    font-weight: 700;
+    color: var(--w-fg2);
+    line-height: 1.1;
+  }
+
+  .date-day {
+    font-size: min(66cqh, 52cqw);
+    font-weight: 800;
+    line-height: 0.95;
+    color: var(--w-solid);
+    letter-spacing: -0.03em;
   }
 </style>

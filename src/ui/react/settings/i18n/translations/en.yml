@@ -452,17 +452,34 @@ podokonnik:
     k_note: Note
     k_calendar: Calendar
     add: Add
-    hint: "A new widget appears in the top right corner of the screen, under the windows — minimize them (Win+D) to see it. Hover a widget: a handle to drag it, a lock and settings appear at the top, and a resize corner at the bottom right."
+    hint: "A new widget appears in the top right corner of the screen, under the windows — minimize them (Win+D) to see it. Drag a widget by any spot; right-click it for size, view, style, pinning and removal."
     placed: On the desktop
     locked: Pin in place
     locked_d: The widget can't be moved or resized
-    colors: Color presets
-    colors_d: Background, text and border in one click
     bg: Background and opacity
     text: Text color
     border: Border
     border_d: Color and width; 0 — no border
     radius: Corner radius
+    variant: View
+    v_digital: Digital
+    v_analog: Analog
+    v_month: Month
+    v_date: Today's date
+    size: Size
+    size_d: Like widgets on iPhone and Mac; you can also drag the corner
+    size_s: Small
+    size_m: Medium
+    size_l: Large
+    size_c: Custom
+    style: Style
+    st_night: Night
+    st_ocean: Ocean
+    st_glass: Glass
+    st_light: Light
+    st_custom: Custom colors
+    accent: Accent color
+    accent_d: Colors the digits, glow and buttons
     remove: Remove
     remove_q: Remove this widget from the desktop?
     cancel: Cancel

@@ -50,6 +50,17 @@ pub struct DeskItem {
     pub text: String,
     /// текст заметки
     pub note: String,
+    /// 6.1.4: оформление — night, ocean, glass, light или custom (тогда цвета из bg/text/border)
+    pub style: String,
+    /// акцентный цвет: им окрашены текст, свечение и кнопки
+    pub accent: String,
+    /// вид: clock — digital/analog, calendar — month/date
+    pub variant: String,
+    /// размер: s, m, l или пусто (растянут вручную)
+    pub size: String,
+    /// заголовок заметки и когда её меняли (мс с 1970)
+    pub title: String,
+    pub edited: i64,
 }
 
 impl Default for DeskItem {
@@ -65,10 +76,16 @@ impl Default for DeskItem {
             bg: "#14161c".into(),
             alpha: 78,
             border: "#ffffff".into(),
-            border_w: 1,
-            radius: 16,
+            border_w: 0,
+            radius: 22,
             text: "#ffffff".into(),
             note: String::new(),
+            style: "night".into(),
+            accent: "#7db3ff".into(),
+            variant: String::new(),
+            size: String::new(),
+            title: String::new(),
+            edited: 0,
         }
     }
 }
@@ -97,9 +114,17 @@ pub fn add(kind: &str) -> Result<serde_json::Value> {
     if !KINDS.contains(&kind) {
         return Err("неизвестный виджет".into());
     }
+    let (variant, size) = match kind {
+        "clock" => ("digital", "m"),
+        "calendar" => ("month", "s"),
+        "note" => ("", "s"),
+        _ => ("", "m"),
+    };
     let item = DeskItem {
         id: Uuid::new_v4().to_string(),
         kind: kind.into(),
+        variant: variant.into(),
+        size: size.into(),
         ..Default::default()
     };
     let value = serde_json::to_value(&item)?;

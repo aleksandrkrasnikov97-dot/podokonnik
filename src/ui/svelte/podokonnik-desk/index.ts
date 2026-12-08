@@ -18,11 +18,11 @@ function pick(list: unknown): DeskItem | null {
 
 subscribe(SeelenEvent.PodokonnikDesk, (e) => {
   const it = pick(e.payload);
-  if (it) deskState.item = it;
+  if (it) deskState.receive(it);
 });
 
 const list = (await invoke(SeelenCommand.PodokonnikDeskList)) as unknown as DeskItem[];
-deskState.item = pick(list);
+deskState.receive(pick(list));
 const index = Array.isArray(list) ? list.findIndex((i) => i.id === myId) : 0;
 
 mount(App, { target: document.getElementById("root")! });

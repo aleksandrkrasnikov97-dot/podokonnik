@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
-  import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
+  import { Widget } from "@seelen-ui/lib";
   import { deskState } from "./state.svelte.ts";
+  import { themeVars } from "./theme.ts";
+  import { openMenu } from "./menu.ts";
   import { tr } from "./i18n.ts";
   import Calc from "./kinds/Calc.svelte";
   import Clock from "./kinds/Clock.svelte";
@@ -9,68 +10,42 @@
   import Calendar from "./kinds/Calendar.svelte";
 
   const item = $derived(deskState.item);
+  const vars = $derived(item ? themeVars(item) : "");
 
-  function rgba(hex: string, alpha: number) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
-    const n = m ? parseInt(m[1]!, 16) : 0x14161c;
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.max(0, Math.min(100, alpha)) / 100})`;
-  }
-
-  const frameStyle = $derived(
-    item
-      ? [
-          `--desk-bg: ${rgba(item.bg, item.alpha)}`,
-          `--desk-bg-solid: ${rgba(item.bg, 100)}`,
-          `--desk-border: ${item.borderW > 0 ? `${item.borderW}px solid ${rgba(item.border, 55)}` : "none"}`,
-          `--desk-radius: ${item.radius}px`,
-          `--desk-fg: ${item.text}`,
-          `--desk-fg-soft: ${rgba(item.text, 60)}`,
-          `--desk-key: ${rgba(item.text, 9)}`,
-          `--desk-key-hover: ${rgba(item.text, 18)}`,
-        ].join(";")
-      : "",
-  );
-
-  function move(e: PointerEvent) {
+  // двигать виджет можно за любое место, кроме кнопок и полей ввода
+  function onPointerDown(e: PointerEvent) {
     if (e.button !== 0 || item?.locked) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("button, input, textarea, [data-nodrag]")) return;
     e.preventDefault();
     Widget.self.window.startDragging().catch(console.error);
+  }
+
+  function onContextMenu(e: MouseEvent) {
+    e.preventDefault();
+    openMenu();
   }
 
   function resize(e: PointerEvent) {
     if (e.button !== 0 || item?.locked) return;
     e.preventDefault();
+    e.stopPropagation();
     Widget.self.window.startResizeDragging("SouthEast").catch(console.error);
-  }
-
-  function openSettings() {
-    invoke(SeelenCommand.PodokonnikDeskSettings).catch(console.error);
   }
 </script>
 
 {#if item}
-  <div class="desk" class:locked={item.locked} style={frameStyle}>
-    <div class="desk-bar">
-      {#if !item.locked}
-        <button class="desk-grip" onpointerdown={move} title={tr("move")}>
-          <Icon iconName="TbGripHorizontal" />
-        </button>
-      {:else}
-        <span class="desk-grip-space"></span>
-      {/if}
-      <button
-        class="desk-btn"
-        title={item.locked ? tr("unlock") : tr("lock")}
-        onclick={() => deskState.patch({ locked: !item.locked })}
-      >
-        <Icon iconName={item.locked ? "TbLock" : "TbLockOpen"} />
-      </button>
-      <button class="desk-btn" title={tr("settings")} onclick={openSettings}>
-        <Icon iconName="TbSettings" />
-      </button>
-    </div>
-
-    <div class="desk-body">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="w"
+    class:locked={item.locked}
+    data-style={item.style}
+    style={vars}
+    onpointerdown={onPointerDown}
+    oncontextmenu={onContextMenu}
+  >
+    <div class="w-glow"></div>
+    <div class="w-body">
       {#if item.kind === "calc"}
         <Calc />
       {:else if item.kind === "clock"}
@@ -81,9 +56,10 @@
         <Calendar />
       {/if}
     </div>
-
     {#if !item.locked}
-      <button class="desk-resize" onpointerdown={resize} title={tr("resize")} aria-label={tr("resize")}></button>
+      <button class="w-resize" onpointerdown={resize} title={tr("resize")} aria-label={tr("resize")}>
+        <svg viewBox="0 0 10 10"><path d="M9 3.5 3.5 9M9 7 7 9" /></svg>
+      </button>
     {/if}
   </div>
 {/if}
@@ -100,107 +76,67 @@
   }
 
   :global(body) {
-    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-family: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
     user-select: none;
   }
 
-  .desk {
+  .w {
     position: relative;
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    display: flex;
-    flex-direction: column;
-    background: var(--desk-bg);
-    border: var(--desk-border);
-    border-radius: var(--desk-radius);
-    color: var(--desk-fg);
+    background: var(--w-bg);
+    border: var(--w-border);
+    border-radius: var(--w-radius);
+    color: var(--w-fg);
     overflow: hidden;
+    isolation: isolate;
+    container-type: size;
+    cursor: default;
   }
 
-  .desk-bar {
+  .w-glow {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 6px 8px 0;
-    opacity: 0;
-    transition: opacity 0.15s;
+    inset: 0;
+    background: var(--w-glow);
+    pointer-events: none;
+    z-index: -1;
   }
 
-  .desk:hover .desk-bar {
-    opacity: 1;
-  }
-
-  .desk-grip {
-    flex: 1;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--desk-fg-soft);
-    cursor: grab;
-    font-size: 16px;
-  }
-
-  .desk-grip:hover {
-    background: var(--desk-key);
-  }
-
-  .desk-grip-space {
-    flex: 1;
-  }
-
-  .desk-btn {
-    width: 24px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--desk-fg-soft);
-    cursor: pointer;
-    font-size: 14px;
-  }
-
-  .desk-btn:hover {
-    background: var(--desk-key);
-    color: var(--desk-fg);
-  }
-
-  .desk-body {
-    flex: 1;
-    min-height: 0;
+  .w-body {
+    position: absolute;
+    /* поля — как у виджетов macOS: около 9% короткой стороны */
+    inset: clamp(10px, 9cqmin, 22px);
     display: flex;
     flex-direction: column;
-    padding: 30px 14px 14px;
   }
 
-  .desk-resize {
+  .w-resize {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    right: 2px;
+    bottom: 2px;
     width: 18px;
     height: 18px;
+    padding: 3px;
     border: none;
-    padding: 0;
-    background: linear-gradient(135deg, transparent 50%, var(--desk-fg-soft) 50%, var(--desk-fg-soft) 58%, transparent 58%, transparent 70%, var(--desk-fg-soft) 70%, var(--desk-fg-soft) 78%, transparent 78%);
-    border-bottom-right-radius: var(--desk-radius);
+    background: transparent;
+    color: var(--w-fg3);
     cursor: nwse-resize;
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity 0.2s;
   }
 
-  .desk:hover .desk-resize {
+  .w-resize svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  .w:hover .w-resize {
     opacity: 1;
   }
 </style>

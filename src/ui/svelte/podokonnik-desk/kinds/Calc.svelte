@@ -1,14 +1,15 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { calc } from "./calc.ts";
 
   let display = $state("0");
   let expr = $state("");
+  let pending = $state<string | null>(null);
 
   function sync() {
     display = calc.display;
     expr = calc.expression;
+    pending = calc.pendingOp;
   }
 
   function press(k: string) {
@@ -16,7 +17,8 @@
     sync();
   }
 
-  const keys: { k: string; label?: string; cls?: string }[] = [
+  // как в телефоне: сверху функции, справа действия
+  const keys: { k: string; cls?: "fn" | "op" | "eq" }[] = [
     { k: "C", cls: "fn" },
     { k: "±", cls: "fn" },
     { k: "%", cls: "fn" },
@@ -33,9 +35,9 @@
     { k: "2" },
     { k: "3" },
     { k: "+", cls: "op" },
+    { k: "⌫", cls: "fn" },
     { k: "0" },
     { k: "," },
-    { k: "⌫" },
     { k: "=", cls: "eq" },
   ];
 
@@ -65,20 +67,21 @@
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // длинное число — мельче, чтобы влезало
+  const valueSize = $derived(display.length > 12 ? 0.6 : display.length > 9 ? 0.78 : 1);
 </script>
 
 <div class="calc">
-  <div class="calc-screen">
-    <div class="calc-expr">{expr}</div>
-    <div class="calc-value" style:font-size={display.length > 12 ? "1.5em" : display.length > 9 ? "1.9em" : "2.4em"}>
-      {display}
-    </div>
+  <div class="screen">
+    <div class="expr">{expr || " "}</div>
+    <div class="value" style:--k={valueSize}>{display}</div>
   </div>
-  <div class="calc-keys">
+  <div class="keys">
     {#each keys as key (key.k)}
-      <button class={["calc-key", key.cls]} onclick={() => press(key.k)}>
+      <button class={["key", key.cls, pending === key.k && "active"]} onclick={() => press(key.k)}>
         {#if key.k === "⌫"}
-          <Icon iconName="TbBackspace" />
+          <svg viewBox="0 0 24 24"><path d="M9 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-6-6zM12 10l4 4m0-4-4 4" /></svg>
         {:else}
           {key.k}
         {/if}
@@ -93,72 +96,102 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 3cqh;
   }
 
-  .calc-screen {
+  .screen {
     text-align: right;
-    padding: 0 4px;
+    padding: 0 0.15em;
     overflow: hidden;
   }
 
-  .calc-expr {
-    min-height: 1.2em;
-    font-size: 0.85em;
-    color: var(--desk-fg-soft);
+  .expr {
+    font-size: clamp(11px, 4.2cqh, 18px);
+    font-weight: 600;
+    color: var(--w-fg3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .calc-value {
-    font-weight: 300;
-    line-height: 1.15;
+  .value {
+    font-size: calc(min(14cqh, 19cqw) * var(--k));
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  .calc-keys {
+  .keys {
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 1fr;
-    gap: 6px;
+    grid-template-rows: repeat(5, 1fr);
+    gap: clamp(5px, 2.6cqmin, 10px);
   }
 
-  .calc-key {
+  .key {
+    min-width: 0;
+    min-height: 0;
     border: none;
-    border-radius: 10px;
-    background: var(--desk-key);
-    color: var(--desk-fg);
+    border-radius: 999px;
+    background: var(--w-key);
+    color: var(--w-fg);
     font: inherit;
-    font-size: 1.1em;
+    font-weight: 700;
+    font-size: clamp(13px, min(6.4cqh, 9cqw), 26px);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition:
+      background 0.12s,
+      color 0.12s,
+      transform 0.08s;
   }
 
-  .calc-key:hover {
-    background: var(--desk-key-hover);
+  .key:hover {
+    background: var(--w-key-hover);
   }
 
-  .calc-key.fn {
-    color: var(--desk-fg-soft);
+  .key:active {
+    transform: scale(0.94);
   }
 
-  .calc-key.op {
-    font-size: 1.3em;
+  .key.fn {
+    color: var(--w-fg2);
   }
 
-  .calc-key.eq {
-    background: var(--desk-fg);
-    color: var(--desk-bg-solid, #111);
-    font-size: 1.3em;
+  .key.op,
+  .key.eq {
+    background: color-mix(in srgb, var(--w-solid) 22%, transparent);
+    color: var(--w-solid);
+    font-size: clamp(15px, min(7.6cqh, 11cqw), 30px);
   }
 
-  .calc-key.eq:hover {
-    opacity: 0.85;
+  .key.op:hover {
+    background: color-mix(in srgb, var(--w-solid) 32%, transparent);
+  }
+
+  .key.eq,
+  .key.op.active {
+    background: var(--w-solid);
+    color: var(--w-on);
+  }
+
+  .key.eq:hover {
+    background: color-mix(in srgb, var(--w-solid) 86%, var(--w-fg));
+  }
+
+  .key svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
 </style>

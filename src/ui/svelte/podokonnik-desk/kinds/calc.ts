@@ -1,11 +1,15 @@
 // Простой калькулятор «как в телефоне»: число, действие, число, «=». Повторное «=» повторяет последнее действие.
 
+import { tr } from "../i18n.ts";
+
 type Op = "+" | "−" | "×" | "÷";
+
+const ERROR = tr("error");
 
 const MAX_DIGITS = 15;
 
 function fmt(n: number): string {
-  if (!Number.isFinite(n)) return "Ошибка";
+  if (!Number.isFinite(n)) return ERROR;
   const r = Number.parseFloat(n.toPrecision(12));
   const abs = Math.abs(r);
   if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
@@ -40,8 +44,13 @@ export class Calculator {
   private error = false;
   expression = "";
 
+  /** действие, которое ждёт второе число — его кнопка подсвечена */
+  get pendingOp(): Op | null {
+    return this.fresh ? this.op : null;
+  }
+
   get display(): string {
-    if (this.error) return "Ошибка";
+    if (this.error) return ERROR;
     if (this.fresh && this.acc !== null && this.op === null) return fmt(this.acc);
     const [i, f] = this.input.split(".");
     const int = i!.replace(/\B(?=(\d{3})+(?!\d))/g, " ");

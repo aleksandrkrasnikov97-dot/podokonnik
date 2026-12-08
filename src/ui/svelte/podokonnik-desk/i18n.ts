@@ -1,27 +1,54 @@
-// небольшие подписи виджета; язык — как у системы (Подоконник в основном на русском)
+// подписи виджета; язык — как у системы (Подоконник в основном на русском)
 const RU = {
-  move: "Перетащить",
-  lock: "Закрепить",
-  unlock: "Открепить",
-  settings: "Настроить виджеты",
+  lock: "Закрепить на месте",
+  settings: "Настроить виджеты…",
+  remove: "Убрать с рабочего стола",
   resize: "Изменить размер",
-  note_ph: "Заметка…",
-  today: "Сегодня",
+  size: "Размер",
+  size_s: "Маленький",
+  size_m: "Средний",
+  size_l: "Большой",
+  style: "Оформление",
+  st_night: "Ночь",
+  st_ocean: "Океан",
+  st_glass: "Стекло",
+  st_light: "Светлое",
+  v_digital: "Цифровые часы",
+  v_analog: "Стрелочные часы",
+  v_month: "Месяц",
+  v_date: "Сегодняшняя дата",
+  note_title: "Заметка",
+  note_ph: "Напишите что-нибудь…",
+  error: "Ошибка",
 };
 
 const EN: typeof RU = {
-  move: "Drag",
   lock: "Pin in place",
-  unlock: "Unpin",
-  settings: "Widget settings",
+  settings: "Widget settings…",
+  remove: "Remove from desktop",
   resize: "Resize",
-  note_ph: "Note…",
-  today: "Today",
+  size: "Size",
+  size_s: "Small",
+  size_m: "Medium",
+  size_l: "Large",
+  style: "Style",
+  st_night: "Night",
+  st_ocean: "Ocean",
+  st_glass: "Glass",
+  st_light: "Light",
+  v_digital: "Digital clock",
+  v_analog: "Analog clock",
+  v_month: "Month",
+  v_date: "Today's date",
+  note_title: "Note",
+  note_ph: "Write something…",
+  error: "Error",
 };
 
 const lang = (globalThis.navigator?.language || "ru").toLowerCase();
-export const locale = /^(ru|uk|be|kk)/.test(lang) ? "ru-RU" : lang;
-const dict = /^(ru|uk|be|kk)/.test(lang) ? RU : EN;
+const isRu = /^(ru|uk|be|kk)/.test(lang);
+export const locale = isRu ? "ru-RU" : lang;
+const dict = isRu ? RU : EN;
 
 export function tr(key: keyof typeof RU): string {
   return dict[key];

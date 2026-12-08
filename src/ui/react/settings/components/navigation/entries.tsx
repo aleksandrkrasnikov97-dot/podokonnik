@@ -31,6 +31,7 @@ export function useMainEntries(): NavEntry[] {
     { key: "effects", group: t("podokonnik.menu.g_desk"), route: RoutePath.Effects, label: t("podokonnik.menu.effects"), desc: t("podokonnik.menu.effects_d"), icon: <Icon iconName="TbAdjustmentsHorizontal" />, words: t("podokonnik.menu.effects_w") },
     { key: "pet", route: "/pet", label: t("podokonnik.menu.pet"), desc: t("podokonnik.menu.pet_d"), icon: <Icon iconName="TbPaw" />, words: t("podokonnik.menu.pet_w") },
     { key: "wallpapers", route: WALLPAPER_ROUTE, label: t("podokonnik.menu.wallpapers"), desc: t("podokonnik.menu.wallpapers_d"), icon: <Icon iconName="TbPhoto" />, words: t("podokonnik.menu.wallpapers_w") },
+    { key: "desk", route: "/desk", label: t("podokonnik.menu.desk"), desc: t("podokonnik.menu.desk_d"), icon: <Icon iconName="TbLayoutGrid" />, words: t("podokonnik.menu.desk_w") },
     { key: "look", group: t("podokonnik.menu.g_win"), route: LookRoute, label: t("podokonnik.menu.look"), desc: t("podokonnik.menu.look_d"), icon: <Icon iconName="TbDeviceDesktop" />, words: t("podokonnik.menu.look_w") },
     { key: "cursors", route: "/cursors", label: t("podokonnik.menu.cursors"), desc: t("podokonnik.menu.cursors_d"), icon: <Icon iconName="TbPointer" />, words: t("podokonnik.menu.cursors_w") },
     { key: "icons", route: "/icons", label: t("podokonnik.menu.icons"), desc: t("podokonnik.menu.icons_d"), icon: <Icon iconName="TbApps" />, words: t("podokonnik.menu.icons_w") },

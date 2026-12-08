@@ -446,6 +446,26 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  desk:
+    k_calc: Calculator
+    k_clock: Clock
+    k_note: Note
+    k_calendar: Calendar
+    add: Add
+    hint: "A new widget appears in the top right corner of the screen, under the windows — minimize them (Win+D) to see it. Hover a widget: a handle to drag it, a lock and settings appear at the top, and a resize corner at the bottom right."
+    placed: On the desktop
+    locked: Pin in place
+    locked_d: The widget can't be moved or resized
+    colors: Color presets
+    colors_d: Background, text and border in one click
+    bg: Background and opacity
+    text: Text color
+    border: Border
+    border_d: Color and width; 0 — no border
+    radius: Corner radius
+    remove: Remove
+    remove_q: Remove this widget from the desktop?
+    cancel: Cancel
   we:
     title: "Wallpapers from Wallpaper Engine"
     lead: "Steam Workshop subscriptions and your own projects. Videos, scenes and web wallpapers go to “Mine”; application wallpapers are not supported. Files on the same drive are not copied — they take no extra space."
@@ -598,6 +618,7 @@ podokonnik:
     widget_window_manager: Windows arrange themselves in tiles.
     wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
     cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
+    desk: A calculator, clock, note and calendar right on the desktop. Drag them, resize from the corner, pin them in place and recolor them. Widgets stay under program windows and never cover them.
     music: A playlist for every season, your own files and internet radio.
     pet: 'Build your own pet: it walks along window edges and the taskbar, sleeps and chases the cursor. It lives even when weather effects are off.'
     icons: Icons for folders, This PC, the Recycle Bin and program and game shortcuts. Pick a pack — the needed icons download and apply at once. Everything can be restored with one button.
@@ -744,6 +765,9 @@ podokonnik:
     music: Music
     music_d: Playlists and radio
     music_w: music radio tracks sound songs player sleep timer
+    desk: Widgets
+    desk_d: Calculator, clock, notes
+    desk_w: widgets calculator clock note notes calendar desktop gadgets
     pet: Pet
     pet_d: A critter on your windows
     pet_w: pet cat dog bird animal house

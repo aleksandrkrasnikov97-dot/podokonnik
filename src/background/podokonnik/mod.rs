@@ -5,6 +5,7 @@
 
 mod community;
 pub mod cursors;
+mod desk;
 mod cursors_web;
 mod ebm;
 mod hotkeys;
@@ -189,6 +190,7 @@ pub fn start() {
     wall_seasons::start();
     cursors::start();
     music::start();
+    desk::start();
     hotkeys::sync(settings.hotkeys);
     weather::start();
     start_power_watch();
@@ -368,6 +370,26 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_vpn_button(on: bool) -> Result<()> {
         vpn::set_button(on)
+    }
+
+    pub fn podokonnik_desk_list() -> serde_json::Value {
+        desk::list()
+    }
+
+    pub fn podokonnik_desk_add(kind: String) -> Result<serde_json::Value> {
+        desk::add(&kind)
+    }
+
+    pub fn podokonnik_desk_update(id: String, patch: serde_json::Value) -> Result<()> {
+        desk::update(&id, patch)
+    }
+
+    pub fn podokonnik_desk_remove(id: String) -> Result<()> {
+        desk::remove(&id)
+    }
+
+    pub fn podokonnik_desk_settings() -> Result<()> {
+        crate::widgets::show_settings_at("/desk")
     }
 
     pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {

@@ -273,9 +273,46 @@ fn monitors() -> Vec<Rect> {
     v
 }
 
-fn setup_surface(sf: &mut Surface, cv: &mut Canvas) {
+/// где держать окно эффектов: весь экран, а если на мониторе игра на весь экран — только остальные мониторы.
+/// None — окно прячем совсем (игра на единственном мониторе).
+/// 6.1.4: прозрачное окно поверх игры мешало играм: в Доте камера не двигалась от верхнего и боковых краёв
+/// (внизу работала — там окно оставляло строку пикселей для панели задач)
+fn target_area(hole: Option<Rect>, mons: &[Rect]) -> Option<(i32, i32, i32, i32)> {
+    let va = virtual_area();
+    let Some(h) = hole else {
+        return Some(va);
+    };
+    let inter = |a: &Rect, b: &Rect| a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    let mut bb: Option<Rect> = None;
+    for m in mons.iter().filter(|m| !inter(m, &h)) {
+        bb = Some(match bb {
+            None => *m,
+            Some(b) => Rect {
+                l: b.l.min(m.l),
+                t: b.t.min(m.t),
+                r: b.r.max(m.r),
+                b: b.b.max(m.b),
+            },
+        });
+    }
+    let b = bb?;
+    if inter(&b, &h) {
+        return None;
+    }
+    // строки пикселей у спрятанной панели задач оставляем так же, как для всего экрана
+    let l = b.l.max(va.0);
+    let t = b.t.max(va.1);
+    let r = b.r.min(va.0 + va.2);
+    let bt = b.b.min(va.1 + va.3);
+    if r <= l || bt <= t {
+        return None;
+    }
+    Some((l, t, r - l, bt - t))
+}
+
+fn setup_surface(sf: &mut Surface, cv: &mut Canvas, area: (i32, i32, i32, i32)) {
     sf.free();
-    let (vx, vy, w, h) = virtual_area();
+    let (vx, vy, w, h) = area;
     sf.vx = vx;
     sf.vy = vy;
     sf.w = w;
@@ -309,6 +346,29 @@ fn setup_surface(sf: &mut Surface, cv: &mut Canvas) {
         SetWindowPos(sf.hwnd, HWND_TOPMOST, vx, vy, w, h, SWP_NOACTIVATE);
     }
     present(sf, None);
+}
+
+/// поставить окно эффектов на нужное место (или спрятать, если рисовать негде)
+fn place(sf: &mut Surface, cv: &mut Canvas, eng: &mut Engine, hidden: &mut bool, area: Option<(i32, i32, i32, i32)>) {
+    match area {
+        None => {
+            if !*hidden {
+                *hidden = true;
+                unsafe { ShowWindow(sf.hwnd, SW_HIDE) };
+            }
+        }
+        Some(a) => {
+            if a != (sf.vx, sf.vy, sf.w, sf.h) {
+                setup_surface(sf, cv, a);
+                eng.caps.clear();
+                WINS_DIRTY.store(true, Ordering::Relaxed);
+            }
+            if *hidden {
+                *hidden = false;
+                unsafe { ShowWindow(sf.hwnd, SW_SHOWNOACTIVATE) };
+            }
+        }
+    }
 }
 
 fn present(sf: &Surface, dirty: Option<RECT>) {
@@ -862,7 +922,8 @@ pub fn run(shared: Arc<Shared>) {
             w: 0,
             h: 0,
         };
-        setup_surface(&mut sf, &mut cv);
+        setup_surface(&mut sf, &mut cv, virtual_area());
+        let mut hidden = false;
         let mut mons = monitors();
         let mut works = work_areas(&mons);
         let mut period = false;
@@ -922,14 +983,9 @@ pub fn run(shared: Arc<Shared>) {
             scr_age += dt;
             if scr_age > 1.0 {
                 scr_age = 0.0;
-                let va = virtual_area();
-                if va != (sf.vx, sf.vy, sf.w, sf.h) {
-                    setup_surface(&mut sf, &mut cv);
-                    eng.caps.clear();
-                    WINS_DIRTY.store(true, Ordering::Relaxed);
-                }
                 mons = monitors();
                 works = work_areas(&mons);
+                place(&mut sf, &mut cv, &mut eng, &mut hidden, target_area(hole, &mons));
             }
             sea_age += dt;
             if sea_age > 60.0 {
@@ -942,11 +998,15 @@ pub fn run(shared: Arc<Shared>) {
             fs_age += dt;
             if fs_age > 0.25 {
                 fs_age = 0.0;
+                let was = hole;
                 hole = if set.hide_fullscreen || set.hide_maximized {
                     fullscreen_monitor(hwnd, set.hide_maximized)
                 } else {
                     None
                 };
+                if hole != was {
+                    place(&mut sf, &mut cv, &mut eng, &mut hidden, target_area(hole, &mons));
+                }
             }
             let w = World {
                 vx: sf.vx,
@@ -967,9 +1027,10 @@ pub fn run(shared: Arc<Shared>) {
                 work: work_area(),
                 works: works.clone(),
             };
-            let covered = hole.is_some_and(|h| {
-                h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
-            });
+            let covered = hidden
+                || hole.is_some_and(|h| {
+                    h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
+                });
             // игра мышкой: зимой снежки, весной-летом цветы и трава, осенью листва
             let want_play = set.interact && (set.enabled || eng.any_snow() || eng.play.any());
             if want_play {
@@ -1061,7 +1122,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             top_age += dt;
-            if top_age > 2.0 {
+            if top_age > 2.0 && !hidden {
                 top_age = 0.0;
                 SetWindowPos(
                     hwnd,

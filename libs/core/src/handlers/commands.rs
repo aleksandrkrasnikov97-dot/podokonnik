@@ -814,6 +814,12 @@ slu_commands_declaration! {
     PodokonnikWindowsGet = podokonnik_windows_get() -> PodokonnikWindows,
     PodokonnikWindowsSet = @fallible() podokonnik_windows_set(settings: PodokonnikWindows),
     PodokonnikDockRect = podokonnik_dock_rect(id: String, rect: Option<Vec<i32>>, radius: f32),
+    // Подоконник 6.1.4: виджеты на рабочем столе
+    PodokonnikDeskList = podokonnik_desk_list() -> serde_json::Value,
+    PodokonnikDeskAdd = @fallible() podokonnik_desk_add(kind: String) -> serde_json::Value,
+    PodokonnikDeskUpdate = @fallible() podokonnik_desk_update(id: String, patch: serde_json::Value),
+    PodokonnikDeskRemove = @fallible() podokonnik_desk_remove(id: String),
+    PodokonnikDeskSettings = @fallible() podokonnik_desk_settings(),
     PodokonnikVpnGet = podokonnik_vpn_get() -> PodokonnikVpn,
     PodokonnikVpnSet = @async() @fallible() podokonnik_vpn_set(on: bool),
     PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),

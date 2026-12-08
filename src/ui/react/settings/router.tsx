@@ -9,6 +9,7 @@ import { LookView } from "./modules/look/infra.tsx";
 import { WallpapersPage } from "./modules/wallpapers/infra.tsx";
 import { CursorsPage } from "./modules/cursors/infra.tsx";
 import { MusicPage } from "./modules/music/infra.tsx";
+import { DeskPage } from "./modules/desk/infra.tsx";
 import { PetPage } from "./modules/pet/infra.tsx";
 import { StudioPage } from "./modules/studio/infra.tsx";
 import { VpnPage } from "./modules/vpn/infra.tsx";
@@ -37,6 +38,7 @@ export function Routing() {
         <Route path="wallpapers" Component={WallpapersPage} />
         <Route path="cursors" Component={CursorsPage} />
         <Route path="music" Component={MusicPage} />
+        <Route path="desk" Component={DeskPage} />
         <Route path="pet" Component={PetPage} />
         <Route path="studio" Component={StudioPage} />
         <Route path="vpn" Component={VpnPage} />

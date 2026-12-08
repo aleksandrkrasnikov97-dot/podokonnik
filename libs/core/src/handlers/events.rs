@@ -168,6 +168,8 @@ slu_events_declaration! {
     PodokonnikTod(PodokonnikTod) as "podokonnik::tod",
     // Подоконник: VPN (Happ)
     PodokonnikVpn(PodokonnikVpn) as "podokonnik::vpn",
+    // Подоконник: виджеты на рабочем столе
+    PodokonnikDesk(serde_json::Value) as "podokonnik::desk",
     // Подоконник: музыка
     PodokonnikMusicChanged(PodokonnikMusicState) as "podokonnik::music-changed",
     @queued()

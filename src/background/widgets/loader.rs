@@ -283,6 +283,14 @@ impl WidgetPod {
             crate::widgets::webview::set_low_memory_target(&window.0);
         }
 
+        // Подоконник 6.1.4: виджеты на рабочем столе — над значками, но под программами (это делает podokonnik::desk);
+        // «всегда снизу» уводило бы их под сам рабочий стол. Фокус нужен, чтобы печатать заметку и считать с клавиатуры.
+        if definition.id.as_str() == "@seelen/podokonnik-desk" {
+            use crate::error::ResultLogExt;
+            window.0.set_always_on_bottom(false).log_error();
+            window.0.set_focusable(true).log_error();
+        }
+
         // Подоконник 6.0.9: под «Пуском» — настоящее размытие рабочего стола (Windows 10 и 11)
         #[cfg(windows)]
         if definition.id.as_str() == "@seelen/apps-menu"
@@ -550,6 +558,7 @@ pub fn start_idle_reaper() {
                 if !deploy.definition.lazy
                     || id.as_str() == "@seelen/podokonnik-player"
                     || id.as_str() == "@seelen/apps-menu"
+                    || id.as_str() == "@seelen/podokonnik-desk"
                 {
                     return;
                 }

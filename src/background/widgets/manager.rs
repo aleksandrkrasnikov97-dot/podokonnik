@@ -78,6 +78,10 @@ impl WidgetManager {
             if keep_player && id.as_str() == "@seelen/podokonnik-player" {
                 return;
             }
+            // 6.1.4: меню «Пуск» не закрываем — иначе в игре по Win оно создавалось заново и открывалось с задержкой
+            if id.as_str() == "@seelen/apps-menu" {
+                return;
+            }
             deploy.pods.clear();
         });
     }

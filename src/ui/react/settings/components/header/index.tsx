@@ -143,6 +143,8 @@ export function PageTitle() {
     label = t("podokonnik.menu.studio");
   } else if (parts[0] === "pet") {
     label = t("podokonnik.menu.pet");
+  } else if (parts[0] === "desk") {
+    label = t("podokonnik.menu.desk");
   } else if (parts[0] === "music") {
     label = t("podokonnik.menu.music");
   } else if (parts[0] === "cursors") {

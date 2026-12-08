@@ -17,7 +17,7 @@ use crate::app::emit_to_webviews;
 use crate::error::Result;
 use crate::utils::constants::SEELEN_COMMON;
 use crate::utils::lock_free::TracedMutex;
-use crate::widgets::WidgetWebviewLabel;
+use crate::widgets::webview::WidgetWebviewLabel;
 use crate::widgets::manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER};
 
 pub const DESK_WIDGET: &str = "@seelen/podokonnik-desk";

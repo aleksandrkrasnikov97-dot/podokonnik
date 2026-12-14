@@ -1,10 +1,11 @@
-// Подоконник 6.1.4: «Виджеты» — калькулятор, часы, заметка и календарь прямо на рабочем столе.
-// Оформление в духе виджетов macOS: тёмная плитка со свечением акцентного цвета, крупные цифры, размеры S/M/L.
+// Подоконник 6.1.4: «Виджеты» — часы, календарь, заметка, калькулятор и плеер прямо на рабочем столе.
+// Оформление в духе виджетов macOS; у каждого виджета — своё оформление и тонкая настройка стекла.
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, ColorPicker, Popconfirm, Segmented } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 
@@ -14,24 +15,30 @@ type Style = "night" | "ocean" | "glass" | "light" | "custom";
 
 interface DeskItem {
   id: string;
-  kind: "calc" | "clock" | "note" | "calendar";
+  kind: "calc" | "clock" | "note" | "calendar" | "player";
   locked: boolean;
   bg: string;
   alpha: number;
-  border: string;
-  borderW: number;
   radius: number;
   text: string;
-  note: string;
   style: Style;
   accent: string;
   variant: string;
   size: "s" | "m" | "l" | "";
+  tint: number;
+  glow: number;
+  edge: number;
+  sheen: boolean;
+  shadow: boolean;
+  font: string;
+  fg: string;
+  coverBg: boolean;
 }
 
 const KINDS: { kind: DeskItem["kind"]; icon: string }[] = [
   { kind: "clock", icon: "TbClock" },
   { kind: "calendar", icon: "TbCalendar" },
+  { kind: "player", icon: "TbMusic" },
   { kind: "note", icon: "TbNote" },
   { kind: "calc", icon: "TbCalculator" },
 ];
@@ -50,14 +57,31 @@ const STYLES: { style: Style; swatch: string }[] = [
   { style: "custom", swatch: "conic-gradient(#ff8fc0, #f5cf6b, #6fe0b8, #7db3ff, #9b8cff, #ff8fc0)" },
 ];
 
-const ACCENTS = ["#7db3ff", "#9b8cff", "#6fe0b8", "#f5cf6b", "#ffb38a", "#ff8fc0"];
+/** сколько чего у оформления «как задумано» — то же, что в самом виджете (theme.ts) */
+const STYLE_DEFAULTS: Record<Style, { tint: number; glow: number; edge: number }> = {
+  glass: { tint: 12, glow: 35, edge: 70 },
+  night: { tint: 100, glow: 45, edge: 12 },
+  ocean: { tint: 100, glow: 40, edge: 25 },
+  light: { tint: 100, glow: 35, edge: 20 },
+  custom: { tint: 80, glow: 0, edge: 0 },
+};
+
+const ACCENTS = ["#7db3ff", "#9b8cff", "#6fe0b8", "#f5cf6b", "#ffb38a", "#ff8fc0", "#ffffff"];
+const FONTS = ["", "strict", "mono", "serif", "hand"];
+
+const FINE_RESET: Partial<DeskItem> = { tint: -1, glow: -1, edge: -1, sheen: true, shadow: true, font: "", fg: "" };
 
 export function DeskPage() {
   const { t } = useTranslation();
   const [list, setList] = useState<DeskItem[] | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [params] = useSearchParams();
+  const target = params.get("w");
 
   useEffect(() => {
-    invoke(SeelenCommand.PodokonnikDeskList).then((l) => setList(Array.isArray(l) ? (l as unknown as DeskItem[]) : []));
+    invoke(SeelenCommand.PodokonnikDeskList).then((l) =>
+      setList(Array.isArray(l) ? (l as unknown as DeskItem[]) : [])
+    );
     const un = subscribe(SeelenEvent.PodokonnikDesk, ({ payload }) => {
       if (Array.isArray(payload)) setList(payload as unknown as DeskItem[]);
     });
@@ -65,6 +89,17 @@ export function DeskPage() {
       un.then((f) => f());
     };
   }, []);
+
+  // открыли из меню виджета — прокрутить к нему и раскрыть тонкую настройку
+  const loaded = list !== null;
+  useEffect(() => {
+    if (!target || !loaded) return;
+    setOpen((o) => ({ ...o, [target]: true }));
+    setTimeout(
+      () => document.getElementById(`desk-${target}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
+  }, [target, loaded]);
 
   if (!list) return null;
 
@@ -78,6 +113,22 @@ export function DeskPage() {
   const remove = (id: string) => invoke(SeelenCommand.PodokonnikDeskRemove, { id });
 
   const count: Record<string, number> = {};
+
+  /** ползунок тонкой настройки: −1 в данных — «как задумано», показываем число оформления */
+  const fine = (it: DeskItem, key: "tint" | "glow" | "edge") => {
+    const auto = STYLE_DEFAULTS[it.style]?.[key] ?? 50;
+    const v = it[key] >= 0 ? it[key] : auto;
+    return (
+      <PkRange
+        value={v}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={(x) => local(it.id, { [key]: x })}
+        onChangeComplete={(x) => patch(it.id, { [key]: x })}
+      />
+    );
+  };
 
   return (
     <>
@@ -99,9 +150,9 @@ export function DeskPage() {
         count[it.kind] = (count[it.kind] ?? 0) + 1;
         const name = `${t(`podokonnik.desk.k_${it.kind}`)}${count[it.kind]! > 1 ? ` ${count[it.kind]}` : ""}`;
         const variants = VARIANTS[it.kind];
-        const custom = it.style === "custom";
+        const isOpen = !!open[it.id];
         return (
-          <div key={it.id} className={cs.item}>
+          <div key={it.id} id={`desk-${it.id}`} className={cs.item}>
             <div className={cs.itemHead}>
               <Icon iconName={(KINDS.find((k) => k.kind === it.kind)?.icon ?? "TbApps") as any} />
               <b>{name}</b>
@@ -153,80 +204,107 @@ export function DeskPage() {
                   ))}
                 </div>
               </PkRow>
-              {!custom && (
-                <PkRow title={t("podokonnik.desk.accent")} desc={t("podokonnik.desk.accent_d")}>
-                  <div className={cs.accents}>
-                    {ACCENTS.map((c) => (
-                      <button
-                        key={c}
-                        className={cs.accent}
-                        style={{ background: c }}
-                        aria-pressed={it.accent?.toLowerCase() === c}
-                        aria-label={c}
-                        onClick={() => patch(it.id, { accent: c })}
-                      />
-                    ))}
-                    <ColorPicker
-                      size="small"
-                      value={it.accent}
-                      disabledAlpha
-                      onChangeComplete={(c) => patch(it.id, { accent: c.toHexString() })}
-                    />
-                  </div>
+              {it.style === "custom" && (
+                <PkRow title={t("podokonnik.desk.bg")}>
+                  <ColorPicker
+                    value={it.bg}
+                    disabledAlpha
+                    onChangeComplete={(c) => patch(it.id, { bg: c.toHexString() })}
+                  />
                 </PkRow>
               )}
-              {custom && (
-                <>
-                  <PkRow title={t("podokonnik.desk.bg")}>
-                    <ColorPicker
-                      value={it.bg}
-                      disabledAlpha
-                      onChangeComplete={(c) => patch(it.id, { bg: c.toHexString() })}
+              <PkRow title={t("podokonnik.desk.accent")} desc={t("podokonnik.desk.accent_d")}>
+                <div className={cs.accents}>
+                  {ACCENTS.map((c) => (
+                    <button
+                      key={c}
+                      className={cs.accent}
+                      style={{ background: c }}
+                      aria-pressed={it.accent?.toLowerCase() === c}
+                      aria-label={c}
+                      onClick={() => patch(it.id, { accent: c })}
                     />
-                    <PkRange
-                      value={it.alpha}
-                      onChange={(alpha) => local(it.id, { alpha })}
-                      onChangeComplete={(alpha) => patch(it.id, { alpha })}
-                    />
-                  </PkRow>
-                  <PkRow title={t("podokonnik.desk.text")}>
-                    <ColorPicker
-                      value={it.text}
-                      disabledAlpha
-                      onChangeComplete={(c) => patch(it.id, { text: c.toHexString() })}
-                    />
-                  </PkRow>
-                  <PkRow title={t("podokonnik.desk.border")} desc={t("podokonnik.desk.border_d")}>
-                    <ColorPicker
-                      value={it.border}
-                      disabledAlpha
-                      disabled={it.borderW === 0}
-                      onChangeComplete={(c) => patch(it.id, { border: c.toHexString() })}
-                    />
-                    <PkRange
-                      value={it.borderW}
-                      min={0}
-                      max={6}
-                      unit=" px"
-                      onChange={(borderW) => local(it.id, { borderW })}
-                      onChangeComplete={(borderW) => patch(it.id, { borderW })}
-                    />
-                  </PkRow>
-                </>
-              )}
-              <PkRow title={t("podokonnik.desk.radius")}>
-                <PkRange
-                  value={it.radius}
-                  min={0}
-                  max={40}
-                  unit=" px"
-                  onChange={(radius) => local(it.id, { radius })}
-                  onChangeComplete={(radius) => patch(it.id, { radius })}
-                />
+                  ))}
+                  <ColorPicker
+                    size="small"
+                    value={it.accent}
+                    disabledAlpha
+                    onChangeComplete={(c) => patch(it.id, { accent: c.toHexString() })}
+                  />
+                </div>
               </PkRow>
+              {it.kind === "player" && (
+                <PkRow title={t("podokonnik.desk.cover_bg")} desc={t("podokonnik.desk.cover_bg_d")}>
+                  <PkSwitch value={it.coverBg} onChange={(coverBg) => patch(it.id, { coverBg })} />
+                </PkRow>
+              )}
               <PkRow title={t("podokonnik.desk.locked")} desc={t("podokonnik.desk.locked_d")}>
                 <PkSwitch value={it.locked} onChange={(locked) => patch(it.id, { locked })} />
               </PkRow>
+
+              <button className={cs.fineToggle} onClick={() => setOpen({ ...open, [it.id]: !isOpen })}>
+                <Icon iconName="TbAdjustmentsHorizontal" />
+                <span>{t("podokonnik.desk.fine")}</span>
+                <Icon iconName="TbChevronDown" className={isOpen ? cs.chevOpen : undefined} />
+              </button>
+
+              {isOpen && (
+                <>
+                  <PkRow
+                    title={t("podokonnik.desk.tint")}
+                    desc={t(`podokonnik.desk.tint_d_${it.style === "glass" ? "glass" : "tile"}`)}
+                  >
+                    {fine(it, "tint")}
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.glow")} desc={t("podokonnik.desk.glow_d")}>
+                    {fine(it, "glow")}
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.edge")} desc={t("podokonnik.desk.edge_d")}>
+                    {fine(it, "edge")}
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.sheen")} desc={t("podokonnik.desk.sheen_d")}>
+                    <PkSwitch value={it.sheen} onChange={(sheen) => patch(it.id, { sheen })} />
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.shadow")} desc={t("podokonnik.desk.shadow_d")}>
+                    <PkSwitch value={it.shadow} onChange={(shadow) => patch(it.id, { shadow })} />
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.font")}>
+                    <Segmented
+                      value={it.font || ""}
+                      options={FONTS.map((f) => ({ value: f, label: t(`podokonnik.desk.f_${f || "system"}`) }))}
+                      onChange={(font) => patch(it.id, { font: String(font) })}
+                    />
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.fg")} desc={t("podokonnik.desk.fg_d")}>
+                    <PkSwitch
+                      value={!!it.fg}
+                      onChange={(on) => patch(it.id, { fg: on ? (it.style === "light" ? "#1b2333" : "#ffffff") : "" })}
+                    />
+                    {!!it.fg && (
+                      <ColorPicker
+                        value={it.fg}
+                        disabledAlpha
+                        onChangeComplete={(c) => patch(it.id, { fg: c.toHexString() })}
+                      />
+                    )}
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.radius")}>
+                    <PkRange
+                      value={it.radius}
+                      min={0}
+                      max={40}
+                      unit=" px"
+                      onChange={(radius) => local(it.id, { radius })}
+                      onChangeComplete={(radius) => patch(it.id, { radius })}
+                    />
+                  </PkRow>
+                  <PkRow title={t("podokonnik.desk.reset")} desc={t("podokonnik.desk.reset_d")}>
+                    <Button onClick={() => patch(it.id, { ...FINE_RESET, radius: 22 })}>
+                      <Icon iconName="TbRestore" /> {t("podokonnik.desk.reset_btn")}
+                    </Button>
+                  </PkRow>
+                </>
+              )}
             </PkGroup>
           </div>
         );

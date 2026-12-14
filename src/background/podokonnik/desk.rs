@@ -1,4 +1,4 @@
-//! Подоконник 6.1.4: виджеты на рабочем столе — калькулятор, часы, заметка, календарь.
+//! Подоконник 6.1.4: виджеты на рабочем столе — калькулятор, часы, заметка, календарь, плеер.
 //!
 //! Каждый виджет — отдельное окно `@seelen/podokonnik-desk` (экземпляр по своему id): его можно двигать,
 //! менять размер, закрепить и перекрасить. Окна живут прямо над значками рабочего стола и под всеми
@@ -21,7 +21,7 @@ use crate::widgets::webview::WidgetWebviewLabel;
 use crate::widgets::manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER};
 
 pub const DESK_WIDGET: &str = "@seelen/podokonnik-desk";
-const KINDS: [&str; 4] = ["calc", "clock", "note", "calendar"];
+const KINDS: [&str; 5] = ["calc", "clock", "note", "calendar", "player"];
 
 static DESK: LazyLock<TracedMutex<Vec<DeskItem>>> = LazyLock::new(|| TracedMutex::new(load()));
 /// 6.1.4: виджеты в оформлении «Стекло» — настоящее размытие рабочего стола под ними; значение — скругление в пикселях
@@ -64,6 +64,19 @@ pub struct DeskItem {
     /// заголовок заметки и когда её меняли (мс с 1970)
     pub title: String,
     pub edited: i64,
+    /// тонкая настройка (−1 — как задумано оформлением): плотность фона, свечение, светящийся край
+    pub tint: i32,
+    pub glow: i32,
+    pub edge: i32,
+    /// отблеск на стекле и тень под текстом
+    pub sheen: bool,
+    pub shadow: bool,
+    /// шрифт: "" системный, strict, mono, serif, hand
+    pub font: String,
+    /// свой цвет текста ("" — авто)
+    pub fg: String,
+    /// плеер: размытая обложка вместо фона
+    pub cover_bg: bool,
 }
 
 impl Default for DeskItem {
@@ -89,6 +102,14 @@ impl Default for DeskItem {
             size: String::new(),
             title: String::new(),
             edited: 0,
+            tint: -1,
+            glow: -1,
+            edge: -1,
+            sheen: true,
+            shadow: true,
+            font: String::new(),
+            fg: String::new(),
+            cover_bg: true,
         }
     }
 }
@@ -130,6 +151,7 @@ pub fn add(kind: &str) -> Result<serde_json::Value> {
         "clock" => ("digital", "m"),
         "calendar" => ("month", "s"),
         "note" => ("", "s"),
+        "player" => ("", "m"),
         _ => ("", "m"),
     };
     let item = DeskItem {

@@ -1,7 +1,7 @@
 // подписи виджета; язык — как у системы (Подоконник в основном на русском)
 const RU = {
   lock: "Закрепить на месте",
-  settings: "Настроить виджеты…",
+  settings: "Настроить этот виджет…",
   remove: "Убрать с рабочего стола",
   resize: "Изменить размер",
   size: "Размер",
@@ -20,11 +20,15 @@ const RU = {
   note_title: "Заметка",
   note_ph: "Напишите что-нибудь…",
   error: "Ошибка",
+  pl_unknown: "Без названия",
+  pl_idle: "Ничего не играет",
+  pl_radio: "Радио",
+  pl_podokonnik: "Подоконник",
 };
 
 const EN: typeof RU = {
   lock: "Pin in place",
-  settings: "Widget settings…",
+  settings: "Customize this widget…",
   remove: "Remove from desktop",
   resize: "Resize",
   size: "Size",
@@ -43,6 +47,10 @@ const EN: typeof RU = {
   note_title: "Note",
   note_ph: "Write something…",
   error: "Error",
+  pl_unknown: "Untitled",
+  pl_idle: "Nothing playing",
+  pl_radio: "Radio",
+  pl_podokonnik: "Podokonnik",
 };
 
 const lang = (globalThis.navigator?.language || "ru").toLowerCase();

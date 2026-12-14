@@ -156,6 +156,13 @@
     background: var(--w-key-hover);
   }
 
+  /* на стекле кнопки — стеклянные капли с бликом сверху */
+  :global([data-style="glass"]) .key {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, #ffffff 4%, transparent);
+  }
+
   .key:active {
     transform: scale(0.94);
   }

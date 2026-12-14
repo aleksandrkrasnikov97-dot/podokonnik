@@ -480,6 +480,32 @@ podokonnik:
     st_custom: Custom colors
     accent: Accent color
     accent_d: Colors the digits, glow and buttons
+    k_player: Player
+    cover_bg: Cover as background
+    cover_bg_d: A blurred cover of what's playing under the player
+    fine: Fine-tuning
+    tint: Background density
+    tint_d_glass: How dark the glass is; lower is clearer
+    tint_d_tile: How opaque the tile is
+    glow: Glow
+    glow_d: Soft accent-colored light from the corner
+    edge: Glowing edge
+    edge_d: A thin bright rim, like the edge of glass
+    sheen: Sheen
+    sheen_d: Light reflection on top and a diagonal streak
+    shadow: Text shadow
+    shadow_d: Text reads better on bright wallpapers
+    font: Font
+    f_system: Regular
+    f_strict: Strict
+    f_mono: Mono
+    f_serif: Serif
+    f_hand: Handwritten
+    fg: Custom text color
+    fg_d: Otherwise text is tinted with the accent
+    reset: Defaults
+    reset_d: Return fine-tuning to the style defaults
+    reset_btn: Reset
     remove: Remove
     remove_q: Remove this widget from the desktop?
     cancel: Cancel
@@ -635,7 +661,7 @@ podokonnik:
     widget_window_manager: Windows arrange themselves in tiles.
     wallpapers: A video, picture or live scene replaces the desktop background, under the icons. Wallpapers are downloaded only when you pick them. Add your own videos and pictures with “Add file”.
     cursors: Your own cursor for all of Windows and a trail behind the mouse. Pick a tile — the pack downloads and applies at once.
-    desk: A calculator, clock, note and calendar right on the desktop. Drag them, resize from the corner, pin them in place and recolor them. Widgets stay under program windows and never cover them.
+    desk: A clock, calendar, player, note and calculator right on the desktop. Drag them, resize from the corner, pin them in place and recolor them. Widgets stay under program windows and never cover them.
     music: A playlist for every season, your own files and internet radio.
     pet: 'Build your own pet: it walks along window edges and the taskbar, sleeps and chases the cursor. It lives even when weather effects are off.'
     icons: Icons for folders, This PC, the Recycle Bin and program and game shortcuts. Pick a pack — the needed icons download and apply at once. Everything can be restored with one button.
@@ -783,7 +809,7 @@ podokonnik:
     music_d: Playlists and radio
     music_w: music radio tracks sound songs player sleep timer
     desk: Widgets
-    desk_d: Calculator, clock, notes
+    desk_d: Clock, player, notes
     desk_w: widgets calculator clock note notes calendar desktop gadgets
     pet: Pet
     pet_d: A critter on your windows

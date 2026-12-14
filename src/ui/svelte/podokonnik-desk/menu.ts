@@ -26,7 +26,7 @@ Widget.self.webview.listen(EVENT, ({ payload }) => {
       deskState.patch({ style: value as DeskItem["style"] });
       break;
     case "settings":
-      invoke(SeelenCommand.PodokonnikDeskSettings).catch(console.error);
+      invoke(SeelenCommand.PodokonnikDeskSettings, { id: deskState.item?.id ?? null }).catch(console.error);
       break;
     case "remove":
       if (deskState.item) invoke(SeelenCommand.PodokonnikDeskRemove, { id: deskState.item.id }).catch(console.error);

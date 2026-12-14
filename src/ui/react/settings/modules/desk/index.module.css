@@ -1,6 +1,6 @@
 .add {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
 }
 
@@ -118,4 +118,32 @@
     outline: 2px solid var(--pk-accent);
     outline-offset: 2px;
   }
+}
+
+.fineToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  border-top: 1px solid var(--pk-line);
+  background: transparent;
+  color: var(--pk-muted);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    flex: 1;
+  }
+
+  &:hover {
+    color: var(--pk-accent);
+  }
+}
+
+.chevOpen {
+  transform: rotate(180deg);
 }

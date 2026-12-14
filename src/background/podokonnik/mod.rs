@@ -392,8 +392,12 @@ impl crate::tauri_handlers::Handlers {
         desk::set_glass(&id, radius)
     }
 
-    pub fn podokonnik_desk_settings() -> Result<()> {
-        crate::widgets::show_settings_at("/desk")
+    pub fn podokonnik_desk_settings(id: Option<String>) -> Result<()> {
+        // с id — страница сразу прокрутится к этому виджету и откроет его тонкую настройку
+        match id {
+            Some(id) if uuid::Uuid::parse_str(&id).is_ok() => crate::widgets::show_settings_at(&format!("/desk?w={id}")),
+            _ => crate::widgets::show_settings_at("/desk"),
+        }
     }
 
     pub fn podokonnik_music_get() -> seelen_core::state::PodokonnikMusicState {

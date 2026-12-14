@@ -1,7 +1,7 @@
 import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { cursorPosition, monitorFromPoint } from "@tauri-apps/api/window";
 
-export type DeskKind = "calc" | "clock" | "note" | "calendar";
+export type DeskKind = "calc" | "clock" | "note" | "calendar" | "player";
 export type DeskSize = "s" | "m" | "l";
 
 export interface DeskItem {
@@ -25,6 +25,17 @@ export interface DeskItem {
   size: DeskSize | "";
   title: string;
   edited: number;
+  /** тонкая настройка: −1 — как задумано оформлением */
+  tint: number;
+  glow: number;
+  edge: number;
+  sheen: boolean;
+  shadow: boolean;
+  font: string;
+  /** свой цвет текста ("" — авто) */
+  fg: string;
+  /** плеер: размытая обложка вместо фона */
+  coverBg: boolean;
 }
 
 /** размеры, в точках интерфейса — сетка как у виджетов macOS; калькулятор вытянут вверх */
@@ -33,6 +44,7 @@ export const SIZES: Record<DeskKind, Record<DeskSize, [number, number]>> = {
   calendar: { s: [170, 170], m: [364, 170], l: [364, 382] },
   note: { s: [170, 170], m: [364, 170], l: [364, 382] },
   calc: { s: [210, 300], m: [250, 360], l: [300, 430] },
+  player: { s: [170, 170], m: [364, 170], l: [364, 382] },
 };
 
 let item = $state<DeskItem | null>(null);

@@ -8,13 +8,16 @@
   import Clock from "./kinds/Clock.svelte";
   import Note from "./kinds/Note.svelte";
   import Calendar from "./kinds/Calendar.svelte";
+  import Player from "./kinds/Player.svelte";
 
   const item = $derived(deskState.item);
   const vars = $derived(item ? themeVars(item) : "");
 
   // «Стекло» — настоящее размытие рабочего стола под плиткой (его делает Windows, как под «Пуском»)
   const glassRadius = $derived(
-    item?.style === "glass" ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1)) : null,
+    item?.style === "glass"
+      ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1))
+      : null,
   );
   $effect(() => {
     if (!item) return;
@@ -49,11 +52,20 @@
     class="w"
     class:locked={item.locked}
     data-style={item.style}
+    data-kind={item.kind}
     style={vars}
     onpointerdown={onPointerDown}
     oncontextmenu={onContextMenu}
   >
-    <div class="w-glow"></div>
+    <!-- слои плитки: фон, свечение, (обложка у плеера), отблеск, край -->
+    <div class="w-layer w-bg"></div>
+    <div class="w-layer w-glow"></div>
+    {#if item.kind === "player"}
+      <div class="w-layer w-cover" id="w-cover"></div>
+    {/if}
+    <div class="w-layer w-sheen"></div>
+    <div class="w-layer w-edge"></div>
+
     <div class="w-body">
       {#if item.kind === "calc"}
         <Calc />
@@ -61,6 +73,8 @@
         <Clock />
       {:else if item.kind === "note"}
         <Note />
+      {:else if item.kind === "player"}
+        <Player />
       {:else}
         <Calendar />
       {/if}
@@ -85,7 +99,6 @@
   }
 
   :global(body) {
-    font-family: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
@@ -95,22 +108,60 @@
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    background: var(--w-bg);
-    border: var(--w-border);
     border-radius: var(--w-radius);
+    box-shadow: var(--w-inset);
     color: var(--w-fg);
+    font-family: var(--w-font);
+    text-shadow: var(--w-tshadow);
     overflow: hidden;
     isolation: isolate;
     container-type: size;
     cursor: default;
   }
 
-  .w-glow {
+  .w-layer {
     position: absolute;
     inset: 0;
-    background: var(--w-glow);
+    border-radius: inherit;
     pointer-events: none;
     z-index: -1;
+  }
+
+  .w-bg {
+    background: var(--w-bg);
+    opacity: var(--w-bg-op);
+  }
+
+  .w-glow {
+    background: var(--w-glow);
+    opacity: var(--w-glow-op);
+  }
+
+  .w-sheen {
+    background: var(--w-sheen);
+  }
+
+  /* светящийся край толщиной в 1 px: градиент виден только в рамке */
+  .w-edge {
+    padding: 1px;
+    background: var(--w-edge);
+    opacity: var(--w-edge-op);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  .w-cover {
+    background-size: cover;
+    background-position: center;
+    filter: blur(28px) saturate(1.5);
+    transform: scale(1.3);
+    opacity: 0.55;
   }
 
   .w-body {

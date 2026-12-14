@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Widget } from "@seelen-ui/lib";
+  import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
   import { deskState } from "./state.svelte.ts";
   import { themeVars } from "./theme.ts";
   import { openMenu } from "./menu.ts";
@@ -11,6 +11,15 @@
 
   const item = $derived(deskState.item);
   const vars = $derived(item ? themeVars(item) : "");
+
+  // «Стекло» — настоящее размытие рабочего стола под плиткой (его делает Windows, как под «Пуском»)
+  const glassRadius = $derived(
+    item?.style === "glass" ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1)) : null,
+  );
+  $effect(() => {
+    if (!item) return;
+    invoke(SeelenCommand.PodokonnikDeskGlass, { id: item.id, radius: glassRadius }).catch(console.error);
+  });
 
   // двигать виджет можно за любое место, кроме кнопок и полей ввода
   function onPointerDown(e: PointerEvent) {

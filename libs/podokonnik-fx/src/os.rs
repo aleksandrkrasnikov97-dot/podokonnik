@@ -33,7 +33,7 @@ static PLAY_ON: AtomicBool = AtomicBool::new(false);
 /// системе ждали, пока дорисуется кадр (на слабых ПК мышь «не слушалась»), а клики по снегу на заголовках
 /// окон забирались себе — окно нельзя было взять мышкой. Теперь:
 /// - хук в отдельном потоке, который только передаёт события и никогда не ждёт отрисовку;
-/// - клик забираем себе, только если попали в снежок (или зажат Alt — слепить снежок из снега на окне);
+/// - клик забираем себе, только если попали в снежок или в снег на окне (6.1.4: снова без Alt, как раньше);
 /// - на рабочем столе клик и проходит дальше, и достаётся эффектам (снег, листья, цветы — как раньше).
 #[derive(Clone, Copy)]
 enum Btn {
@@ -45,6 +45,8 @@ enum Btn {
 static MOUSE_Q: std::sync::Mutex<Vec<(Btn, i32, i32)>> = std::sync::Mutex::new(Vec::new());
 /// снежки, за которые можно схватить: (x, y, радиус) в экранных координатах — обновляет поток эффектов
 static GRAB: std::sync::Mutex<Vec<(f32, f32, f32)>> = std::sync::Mutex::new(Vec::new());
+/// 6.1.4: где лежит снег, из которого можно слепить снежок (лево, верх, право, низ) — снова без Alt
+static SNOW_SPOTS: std::sync::Mutex<Vec<(f32, f32, f32, f32)>> = std::sync::Mutex::new(Vec::new());
 /// в руке снежок — правая кнопка бросает его в экран
 static HOLDING: AtomicBool = AtomicBool::new(false);
 static SWALLOW_L: AtomicBool = AtomicBool::new(false);
@@ -95,10 +97,17 @@ unsafe extern "system" fn mouse_hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESU
                             })
                         })
                         .unwrap_or(false);
+                    let on_snow = SNOW_SPOTS
+                        .try_lock()
+                        .map(|g| {
+                            let (fx, fy) = (x as f32, y as f32);
+                            g.iter().any(|&(l, t, r, b)| fx >= l && fx < r && fy >= t && fy <= b)
+                        })
+                        .unwrap_or(false);
                     let alt = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
                         windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_MENU as i32,
                     ) < 0;
-                    if on_ball || alt {
+                    if on_ball || on_snow || alt {
                         SWALLOW_L.store(true, Ordering::Relaxed);
                         push_mouse(Btn::LDown, x, y);
                         true
@@ -1070,9 +1079,16 @@ pub fn run(shared: Arc<Shared>) {
                 if let Ok(mut g) = GRAB.lock() {
                     *g = list;
                 }
+                let spots = eng.snow_spots();
+                if let Ok(mut g) = SNOW_SPOTS.lock() {
+                    *g = spots;
+                }
                 HOLDING.store(eng.play.holding(), Ordering::Relaxed);
             } else {
                 HOLDING.store(false, Ordering::Relaxed);
+                if let Ok(mut g) = SNOW_SPOTS.lock() {
+                    g.clear();
+                }
             }
 
             if !covered {

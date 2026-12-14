@@ -388,6 +388,10 @@ impl crate::tauri_handlers::Handlers {
         desk::remove(&id)
     }
 
+    pub fn podokonnik_desk_glass(id: String, radius: Option<i32>) -> Result<()> {
+        desk::set_glass(&id, radius)
+    }
+
     pub fn podokonnik_desk_settings() -> Result<()> {
         crate::widgets::show_settings_at("/desk")
     }

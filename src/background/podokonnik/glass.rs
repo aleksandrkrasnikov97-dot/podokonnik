@@ -458,7 +458,7 @@ fn restore_all() {
 }
 
 /// SetWindowCompositionAttribute — недокументированная, но с Windows 10 ей пользуются TranslucentTB и другие
-fn set_accent(w: HWND, state: u32, tint: u32) -> bool {
+pub(crate) fn set_accent(w: HWND, state: u32, tint: u32) -> bool {
     #[repr(C)]
     struct AccentPolicy {
         state: u32,
@@ -518,7 +518,7 @@ fn recover_hidden() {
 // ------------------------------------------------------------------ размытие под «Пуском»
 
 /// размытие Windows сейчас рисуется: включены «Эффекты прозрачности» и не включена экономия заряда
-fn blur_available() -> bool {
+pub(crate) fn blur_available() -> bool {
     use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     let transparency = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")

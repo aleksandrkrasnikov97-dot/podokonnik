@@ -24,6 +24,9 @@ pub const DESK_WIDGET: &str = "@seelen/podokonnik-desk";
 const KINDS: [&str; 4] = ["calc", "clock", "note", "calendar"];
 
 static DESK: LazyLock<TracedMutex<Vec<DeskItem>>> = LazyLock::new(|| TracedMutex::new(load()));
+/// 6.1.4: виджеты в оформлении «Стекло» — настоящее размытие рабочего стола под ними; значение — скругление в пикселях
+static GLASS: LazyLock<TracedMutex<std::collections::HashMap<Uuid, i32>>> =
+    LazyLock::new(|| TracedMutex::new(std::collections::HashMap::new()));
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -80,7 +83,7 @@ impl Default for DeskItem {
             radius: 22,
             text: "#ffffff".into(),
             note: String::new(),
-            style: "night".into(),
+            style: "glass".into(),
             accent: "#7db3ff".into(),
             variant: String::new(),
             size: String::new(),
@@ -94,14 +97,23 @@ pub fn start() {
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_secs(6));
         let mut n = 0u32;
+        #[cfg(windows)]
+        let mut glass = win::GlassState::default();
         loop {
-            if n % 3 == 0 {
+            if n % 12 == 0 {
                 sync_pods();
             }
             #[cfg(windows)]
-            win::keep_above_desktop(&hwnds());
+            {
+                let pods = pods();
+                if n % 4 == 0 {
+                    win::keep_above_desktop(&pods.iter().map(|p| p.1).collect::<Vec<_>>());
+                }
+                let want = GLASS.lock().clone();
+                glass.apply(&pods, &want, n % 8 == 0);
+            }
             n = n.wrapping_add(1);
-            std::thread::sleep(Duration::from_secs(1));
+            std::thread::sleep(Duration::from_millis(250));
         }
     });
 }
@@ -185,16 +197,32 @@ fn sync_pods() {
     });
 }
 
-fn hwnds() -> Vec<isize> {
+/// окна виджетов: (id виджета, окно)
+fn pods() -> Vec<(Uuid, isize)> {
     let mut out = Vec::new();
     WIDGET_MANAGER.deployments.get(&WidgetId::from(DESK_WIDGET), |deploy| {
-        deploy.pods.for_each(|(_, pod)| {
-            if let Some(h) = pod.hwnd() {
-                out.push(h);
+        deploy.pods.for_each(|(label, pod)| {
+            if let (Some(id), Some(h)) = (label.instance_id, pod.hwnd()) {
+                out.push((id, h));
             }
         });
     });
     out
+}
+
+/// виджет просит стекло (скругление в пикселях экрана) или обычный фон (None)
+pub fn set_glass(id: &str, radius: Option<i32>) -> Result<()> {
+    let id = Uuid::parse_str(id).map_err(|e| e.to_string())?;
+    let mut g = GLASS.lock();
+    match radius {
+        Some(r) => {
+            g.insert(id, r.clamp(0, 200));
+        }
+        None => {
+            g.remove(&id);
+        }
+    }
+    Ok(())
 }
 
 fn changed() -> Result<()> {
@@ -253,6 +281,79 @@ mod win {
             let _ = EnumWindows(Some(cb), LPARAM(&mut host as *mut HWND as isize));
         }
         (!host.0.is_null()).then_some(host)
+    }
+
+    /// стекло под виджетами: размытие Windows (как под «Пуском») и скруглённая форма окна по углам плитки
+    #[derive(Default)]
+    pub struct GlassState {
+        /// окно → (ширина, высота, скругление) уже применённой формы
+        applied: std::collections::HashMap<isize, (i32, i32, i32)>,
+        blur_ok: bool,
+    }
+
+    impl GlassState {
+        pub fn apply(
+            &mut self,
+            pods: &[(uuid::Uuid, isize)],
+            want: &std::collections::HashMap<uuid::Uuid, i32>,
+            recheck: bool,
+        ) {
+            use windows::Win32::Foundation::RECT;
+            use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+            use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+
+            if recheck {
+                let ok = crate::podokonnik::glass::blur_available();
+                if ok != self.blur_ok {
+                    // включили или выключили «Эффекты прозрачности» — всё заново
+                    self.blur_ok = ok;
+                    for (&h, _) in self.applied.iter() {
+                        let w = HWND(h as *mut _);
+                        crate::podokonnik::glass::set_accent(w, 0, 0);
+                        unsafe {
+                            let _ = SetWindowRgn(w, None, true);
+                        }
+                    }
+                    self.applied.clear();
+                }
+            }
+
+            let alive: Vec<isize> = pods.iter().map(|p| p.1).collect();
+            self.applied.retain(|h, _| alive.contains(h));
+
+            for &(id, h) in pods {
+                let w = HWND(h as *mut _);
+                let radius = if self.blur_ok { want.get(&id).copied() } else { None };
+                match radius {
+                    Some(r) => {
+                        let mut rc = RECT::default();
+                        if unsafe { GetWindowRect(w, &mut rc) }.is_err() {
+                            continue;
+                        }
+                        let (ww, wh) = (rc.right - rc.left, rc.bottom - rc.top);
+                        if self.applied.get(&h) == Some(&(ww, wh, r)) {
+                            continue;
+                        }
+                        if !self.applied.contains_key(&h) {
+                            crate::podokonnik::glass::set_accent(w, 3, 0);
+                        }
+                        unsafe {
+                            let rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, r * 2, r * 2);
+                            let _ = SetWindowRgn(w, Some(rgn), true);
+                        }
+                        self.applied.insert(h, (ww, wh, r));
+                    }
+                    None => {
+                        if self.applied.remove(&h).is_some() {
+                            crate::podokonnik::glass::set_accent(w, 0, 0);
+                            unsafe {
+                                let _ = SetWindowRgn(w, None, true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// виджеты держим прямо над значками рабочего стола: под любыми программами, но поверх обоев и значков

@@ -26,13 +26,14 @@ export function themeVars(it: DeskItem): string {
       };
       break;
     case "glass":
+      // под плиткой — размытый рабочий стол (Windows); сверху лёгкая тёмная дымка, блик и свечение акцента
       v = {
-        bg: alpha("#0e1118", 42),
-        glow: `radial-gradient(120% 100% at 100% 100%, ${alpha(acc, 22)}, transparent 60%)`,
+        bg: `linear-gradient(160deg, ${alpha("#ffffff", 10)} 0%, ${alpha("#ffffff", 3)} 45%, transparent 100%), ${alpha("#0c1018", 34)}`,
+        glow: `radial-gradient(110% 95% at 100% 110%, ${alpha(acc, 26)}, transparent 60%)`,
         fg: "#ffffff",
-        on: "#0e1118",
-        solid: acc,
-        border: `1px solid ${alpha("#ffffff", 14)}`,
+        on: "#0c1018",
+        solid: `color-mix(in srgb, ${acc} 70%, #ffffff)`,
+        border: `1px solid ${alpha("#ffffff", 16)}`,
       };
       break;
     case "light":

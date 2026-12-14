@@ -7,7 +7,7 @@ import { tr } from "./i18n.ts";
 const EVENT = "podokonnik-desk::menu";
 const identifier = crypto.randomUUID();
 
-const STYLES: DeskItem["style"][] = ["night", "ocean", "glass", "light"];
+const STYLES: DeskItem["style"][] = ["glass", "night", "ocean", "light"];
 
 Widget.self.webview.listen(EVENT, ({ payload }) => {
   const { key } = payload as { key: string };

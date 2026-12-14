@@ -175,6 +175,42 @@ fn cap_at_x<'a>(eng: &'a mut Engine, x: f32) -> Option<(&'a mut Cap, i32)> {
 }
 
 impl Engine {
+    /// где сейчас лежит снег, который можно взять мышкой: прямоугольники (лево, верх, право, низ) по экрану.
+    /// Поток хука мыши по ним решает, забрать ли клик себе, — без Alt, как было до 6.0.7.
+    pub fn snow_spots(&self) -> Vec<(f32, f32, f32, f32)> {
+        let mut out = Vec::new();
+        if !self.set.interact || self.season != SEA_WINTER {
+            return out;
+        }
+        let s = self.s;
+        for w in &self.wins {
+            let Some(c) = self.caps.get(&w.h) else { continue };
+            if c.no_snow {
+                continue;
+            }
+            // соседние столбики со снегом — один прямоугольник (не длиннее 8 столбиков, чтобы точнее по высоте)
+            let mut run: Option<(i32, f32, f32)> = None;
+            let n = c.n();
+            for j in 0..=n {
+                let ok = j < n && c.vis[j as usize] != 0 && c.d[j as usize] >= 1.5 * s;
+                if ok {
+                    let (top, bot) = (c.surf_y(j) - 4.0 * s, c.edge_y(j) + 2.0 * s);
+                    run = Some(match run {
+                        Some((j0, t, b)) if j - j0 < 8 => (j0, t.min(top), b.max(bot)),
+                        Some((j0, t, b)) => {
+                            out.push((c.r.l as f32 + (j0 * CW) as f32, t, c.r.l as f32 + (j * CW) as f32, b));
+                            (j, top, bot)
+                        }
+                        None => (j, top, bot),
+                    });
+                } else if let Some((j0, t, b)) = run.take() {
+                    out.push((c.r.l as f32 + (j0 * CW) as f32, t, c.r.l as f32 + (j * CW) as f32, b));
+                }
+            }
+        }
+        out
+    }
+
     fn snow_at(&mut self, x: f32, y: f32) -> bool {
         let s = self.s;
         cap_at_x(self, x).is_some_and(|(c, j)| {

@@ -820,6 +820,7 @@ slu_commands_declaration! {
     PodokonnikDeskUpdate = @fallible() podokonnik_desk_update(id: String, patch: serde_json::Value),
     PodokonnikDeskRemove = @fallible() podokonnik_desk_remove(id: String),
     PodokonnikDeskSettings = @fallible() podokonnik_desk_settings(),
+    PodokonnikDeskGlass = @fallible() podokonnik_desk_glass(id: String, radius: Option<i32>),
     PodokonnikVpnGet = podokonnik_vpn_get() -> PodokonnikVpn,
     PodokonnikVpnSet = @async() @fallible() podokonnik_vpn_set(on: bool),
     PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),

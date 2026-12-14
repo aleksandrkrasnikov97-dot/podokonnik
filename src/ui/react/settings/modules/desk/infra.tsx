@@ -43,9 +43,9 @@ const VARIANTS: Partial<Record<DeskItem["kind"], string[]>> = {
 
 /** как выглядит плитка каждого оформления — для кнопок выбора */
 const STYLES: { style: Style; swatch: string }[] = [
+  { style: "glass", swatch: "linear-gradient(160deg, rgba(255,255,255,0.55), rgba(255,255,255,0.12)), #6d7f9c" },
   { style: "night", swatch: "radial-gradient(90% 80% at 100% 110%, #3d6db8, transparent 65%), #141a26" },
   { style: "ocean", swatch: "linear-gradient(150deg, #3b62c0, #23347f)" },
-  { style: "glass", swatch: "rgba(14, 17, 24, 0.42)" },
   { style: "light", swatch: "radial-gradient(90% 80% at 100% 110%, #c9dcff, transparent 65%), #f6f8fd" },
   { style: "custom", swatch: "conic-gradient(#ff8fc0, #f5cf6b, #6fe0b8, #7db3ff, #9b8cff, #ff8fc0)" },
 ];

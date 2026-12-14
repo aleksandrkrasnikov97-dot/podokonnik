@@ -15,7 +15,7 @@
 
   // «Стекло» — настоящее размытие рабочего стола под плиткой (его делает Windows, как под «Пуском»)
   const glassRadius = $derived(
-    item?.style === "glass"
+    item?.style === "glass" && item.blur !== false
       ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1))
       : null,
   );
@@ -53,6 +53,7 @@
     class:locked={item.locked}
     data-style={item.style}
     data-kind={item.kind}
+    data-weight={item.weight || undefined}
     style={vars}
     onpointerdown={onPointerDown}
     oncontextmenu={onContextMenu}
@@ -113,6 +114,7 @@
     color: var(--w-fg);
     font-family: var(--w-font);
     text-shadow: var(--w-tshadow);
+    opacity: var(--w-op);
     overflow: hidden;
     isolation: isolate;
     container-type: size;
@@ -162,6 +164,19 @@
     filter: blur(28px) saturate(1.5);
     transform: scale(1.3);
     opacity: 0.55;
+  }
+
+  /* толщина шрифта: тонкий — крупные цифры совсем лёгкие, жирный — всё плотнее */
+  .w[data-weight="light"] .w-body :global(*) {
+    font-weight: 400 !important;
+  }
+
+  .w[data-weight="light"] .w-body :global(:is(.time, .value, .date-day)) {
+    font-weight: 300 !important;
+  }
+
+  .w[data-weight="bold"] .w-body :global(*) {
+    font-weight: 800 !important;
   }
 
   .w-body {

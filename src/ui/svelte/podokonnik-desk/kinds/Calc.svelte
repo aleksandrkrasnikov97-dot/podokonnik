@@ -106,7 +106,7 @@
   }
 
   .expr {
-    font-size: clamp(11px, 4.2cqh, 18px);
+    font-size: calc((clamp(11px, 4.2cqh, 18px)) * var(--w-ts, 1));
     font-weight: 600;
     color: var(--w-fg3);
     white-space: nowrap;
@@ -115,7 +115,7 @@
   }
 
   .value {
-    font-size: calc(min(14cqh, 19cqw) * var(--k));
+    font-size: calc((calc(min(14cqh, 19cqw) * var(--k))) * var(--w-ts, 1));
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.02em;
@@ -141,7 +141,7 @@
     color: var(--w-fg);
     font: inherit;
     font-weight: 700;
-    font-size: clamp(13px, min(6.4cqh, 9cqw), 26px);
+    font-size: calc((clamp(13px, min(6.4cqh, 9cqw), 26px)) * var(--w-ts, 1));
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -175,7 +175,7 @@
   .key.eq {
     background: color-mix(in srgb, var(--w-solid) 22%, transparent);
     color: var(--w-solid);
-    font-size: clamp(15px, min(7.6cqh, 11cqw), 30px);
+    font-size: calc((clamp(15px, min(7.6cqh, 11cqw), 30px)) * var(--w-ts, 1));
   }
 
   .key.op:hover {

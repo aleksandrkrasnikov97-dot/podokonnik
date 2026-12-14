@@ -114,7 +114,7 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
     /* цифры — от высоты строки и ширины столбца, чтобы месяц всегда влезал */
-    font-size: min(calc(100cqh / (var(--rows) + 2) * 0.62), 6.4cqw);
+    font-size: calc((min(calc(100cqh / (var(--rows) + 2) * 0.62), 6.4cqw)) * var(--w-ts, 1));
   }
 
   .month-head {
@@ -122,7 +122,7 @@
     gap: 0.4em;
     align-items: center;
     height: calc(100cqh / (var(--rows) + 2));
-    font-size: min(calc(100cqh / (var(--rows) + 2) * 0.58), 6cqw);
+    font-size: calc((min(calc(100cqh / (var(--rows) + 2) * 0.58), 6cqw)) * var(--w-ts, 1));
     letter-spacing: 0.04em;
     color: var(--w-solid);
   }
@@ -175,14 +175,14 @@
   }
 
   .date-top {
-    font-size: min(16cqh, 14cqw);
+    font-size: calc((min(16cqh, 14cqw)) * var(--w-ts, 1));
     font-weight: 700;
     color: var(--w-fg2);
     line-height: 1.1;
   }
 
   .date-day {
-    font-size: min(66cqh, 52cqw);
+    font-size: calc((min(66cqh, 52cqw)) * var(--w-ts, 1));
     font-weight: 800;
     line-height: 0.95;
     color: var(--w-solid);

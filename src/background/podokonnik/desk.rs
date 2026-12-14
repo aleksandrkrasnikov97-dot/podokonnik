@@ -77,6 +77,16 @@ pub struct DeskItem {
     pub fg: String,
     /// плеер: размытая обложка вместо фона
     pub cover_bg: bool,
+    /// общая прозрачность виджета, %
+    pub opacity: i32,
+    /// масштаб виджета (размер окна), %
+    pub zoom: i32,
+    /// размер текста, %
+    pub text_scale: i32,
+    /// толщина шрифта: "" обычная, light, bold
+    pub weight: String,
+    /// «Стекло»: размытие рабочего стола под плиткой (выкл — прозрачное стекло)
+    pub blur: bool,
 }
 
 impl Default for DeskItem {
@@ -110,6 +120,11 @@ impl Default for DeskItem {
             font: String::new(),
             fg: String::new(),
             cover_bg: true,
+            opacity: 100,
+            zoom: 100,
+            text_scale: 100,
+            weight: String::new(),
+            blur: true,
         }
     }
 }

@@ -506,6 +506,18 @@ podokonnik:
     reset: Defaults
     reset_d: Return fine-tuning to the style defaults
     reset_btn: Reset
+    zoom: Scale
+    zoom_d: The whole widget larger or smaller, text included
+    opacity: Opacity
+    opacity_d: The whole widget, text included
+    ts: Text size
+    ts_d: Only the text; the tile keeps its size
+    weight: Font weight
+    w_light: Thin
+    w_normal: Regular
+    w_bold: Bold
+    blur: Blur under glass
+    blur_d: Turn off for perfectly clear glass with a sharp wallpaper behind
     remove: Remove
     remove_q: Remove this widget from the desktop?
     cancel: Cancel

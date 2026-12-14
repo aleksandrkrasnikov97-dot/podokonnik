@@ -120,6 +120,8 @@ export function themeVars(it: DeskItem): string {
     `--w-inset: ${inset}`,
     `--w-tshadow: ${tshadow}`,
     `--w-font: ${FONTS[it.font ?? ""] ?? FONTS[""]}`,
+    `--w-op: ${Math.max(15, Math.min(100, it.opacity ?? 100)) / 100}`,
+    `--w-ts: ${Math.max(50, Math.min(200, it.textScale ?? 100)) / 100}`,
     `--w-radius: ${Math.max(0, Math.min(40, it.radius ?? 22))}px`,
     // основной текст, приглушённый, совсем тихий
     `--w-fg: ${fg}`,

@@ -36,6 +36,14 @@ export interface DeskItem {
   fg: string;
   /** плеер: размытая обложка вместо фона */
   coverBg: boolean;
+  /** общая прозрачность, масштаб окна и размер текста — в процентах */
+  opacity: number;
+  zoom: number;
+  textScale: number;
+  /** толщина шрифта: "" обычная, light, bold */
+  weight: string;
+  /** «Стекло»: размытие под плиткой */
+  blur: boolean;
 }
 
 /** размеры, в точках интерфейса — сетка как у виджетов macOS; калькулятор вытянут вверх */
@@ -59,8 +67,13 @@ function debounce<T extends unknown[]>(fn: (...a: T) => void, ms: number) {
   };
 }
 
+function zoomOf(it: DeskItem | null) {
+  const z = it?.zoom ?? 100;
+  return Math.max(40, Math.min(250, z > 0 ? z : 100)) / 100;
+}
+
 function px(kind: DeskKind, size: DeskSize): [number, number] {
-  const dpr = globalThis.devicePixelRatio || 1;
+  const dpr = (globalThis.devicePixelRatio || 1) * zoomOf(item);
   const [w, h] = (SIZES[kind] ?? SIZES.note)[size] ?? [170, 170];
   return [Math.round(w * dpr), Math.round(h * dpr)];
 }
@@ -74,9 +87,31 @@ class DeskState {
   receive(next: DeskItem | null) {
     const prev = item;
     item = next;
-    if (prev && next && next.size && next.size !== prev.size) {
+    if (!prev || !next) return;
+    if (next.size && next.size !== prev.size) {
       this.applySize(next.size).catch(console.error);
+    } else if ((next.zoom ?? 100) !== (prev.zoom ?? 100)) {
+      this.applyZoom(zoomOf(next) / zoomOf(prev)).catch(console.error);
     }
+  }
+
+  /** поменяли масштаб: стандартный размер пересчитать, растянутый вручную — увеличить в столько же раз */
+  setZoom(zoom: number) {
+    if (!item) return;
+    const prev = zoomOf(item);
+    this.patch({ zoom });
+    if (item.size) this.applySize(item.size).catch(console.error);
+    else this.applyZoom(zoomOf(item) / prev).catch(console.error);
+  }
+
+  private async applyZoom(k: number) {
+    if (!item || Math.abs(k - 1) < 0.001) return;
+    const p = await Widget.self.window.outerPosition();
+    const s = await Widget.self.window.outerSize();
+    const w = Math.round(s.width * k);
+    const h = Math.round(s.height * k);
+    expected = { w, h };
+    await Widget.self.setPosition({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h });
   }
 
   /** поменять и сохранить поля виджета */

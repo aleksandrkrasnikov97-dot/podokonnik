@@ -44,7 +44,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    font-size: clamp(12px, min(9.5cqh, 8cqw), 22px);
+    font-size: calc((clamp(12px, min(9.5cqh, 8cqw), 22px)) * var(--w-ts, 1));
   }
 
   .title,

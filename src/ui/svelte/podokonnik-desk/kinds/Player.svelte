@@ -161,7 +161,7 @@
       "bar bar"
       "ctl ctl";
     column-gap: 0.8em;
-    font-size: clamp(11px, min(8cqh, 7.4cqw), 20px);
+    font-size: calc((clamp(11px, min(8cqh, 7.4cqw), 20px)) * var(--w-ts, 1));
   }
 
   .art {
@@ -334,7 +334,7 @@
         "art bar"
         "art ."
         "art ctl";
-      font-size: clamp(11px, min(10cqh, 4.2cqw), 22px);
+      font-size: calc((clamp(11px, min(10cqh, 4.2cqw), 22px)) * var(--w-ts, 1));
     }
 
     .info {

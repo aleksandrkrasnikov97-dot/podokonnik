@@ -33,6 +33,11 @@ interface DeskItem {
   font: string;
   fg: string;
   coverBg: boolean;
+  opacity: number;
+  zoom: number;
+  textScale: number;
+  weight: string;
+  blur: boolean;
 }
 
 const KINDS: { kind: DeskItem["kind"]; icon: string }[] = [
@@ -69,7 +74,16 @@ const STYLE_DEFAULTS: Record<Style, { tint: number; glow: number; edge: number }
 const ACCENTS = ["#7db3ff", "#9b8cff", "#6fe0b8", "#f5cf6b", "#ffb38a", "#ff8fc0", "#ffffff"];
 const FONTS = ["", "strict", "mono", "serif", "hand"];
 
-const FINE_RESET: Partial<DeskItem> = { tint: -1, glow: -1, edge: -1, sheen: true, shadow: true, font: "", fg: "" };
+const FINE_RESET: Partial<DeskItem> = {
+  tint: -1,
+  glow: -1,
+  edge: -1,
+  sheen: true,
+  shadow: true,
+  fg: "",
+  weight: "",
+  blur: true,
+};
 
 export function DeskPage() {
   const { t } = useTranslation();
@@ -189,6 +203,16 @@ export function DeskPage() {
                   onChange={(size) => size !== "custom" && patch(it.id, { size: size as DeskItem["size"] })}
                 />
               </PkRow>
+              <PkRow title={t("podokonnik.desk.zoom")} desc={t("podokonnik.desk.zoom_d")}>
+                <PkRange
+                  value={it.zoom || 100}
+                  min={50}
+                  max={200}
+                  unit="%"
+                  onChange={(zoom) => local(it.id, { zoom })}
+                  onChangeComplete={(zoom) => patch(it.id, { zoom })}
+                />
+              </PkRow>
               <PkRow title={t("podokonnik.desk.style")}>
                 <div className={cs.styles}>
                   {STYLES.map(({ style, swatch }) => (
@@ -233,6 +257,33 @@ export function DeskPage() {
                   />
                 </div>
               </PkRow>
+              <PkRow title={t("podokonnik.desk.opacity")} desc={t("podokonnik.desk.opacity_d")}>
+                <PkRange
+                  value={it.opacity || 100}
+                  min={15}
+                  max={100}
+                  unit="%"
+                  onChange={(opacity) => local(it.id, { opacity })}
+                  onChangeComplete={(opacity) => patch(it.id, { opacity })}
+                />
+              </PkRow>
+              <PkRow title={t("podokonnik.desk.font")}>
+                <Segmented
+                  value={it.font || ""}
+                  options={FONTS.map((f) => ({ value: f, label: t(`podokonnik.desk.f_${f || "system"}`) }))}
+                  onChange={(font) => patch(it.id, { font: String(font) })}
+                />
+              </PkRow>
+              <PkRow title={t("podokonnik.desk.ts")} desc={t("podokonnik.desk.ts_d")}>
+                <PkRange
+                  value={it.textScale || 100}
+                  min={50}
+                  max={200}
+                  unit="%"
+                  onChange={(textScale) => local(it.id, { textScale })}
+                  onChangeComplete={(textScale) => patch(it.id, { textScale })}
+                />
+              </PkRow>
               {it.kind === "player" && (
                 <PkRow title={t("podokonnik.desk.cover_bg")} desc={t("podokonnik.desk.cover_bg_d")}>
                   <PkSwitch value={it.coverBg} onChange={(coverBg) => patch(it.id, { coverBg })} />
@@ -268,13 +319,21 @@ export function DeskPage() {
                   <PkRow title={t("podokonnik.desk.shadow")} desc={t("podokonnik.desk.shadow_d")}>
                     <PkSwitch value={it.shadow} onChange={(shadow) => patch(it.id, { shadow })} />
                   </PkRow>
-                  <PkRow title={t("podokonnik.desk.font")}>
+                  <PkRow title={t("podokonnik.desk.weight")}>
                     <Segmented
-                      value={it.font || ""}
-                      options={FONTS.map((f) => ({ value: f, label: t(`podokonnik.desk.f_${f || "system"}`) }))}
-                      onChange={(font) => patch(it.id, { font: String(font) })}
+                      value={it.weight || ""}
+                      options={["light", "", "bold"].map((w) => ({
+                        value: w,
+                        label: t(`podokonnik.desk.w_${w || "normal"}`),
+                      }))}
+                      onChange={(weight) => patch(it.id, { weight: String(weight) })}
                     />
                   </PkRow>
+                  {it.style === "glass" && (
+                    <PkRow title={t("podokonnik.desk.blur")} desc={t("podokonnik.desk.blur_d")}>
+                      <PkSwitch value={it.blur !== false} onChange={(blur) => patch(it.id, { blur })} />
+                    </PkRow>
+                  )}
                   <PkRow title={t("podokonnik.desk.fg")} desc={t("podokonnik.desk.fg_d")}>
                     <PkSwitch
                       value={!!it.fg}

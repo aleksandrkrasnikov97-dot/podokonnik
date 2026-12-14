@@ -116,14 +116,14 @@
   }
 
   .day {
-    font-size: clamp(11px, min(11cqh, 7cqw), 30px);
+    font-size: calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1));
     font-weight: 700;
     color: var(--w-fg2);
     text-transform: capitalize;
   }
 
   .time {
-    font-size: min(48cqh, 27cqw);
+    font-size: calc((min(48cqh, 27cqw)) * var(--w-ts, 1));
     font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -131,7 +131,7 @@
   }
 
   .date {
-    font-size: clamp(11px, min(11cqh, 7cqw), 30px);
+    font-size: calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1));
     font-weight: 600;
     color: var(--w-fg2);
   }

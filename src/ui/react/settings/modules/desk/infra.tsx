@@ -15,7 +15,7 @@ type Style = "night" | "ocean" | "glass" | "light" | "custom";
 
 interface DeskItem {
   id: string;
-  kind: "calc" | "clock" | "note" | "calendar" | "player";
+  kind: "calc" | "clock" | "note" | "calendar" | "player" | "folder";
   locked: boolean;
   bg: string;
   alpha: number;
@@ -46,6 +46,7 @@ const KINDS: { kind: DeskItem["kind"]; icon: string }[] = [
   { kind: "player", icon: "TbMusic" },
   { kind: "note", icon: "TbNote" },
   { kind: "calc", icon: "TbCalculator" },
+  { kind: "folder", icon: "TbFolder" },
 ];
 
 const VARIANTS: Partial<Record<DeskItem["kind"], string[]>> = {

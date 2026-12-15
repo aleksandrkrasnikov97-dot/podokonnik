@@ -21,7 +21,7 @@ use crate::widgets::webview::WidgetWebviewLabel;
 use crate::widgets::manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER};
 
 pub const DESK_WIDGET: &str = "@seelen/podokonnik-desk";
-const KINDS: [&str; 5] = ["calc", "clock", "note", "calendar", "player"];
+const KINDS: [&str; 6] = ["calc", "clock", "note", "calendar", "player", "folder"];
 
 static DESK: LazyLock<TracedMutex<Vec<DeskItem>>> = LazyLock::new(|| TracedMutex::new(load()));
 /// 6.1.4: виджеты в оформлении «Стекло» — настоящее размытие рабочего стола под ними; значение — скругление в пикселях
@@ -32,7 +32,7 @@ static GLASS: LazyLock<TracedMutex<std::collections::HashMap<Uuid, i32>>> =
 #[serde(default, rename_all = "camelCase")]
 pub struct DeskItem {
     pub id: String,
-    /// calc, clock, note, calendar
+    /// calc, clock, note, calendar, player, folder
     pub kind: String,
     /// место и размер в пикселях экрана; ширина 0 — виджет ещё не ставили, он сам встанет у курсора
     pub x: i32,
@@ -87,6 +87,19 @@ pub struct DeskItem {
     pub weight: String,
     /// «Стекло»: размытие рабочего стола под плиткой (выкл — прозрачное стекло)
     pub blur: bool,
+    /// 6.1.4: папка — программы внутри (как папка на телефоне); название папки — в `title`
+    pub apps: Vec<DeskApp>,
+}
+
+/// программа в папке на рабочем столе
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DeskApp {
+    /// ярлык или exe
+    pub path: String,
+    /// id приложения из Microsoft Store (тогда запускается через shell:AppsFolder)
+    pub umid: Option<String>,
+    pub name: String,
 }
 
 impl Default for DeskItem {
@@ -125,6 +138,7 @@ impl Default for DeskItem {
             text_scale: 100,
             weight: String::new(),
             blur: true,
+            apps: Vec::new(),
         }
     }
 }
@@ -176,6 +190,7 @@ pub fn add(kind: &str) -> Result<serde_json::Value> {
         "calendar" => ("month", "s"),
         "note" => ("", "s"),
         "player" => ("", "m"),
+        "folder" => ("", "s"),
         _ => ("", "m"),
     };
     let item = DeskItem {

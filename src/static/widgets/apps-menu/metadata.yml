@@ -19,6 +19,10 @@ settings:
       - label: !extend i18n/settings/default-view-all.yml
         value: all
         icon: TbLayoutList
+
+      - label: !extend i18n/settings/default-view-tiles.yml
+        value: tiles
+        icon: TbLayoutDashboard
     defaultValue: favorites
 shortcuts:
   - id: apps-menu-toggle

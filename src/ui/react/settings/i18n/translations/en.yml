@@ -485,6 +485,7 @@ podokonnik:
     accent: Accent color
     accent_d: Colors the digits, glow and buttons
     k_player: Player
+    k_folder: Folder
     cover_bg: Cover as background
     cover_bg_d: A blurred cover of what's playing under the player
     fine: Fine-tuning

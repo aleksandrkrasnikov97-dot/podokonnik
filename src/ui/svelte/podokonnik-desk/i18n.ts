@@ -40,6 +40,16 @@ const RU = {
   w_light: "Тонкий",
   w_normal: "Обычной толщины",
   w_bold: "Жирный",
+  folder: "Папка",
+  fd_add: "Добавить",
+  fd_edit: "Изменить",
+  fd_done: "Готово",
+  fd_search: "Найти программу…",
+  fd_empty: "Папка пуста — нажмите «+», чтобы добавить программы",
+  fd_name: "Название папки",
+  fd_more: "Ещё",
+  fd_back: "Назад",
+  fd_remove: "Убрать из папки",
 };
 
 const EN: typeof RU = {
@@ -83,6 +93,16 @@ const EN: typeof RU = {
   w_light: "Thin",
   w_normal: "Normal weight",
   w_bold: "Bold",
+  folder: "Folder",
+  fd_add: "Add",
+  fd_edit: "Edit",
+  fd_done: "Done",
+  fd_search: "Find a program…",
+  fd_empty: "The folder is empty — press “+” to add programs",
+  fd_name: "Folder name",
+  fd_more: "More",
+  fd_back: "Back",
+  fd_remove: "Remove from folder",
 };
 
 const lang = (globalThis.navigator?.language || "ru").toLowerCase();

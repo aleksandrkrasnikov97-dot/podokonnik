@@ -9,6 +9,7 @@
   import Note from "./kinds/Note.svelte";
   import Calendar from "./kinds/Calendar.svelte";
   import Player from "./kinds/Player.svelte";
+  import Folder from "./kinds/Folder.svelte";
 
   const item = $derived(deskState.item);
   const vars = $derived(item ? themeVars(item) : "");
@@ -26,7 +27,7 @@
 
   // двигать виджет можно за любое место, кроме кнопок и полей ввода
   function onPointerDown(e: PointerEvent) {
-    if (e.button !== 0 || item?.locked) return;
+    if (e.button !== 0 || item?.locked || deskState.folderOpen) return;
     const t = e.target as HTMLElement;
     if (t.closest("button, input, textarea, [data-nodrag]")) return;
     e.preventDefault();
@@ -76,11 +77,13 @@
         <Note />
       {:else if item.kind === "player"}
         <Player />
+      {:else if item.kind === "folder"}
+        <Folder />
       {:else}
         <Calendar />
       {/if}
     </div>
-    {#if !item.locked}
+    {#if !item.locked && !deskState.folderOpen}
       <button class="w-resize" onpointerdown={resize} title={tr("resize")} aria-label={tr("resize")}>
         <svg viewBox="0 0 10 10"><path d="M9 3.5 3.5 9M9 7 7 9" /></svg>
       </button>

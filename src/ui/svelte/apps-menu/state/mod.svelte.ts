@@ -310,7 +310,15 @@ class State {
   /** View shown each time the menu is opened (widget setting `defaultView`). */
   get defaultView(): StartView {
     const value = settings.value.getCurrentWidgetConfig().defaultView;
-    return value === StartView.All ? StartView.All : StartView.Favorites;
+    if (value === StartView.All) return value;
+    // Подоконник 6.1.4: что выбрали кнопкой «Значки / Плитки» в последний раз — то и показываем
+    try {
+      const last = localStorage.getItem("pk-start-home");
+      if (last === StartView.Tiles || last === StartView.Favorites) return last as StartView;
+    } catch {
+      // нет хранилища — берём из настройки
+    }
+    return value === StartView.Tiles ? StartView.Tiles : StartView.Favorites;
   }
 
   version = $state<number>(0);

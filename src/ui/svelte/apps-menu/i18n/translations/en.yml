@@ -22,3 +22,28 @@ unpin: Unpin
 web_search: Press Enter to search the web
 welcome_message: Welcome to the Podokonnik app menu.
 welcome_message2: On this tab, you can pin your favorite apps.
+tiles:
+  tiles: Tiles
+  icons: Icons
+  add: Add to tiles
+  my_tiles: My tiles
+  pinned_group: Pinned
+  new_group: New group
+  add_group: Add group
+  group_menu: Group actions
+  empty: Tiles will appear here — big program buttons with your own pictures and names, in groups. Right-click a program in “All apps” → “Add to tiles”.
+  from_pinned: Make from pinned
+  size: Size
+  size_s: Small
+  size_m: Medium
+  size_w: Wide
+  size_l: Large
+  image: Custom picture…
+  image_reset: Remove picture
+  rename: Rename
+  label_reset: Restore program name
+  remove: Remove from tiles
+  sort: Sort alphabetically
+  move_left: Move group back
+  move_right: Move group forward
+  remove_group: Delete group

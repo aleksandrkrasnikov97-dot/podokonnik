@@ -9,6 +9,13 @@
   import { createInputKeyDownHandler } from "./keyboard-navigation";
 
   let inputElement: HTMLInputElement;
+  /** «домашний» вид: закреплённые значками или плитками; «Все приложения» возвращает сюда */
+  let home = $state<StartView>(StartView.Favorites);
+  $effect(() => {
+    void globalState.version;
+    const d = globalState.defaultView;
+    if (d !== StartView.All) home = d;
+  });
   let menuElement: HTMLDivElement;
 
   // Подоконник 6.1.4: сообщаем точную форму панели (с учётом масштаба Windows и своего скругления) —
@@ -145,14 +152,32 @@
       </select>
     {/if}
 
+    <!-- Подоконник 6.1.4: переключатель «Значки / Плитки» -->
     <button
       data-skin="default"
+      title={home === StartView.Tiles ? $t("tiles.icons") : $t("tiles.tiles")}
       onclick={() => {
-        globalState.view = globalState.view === StartView.Favorites ? StartView.All : StartView.Favorites;
+        home = home === StartView.Tiles ? StartView.Favorites : StartView.Tiles;
+        globalState.view = home;
+        try {
+          localStorage.setItem("pk-start-home", home);
+        } catch {
+          // без хранилища выбор продержится до закрытия меню
+        }
         searchState.searchQuery = "";
       }}
     >
-      {#if globalState.view === StartView.Favorites}
+      {home === StartView.Tiles ? $t("tiles.icons") : $t("tiles.tiles")}
+    </button>
+
+    <button
+      data-skin="default"
+      onclick={() => {
+        globalState.view = globalState.view === StartView.All ? home : StartView.All;
+        searchState.searchQuery = "";
+      }}
+    >
+      {#if globalState.view !== StartView.All}
         {$t("all")}
       {:else}
         {$t("back")}

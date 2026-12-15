@@ -9,6 +9,47 @@
   import { createInputKeyDownHandler } from "./keyboard-navigation";
 
   let inputElement: HTMLInputElement;
+  let menuElement: HTMLDivElement;
+
+  // Подоконник 6.1.4: сообщаем точную форму панели (с учётом масштаба Windows и своего скругления) —
+  // по ней обрезается размытие под меню. Иначе за меню был виден тёмный прямоугольник.
+  let lastShape = "";
+  function reportShape() {
+    if (!menuElement) return;
+    const k = window.devicePixelRatio || 1;
+    const r = menuElement.getBoundingClientRect();
+    const radius = parseFloat(getComputedStyle(menuElement).borderTopLeftRadius) || 0;
+    const shape = {
+      x: Math.round(r.left * k),
+      y: Math.round(r.top * k),
+      w: Math.round(r.width * k),
+      h: Math.round(r.height * k),
+      radius: Math.round(radius * k),
+    };
+    const key = JSON.stringify(shape);
+    if (key === lastShape || shape.w < 2 || shape.h < 2) return;
+    lastShape = key;
+    invoke(SeelenCommand.PodokonnikStartMenuShape, shape).catch(() => {});
+  }
+
+  $effect(() => {
+    const ro = new ResizeObserver(() => reportShape());
+    ro.observe(menuElement);
+    ro.observe(document.documentElement);
+    const onDpi = () => reportShape();
+    window.addEventListener("resize", onDpi);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", onDpi);
+    };
+  });
+
+  // при каждом показе и смене режима (во весь экран / обычный) — заново
+  $effect(() => {
+    void globalState.version;
+    void globalState.displayMode;
+    requestAnimationFrame(() => reportShape());
+  });
 
   // Detect and manage query prefix
   const queryPrefix = $derived.by(() => {
@@ -79,7 +120,7 @@
 </script>
 
 <svelte:window onkeydown={handleDocKeyDown} />
-<div class="apps-menu" data-fullscreen={globalState.displayMode === StartDisplayMode.Fullscreen}>
+<div class="apps-menu" bind:this={menuElement} data-fullscreen={globalState.displayMode === StartDisplayMode.Fullscreen}>
   <div class="apps-menu-header">
     <input
       bind:this={inputElement}

@@ -399,6 +399,11 @@ impl crate::tauri_handlers::Handlers {
         desk::set_glass(&id, radius)
     }
 
+    /// 6.1.4: точная форма панели «Пуска» в пикселях окна — по ней обрезается размытие
+    pub fn podokonnik_start_menu_shape(x: i32, y: i32, w: i32, h: i32, radius: i32) {
+        glass::set_start_menu_shape(x, y, w, h, radius);
+    }
+
     pub fn podokonnik_desk_settings(id: Option<String>) -> Result<()> {
         // с id — страница сразу прокрутится к этому виджету и откроет его тонкую настройку
         match id {

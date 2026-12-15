@@ -537,18 +537,27 @@ pub(crate) fn blur_available() -> bool {
 /// полупрозрачная заливка, которая на светлой теме выглядела белой. Размытие Windows (accent «blur behind»)
 /// работает и на Windows 10, и на 11. Окно меню на 10 px больше самой панели (место под тень), поэтому
 /// окно обрезаем по форме панели — скруглённым прямоугольником; на весь экран — без обрезки.
+/// 6.1.4: форма панели «Пуска», которую сообщает сама страница (x, y, ширина, высота, радиус — пиксели окна).
+/// Раньше отступ и скругление были зашиты под масштаб 100 %: при 125–150 % и при своём скруглении
+/// размытие вылезало за панель — за меню был тёмный прямоугольник.
+static START_MENU_SHAPE: std::sync::Mutex<Option<(i32, i32, i32, i32, i32)>> = std::sync::Mutex::new(None);
+
+pub fn set_start_menu_shape(x: i32, y: i32, w: i32, h: i32, radius: i32) {
+    if let Ok(mut s) = START_MENU_SHAPE.lock() {
+        *s = Some((x, y, w.max(1), h.max(1), radius.max(0)));
+    }
+}
+
 pub fn start_menu_blur(h: isize) {
-    use windows::Win32::Graphics::Gdi::{
-        CreateRoundRectRgn, GetMonitorInfoW, HRGN, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
-        SetWindowRgn,
-    };
+    use windows::Win32::Graphics::Gdi::{CreateRectRgn, CreateRoundRectRgn, HRGN, SetWindowRgn};
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
     std::thread::spawn(move || {
         let w = hwnd(h);
-        let mut last: Option<(i32, i32, i32, i32)> = None;
+        let mut last: Option<((i32, i32, i32, i32), Option<(i32, i32, i32, i32, i32)>)> = None;
         let mut accent = false;
         let mut tick = 0u32;
         loop {
-            std::thread::sleep(Duration::from_millis(250));
+            std::thread::sleep(Duration::from_millis(100));
             unsafe {
                 if !IsWindow(Some(w)).as_bool() {
                     break;
@@ -560,11 +569,9 @@ pub fn start_menu_blur(h: isize) {
                 if GetWindowRect(w, &mut r).is_err() {
                     continue;
                 }
-                let key = (r.left, r.top, r.right, r.bottom);
                 // 6.1.2: когда в Windows выключены «Эффекты прозрачности» (или включена экономия заряда),
-                // DWM вместо размытия рисует сплошной чёрный фон — меню становилось чёрным прямоугольником.
-                // Тогда размытие не включаем (или снимаем) и остаётся обычная полупрозрачность.
-                if tick % 8 == 0 {
+                // DWM вместо размытия рисует сплошной чёрный фон. Тогда размытие не включаем (или снимаем).
+                if tick % 20 == 0 {
                     let want = blur_available();
                     if want && !accent {
                         accent = set_accent(w, 3, 0);
@@ -574,19 +581,24 @@ pub fn start_menu_blur(h: isize) {
                     }
                 }
                 tick = tick.wrapping_add(1);
+                let shape = START_MENU_SHAPE.lock().ok().and_then(|s| *s);
+                let key = ((r.left, r.top, r.right, r.bottom), shape);
                 if last == Some(key) {
                     continue;
                 }
                 last = Some(key);
                 let (ww, wh) = (r.right - r.left, r.bottom - r.top);
-                let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-                let mon = MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST);
-                let full = GetMonitorInfoW(mon, &mut mi).as_bool() && mi.rcMonitor == r;
-                let rgn: HRGN = if full {
-                    CreateRoundRectRgn(0, 0, ww + 1, wh + 1, 0, 0)
-                } else {
-                    // отступ #root 10 px; скругление панели ~16 px (1 px CSS = 1 px экрана у наших окон)
-                    CreateRoundRectRgn(10, 10, ww - 10 + 1, wh - 10 + 1, 32, 32)
+                let rgn: HRGN = match shape {
+                    // радиус 0 — меню во весь экран
+                    Some((x, y, sw, sh, 0)) => CreateRectRgn(x, y, x + sw, y + sh),
+                    Some((x, y, sw, sh, rad)) => CreateRoundRectRgn(x, y, x + sw + 1, y + sh + 1, rad * 2, rad * 2),
+                    None => {
+                        // страница ещё не сообщила форму — считаем по масштабу окна (отступ 10, радиус ~16 CSS px)
+                        let k = GetDpiForWindow(w).max(96) as f32 / 96.0;
+                        let pad = (10.0 * k).round() as i32;
+                        let rad = (32.0 * k).round() as i32;
+                        CreateRoundRectRgn(pad, pad, ww - pad + 1, wh - pad + 1, rad, rad)
+                    }
                 };
                 let _ = SetWindowRgn(w, Some(rgn), true);
             }

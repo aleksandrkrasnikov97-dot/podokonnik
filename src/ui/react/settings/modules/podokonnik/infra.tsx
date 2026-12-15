@@ -260,18 +260,8 @@ export function PodokonnikEffects() {
  *  что влияет на нагрузку */
 export function FxPerformanceRows() {
   const { t } = useTranslation();
-  // 6.1.4: сколько у компьютера памяти и потоков — чтобы сказать, почему режим для слабого ПК включился сам
-  const [hw, setHw] = useState<{ on: boolean; weak: boolean; ramMb: number; threads: number } | null>(null);
-  const [lightAtStart, setLightAtStart] = useState<boolean | null>(null);
   useEffect(() => {
     loadFxSettings();
-    invoke(SeelenCommand.PodokonnikLowEnd)
-      .then((v) => {
-        const h = v as unknown as { on: boolean; weak: boolean; ramMb: number; threads: number };
-        setHw(h);
-        setLightAtStart(h.on);
-      })
-      .catch(() => {});
   }, []);
   const s = fxSettings.value;
   if (!s) return null;
@@ -289,29 +279,7 @@ export function FxPerformanceRows() {
             onChange={(q) => q in QUALITY && patchFxSettings(QUALITY[q as keyof typeof QUALITY])}
           />
         </PkRow>
-        <PkRow
-          title={t("podokonnik.q.light")}
-          desc={
-            <>
-              {t("podokonnik.q.light_d")}
-              {hw && hw.ramMb > 0 && (
-                <>
-                  <br />
-                  {t(hw.weak ? "podokonnik.q.light_weak" : "podokonnik.q.light_hw", {
-                    ram: (hw.ramMb / 1024).toFixed(hw.ramMb < 10240 ? 1 : 0).replace(".0", ""),
-                    threads: hw.threads,
-                  })}
-                </>
-              )}
-              {lightAtStart !== null && lightAtStart !== s.light && (
-                <>
-                  <br />
-                  <b>{t("podokonnik.q.light_restart")}</b>
-                </>
-              )}
-            </>
-          }
-        >
+        <PkRow title={t("podokonnik.q.light")} desc={t("podokonnik.q.light_d")}>
           <PkSwitch value={s.light} onChange={(light) => patchFxSettings({ light })} />
         </PkRow>
         <PkRow

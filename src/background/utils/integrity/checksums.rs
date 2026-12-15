@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use futures::StreamExt;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use slu_utils::checksums::{CheckSums, calculate_sha256};
 
@@ -43,30 +42,40 @@ async fn validate_directory_checksums(base_path: &Path, checksums_path: &Path) -
     log::trace!("Validating checksums for {}", base_path.display());
 
     let checksums_content = tokio::fs::read(checksums_path).await?;
-    let expected_checksums = CheckSums::parse(&checksums_content)?;
-
-    let root = base_path.parent().unwrap();
+    let root = base_path.parent().unwrap().to_path_buf();
     let walk_path = base_path.to_path_buf();
     let files =
         tokio::task::spawn_blocking(move || crate::utils::collect_files(walk_path.as_path()))
             .await
             .map_err(|e| format!("Bundle files listing task failed: {e}"))?;
 
-    let contents = futures::stream::iter(files)
-        .map(|path| async move {
-            let content = tokio::fs::read(&path).await.ok()?;
-            Some((path, content))
-        })
-        .buffer_unordered(64)
-        .filter_map(futures::future::ready)
-        .collect::<Vec<_>>()
-        .await;
+    // Подоконник 6.1.4: при каждом запуске программа читала и хешировала все свои файлы, держа их целиком
+    // в памяти, — на слабом компьютере с жёстким диском это секунды до появления дока и десятки МБ памяти.
+    // Теперь: если с прошлой успешной проверки ни один файл не поменялся (тот же список, размеры и время
+    // изменения, тот же SHA256SUMS) — полную проверку не повторяем. Иначе — полная, но файлы читаются и
+    // хешируются по одному, без хранения всего в памяти.
+    let stamp = bundle_stamp(&files, &root, &checksums_content);
+    let stamp_path = crate::utils::constants::SEELEN_COMMON
+        .app_data_dir()
+        .join("podokonnik")
+        .join("integrity.stamp");
+    if std::fs::read_to_string(&stamp_path).ok().as_deref() == Some(stamp.as_str()) {
+        log::trace!("Bundle unchanged since the last check, skipping hashing");
+        return Ok(());
+    }
 
-    // Hashing is CPU bound, so it is spread between the cores off the runtime workers
+    let expected_checksums = CheckSums::parse(&checksums_content)?;
+
+    // Hashing is CPU bound: each file is read and hashed on its own (at most a few files in memory at once)
+    let hash_root = root.clone();
     let hashes = tokio::task::spawn_blocking(move || {
-        contents
+        files
             .into_par_iter()
-            .map(|(path, content)| (path, calculate_sha256(&content)))
+            .filter_map(|path| {
+                let content = std::fs::read(&path).ok()?;
+                let hash = calculate_sha256(&content);
+                Some((path, hash))
+            })
             .collect::<Vec<_>>()
     })
     .await
@@ -75,18 +84,45 @@ async fn validate_directory_checksums(base_path: &Path, checksums_path: &Path) -
     // Store checksums with the path relative to the bundle root
     let mut actual_checksums = CheckSums::new();
     for (path, hash) in hashes {
-        let relative_path = path.strip_prefix(root).expect("Strip failed");
+        let relative_path = path.strip_prefix(&hash_root).expect("Strip failed");
         actual_checksums.add_hash(hash, relative_path);
     }
 
     let diffs = expected_checksums.compare(&actual_checksums);
     if !diffs.is_empty() {
         log::error!("Checksums mismatch: {:#?}", diffs);
+        let _ = std::fs::remove_file(&stamp_path);
         return Err("Checksums does not match".into());
     }
 
+    if let Some(dir) = stamp_path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::write(&stamp_path, stamp);
     log::trace!("All Checksums validated successfully");
     Ok(())
+}
+
+/// «отпечаток» набора файлов: пути, размеры и время изменения + сам SHA256SUMS
+fn bundle_stamp(files: &[std::path::PathBuf], root: &Path, checksums: &[u8]) -> String {
+    let mut list: Vec<String> = files
+        .iter()
+        .map(|p| {
+            let meta = std::fs::metadata(p).ok();
+            let len = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+            let mtime = meta
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let rel = p.strip_prefix(root).unwrap_or(p).to_string_lossy().to_string();
+            format!("{rel}|{len}|{mtime}")
+        })
+        .collect();
+    list.sort();
+    let mut data = list.join("\n").into_bytes();
+    data.extend_from_slice(checksums);
+    format!("v1:{}", calculate_sha256(&data))
 }
 
 fn verify_external_signature(file: &Path, signature_file: &Path, key_base64: &str) -> Result<()> {

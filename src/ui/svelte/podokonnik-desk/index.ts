@@ -25,10 +25,6 @@ const list = (await invoke(SeelenCommand.PodokonnikDeskList)) as unknown as Desk
 deskState.receive(pick(list));
 const index = Array.isArray(list) ? list.findIndex((i) => i.id === myId) : 0;
 
-invoke(SeelenCommand.PodokonnikLowEnd)
-  .then((v) => (deskState.lowEnd = !!(v as { on?: boolean } | null)?.on))
-  .catch(() => {});
-
 mount(App, { target: document.getElementById("root")! });
 
 await deskState.place(Math.max(0, index));

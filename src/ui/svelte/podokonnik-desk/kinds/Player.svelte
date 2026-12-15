@@ -67,10 +67,10 @@
     return null;
   });
 
-  // 6.1.4: полоса прогресса двигается, только пока играет (раз в секунду; на слабом компьютере — раз в 2)
+  // 6.1.4: полоса прогресса двигается, только пока играет
   $effect(() => {
     if (!view?.playing || view.progress < 0) return;
-    const t = setInterval(() => (now = Date.now()), deskState.lowEnd ? 2000 : 1000);
+    const t = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(t);
   });
 

@@ -5,8 +5,8 @@
   let now = $state(new Date());
 
   const analog = $derived(deskState.item?.variant === "analog");
-  // секундная стрелка — только у стрелочных и не на слабом компьютере
-  const seconds = $derived(analog && !deskState.lowEnd);
+  // секундная стрелка — у стрелочных
+  const seconds = $derived(analog);
 
   // 6.1.4: цифровым часам незачем просыпаться каждую секунду — будим ровно к смене минуты
   // (стрелочным с секундной стрелкой — раз в секунду, без неё — раз в 10 секунд)

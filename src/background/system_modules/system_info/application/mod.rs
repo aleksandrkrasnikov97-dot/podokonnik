@@ -82,8 +82,6 @@ impl SystemInfo {
                     continue;
                 }
                 let interval = FULL_STATE.load().settings.polling_interval;
-                // Подоконник: на слабом компьютере опрашиваем реже
-                let interval = if crate::podokonnik::lowend::on() { interval.max(6) } else { interval };
                 std::thread::sleep(Duration::from_secs(interval));
                 manager.check_and_emit_changes();
             }
@@ -114,8 +112,6 @@ impl SystemInfo {
 
     fn read_disks(&self) -> Vec<Disk> {
         let interval = FULL_STATE.load().settings.polling_interval;
-                // Подоконник: на слабом компьютере опрашиваем реже
-                let interval = if crate::podokonnik::lowend::on() { interval.max(6) } else { interval };
         let mut guard = self.disks.lock();
         guard.refresh(true);
         guard
@@ -138,8 +134,6 @@ impl SystemInfo {
 
     fn read_network(&self) -> Vec<NetworkStatistics> {
         let interval = FULL_STATE.load().settings.polling_interval;
-                // Подоконник: на слабом компьютере опрашиваем реже
-                let interval = if crate::podokonnik::lowend::on() { interval.max(6) } else { interval };
         let mut guard = self.networks.lock();
         guard.refresh(true);
         guard

@@ -44,9 +44,16 @@ body {
   max-height: 100vh;
   padding: var(--config-margin);
 
-  transition: transform 0.2s ease-in-out;
+  /* Подоконник 6.1.4: выезд — быстрый и сразу с места (ease-out), уезд — плавнее. Док на своём слое
+     композитора: сдвиг рисует видеокарта, без перерисовки значков и размытия */
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
 
   &:not(:hover) {
+    &:has(.taskbar.hidden) {
+      transition: transform 220ms cubic-bezier(0.4, 0, 1, 1);
+    }
+
     &:has(.taskbar.hidden.left) {
       transform: translate(calc(var(--dock-size) * -1), 0);
     }

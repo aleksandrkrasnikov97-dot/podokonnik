@@ -1454,7 +1454,7 @@ podokonnik:
     vlite: "Lighter video wallpapers"
     vlite_d: "Videos bigger than the screen (e.g. 4K on a Full HD screen) are re-encoded once to the screen size at 30 fps — far less memory and GPU work. The original is kept: turn this off to play it again."
     saver: "Windows screensaver"
-    saver_d: "When the computer is idle: your wallpaper full screen with a clock (no live wallpaper: a night sky). Any mouse movement closes it"
+    saver_d: "When the computer is idle: your wallpaper full screen with a clock (live wallpaper off: the Windows wallpaper). Any mouse movement closes it"
     saver_min: "Start the screensaver after"
     saver_min_d: "How long to wait without mouse and keyboard"
     saver_test: "Preview"

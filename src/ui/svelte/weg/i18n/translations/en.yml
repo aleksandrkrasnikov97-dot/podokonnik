@@ -32,6 +32,8 @@ taskbar_menu:
   modules: Modules
   settings: Settings
   task_manager: Task Manager
+tray:
+  label: Tray icons
 trash_bin:
   empty_bin: Empty Recycle Bin
   item_count: '{{0}} items'

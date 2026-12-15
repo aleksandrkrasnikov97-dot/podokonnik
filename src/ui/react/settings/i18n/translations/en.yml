@@ -122,6 +122,10 @@ extras:
   version_fixed: The application and WebView2 Runtime versions are fixed. This means that the application will not receive updates and the WebView2 Runtime will not be automatically updated with Windows updates.
 general:
   accent_color: Accent color
+  accent_color_hint: Used for hover and selection in the dock, Start menu and panels
+  accent_presets: Presets
+  accent_windows: It is the same accent color as in Windows
+  accent_open_windows: Windows settings
   date_format: Date format
   date_format_how_to: How to write a date format?
   hardware_acceleration: Hardware acceleration
@@ -538,6 +542,10 @@ podokonnik:
     general: "General"
     autostart: "Start with Windows"
     autostart_d: "Podokonnik turns on by itself after you sign in to Windows"
+    manage: Screensaver, exit and removal
+    uninstall: Uninstall Podokonnik
+    uninstall_d: "Opens Windows “Installed apps” — find Podokonnik there and click Uninstall"
+    uninstall_btn: Open
     date_d: "How the top bar shows the date, e.g. ddd D MMM, HH:mm"
     perf: "Performance"
     plugged: "Saving when plugged in"

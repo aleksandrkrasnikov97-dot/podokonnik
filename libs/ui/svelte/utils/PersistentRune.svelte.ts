@@ -4,6 +4,8 @@ import { debounce } from "lodash";
 
 export class PersistentRune<T> {
   private _ready = false;
+  /** true when the value came from the stored file (not the initial one). */
+  public fromStore = false;
   private _value: T;
   private storeKey: string;
   private schema?: ZodType<T>;
@@ -23,7 +25,10 @@ export class PersistentRune<T> {
   ): Promise<PersistentRune<T>> {
     const rune = new PersistentRune(storeKey, initial, schema);
     const stored = await rune.loadFromFile();
-    if (stored !== null) rune._value = stored; // _ready=false → no save triggered
+    if (stored !== null) {
+      rune._value = stored; // _ready=false → no save triggered
+      rune.fromStore = true;
+    }
     rune._ready = true;
     return rune;
   }

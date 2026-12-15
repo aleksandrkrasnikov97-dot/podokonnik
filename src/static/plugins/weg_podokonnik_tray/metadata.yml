@@ -1,0 +1,13 @@
+id: "@podokonnik/weg-tray"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: FaChevronUp
+target: "@seelen/weg"
+plugin:
+  scopes: []
+  render: !include render.js
+  tooltip: |-
+    return t("tray.label");
+  onClick: |-
+    trigger("@seelen/system-tray");

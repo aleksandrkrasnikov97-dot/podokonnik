@@ -1293,6 +1293,8 @@ impl WindowsApi {
         // Hand our foreground rights to whoever claims them next; this only succeeds while we
         // hold them (e.g. right after a click on the dock or another widget), so failure is fine.
         let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+        // Подоконник 6.1.4: если права на фокус у нас не было — выведем окно программы вперёд, когда появится
+        crate::podokonnik::launch_front::arm();
         match Self::shell_execute_through_explorer(&program, &args, &working_dir, elevated) {
             Ok(()) => return Ok(()),
             Err(err) => log::error!("Failed to execute through explorer, falling back: {err}"),

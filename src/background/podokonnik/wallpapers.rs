@@ -389,14 +389,23 @@ pub fn current_file() -> Option<(String, PathBuf)> {
     let col = s.wallpaper_collections.iter().find(|c| c.id == cid)?;
     let wid = col.wallpapers.first()?;
     let wp = RESOURCES.wallpapers.get_sync(wid)?;
-    let file = wp.metadata.directory().ok()?.join(wp.filename.as_ref()?);
+    let dir = wp.metadata.directory().ok()?;
     let kind = match wp.r#type {
-        WallpaperKind::Video => "video",
-        WallpaperKind::Image => "image",
-        WallpaperKind::Web => "web",
-        _ => return None,
+        WallpaperKind::Video => Some("video"),
+        WallpaperKind::Image => Some("image"),
+        WallpaperKind::Web => Some("web"),
+        _ => None,
     };
-    file.exists().then(|| (kind.to_string(), file))
+    if let (Some(kind), Some(name)) = (kind, wp.filename.as_ref()) {
+        let file = dir.join(name);
+        if file.exists() {
+            return Some((kind.to_string(), file));
+        }
+    }
+    // Подоконник 6.1.4: у слоёных обоев и обоев-плеера нет одного файла — заставка была тёмной.
+    // Показываем хотя бы их картинку-превью.
+    let thumb = dir.join(wp.thumbnail_filename.as_ref()?);
+    thumb.exists().then(|| ("image".to_string(), thumb))
 }
 
 /// папка с обоями пользователя (открыть в Проводнике)

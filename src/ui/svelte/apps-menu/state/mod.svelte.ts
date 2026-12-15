@@ -71,35 +71,37 @@ export interface FavAppItem {
 
 export type FavPinnedItem = FavAppItem | FavFolderItem;
 
-const initialState: FavPinnedItem[] = [];
+const pinnedItems = await persistentRune<FavPinnedItem[]>("favorites", []);
 
-try {
-  const layout = await invoke(SeelenCommand.GetNativeStartMenu);
-  for (const _item of layout.pinnedList) {
-    const item = _item as StartMenuLayoutItem as any;
-    if (item.desktopAppLink) {
-      let path = item.desktopAppLink.toLowerCase();
-      const found = startMenuItems.value.find((i) => i.path.toLowerCase() === path);
-
-      if (found) {
-        initialState.push({
+// Подоконник: закреплённые из родного «Пуска» берутся через PowerShell (Export-StartLayout), на слабых
+// ПК это 5–15 с. Раньше меню ждало его при каждом создании окна. Теперь — только если своих закреплённых
+// ещё нет, и в фоне: меню открывается сразу, значки докладываются, когда PowerShell ответит.
+if (!pinnedItems.fromStore) {
+  invoke(SeelenCommand.GetNativeStartMenu)
+    .then((layout) => {
+      const native: FavPinnedItem[] = [];
+      for (const _item of layout.pinnedList) {
+        const item = _item as StartMenuLayoutItem as any;
+        if (item.desktopAppLink) {
+          let path = item.desktopAppLink.toLowerCase();
+          const found = startMenuItems.value.find((i) => i.path.toLowerCase() === path);
+          if (found) {
+            native.push({ type: "app", itemId: getItemId(found) });
+            continue;
+          }
+        }
+        native.push({
           type: "app",
-          itemId: getItemId(found),
+          itemId: item.packagedAppId || item.destopAppId || item.desktopAppLink,
         });
-        continue;
       }
-    }
-
-    initialState.push({
-      type: "app",
-      itemId: item.packagedAppId || item.destopAppId || item.desktopAppLink,
-    });
-  }
-} catch (error) {
-  console.error("Failed to get native pinned items:", error);
+      // пользователь мог успеть что-то закрепить сам — его выбор не трогаем
+      if (!pinnedItems.value.length && native.length) {
+        pinnedItems.value = native;
+      }
+    })
+    .catch((error) => console.error("Failed to get native pinned items:", error));
 }
-
-const pinnedItems = await persistentRune<FavPinnedItem[]>("favorites", initialState);
 
 // Get unique identifier for an item
 function getItemId(item: StartMenuItem): string {

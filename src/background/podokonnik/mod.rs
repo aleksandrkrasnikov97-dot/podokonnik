@@ -16,6 +16,7 @@ mod icons_web;
 mod icons_win;
 pub mod music;
 #[cfg(windows)]
+pub mod launch_front;
 mod legacy_windows;
 mod tray;
 mod video_lite;
@@ -210,6 +211,12 @@ pub fn start() {
         let id: seelen_core::resource::WidgetId = "@seelen/apps-menu".into();
         if crate::state::FULL_STATE.load().is_widget_enabled(&id) {
             crate::widgets::loader::ensure_widget_running(&id);
+        }
+        // 6.1.4: и меню по правой кнопке — первый правый клик по доку больше не ждёт создания окна
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let menu: seelen_core::resource::WidgetId = "@seelen/context-menu".into();
+        if crate::state::FULL_STATE.load().is_widget_enabled(&menu) {
+            crate::widgets::loader::ensure_widget_running(&menu);
         }
     });
     // молния в грозу — вспышка на обоях

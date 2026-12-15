@@ -123,7 +123,20 @@ pub fn show() {
         return;
     }
     set_on(true);
-    let (kind, path) = super::wallpapers::current_file().unwrap_or_default();
+    // 6.1.4: живые обои выключены или без файла — берём обои рабочего стола Windows, а не тёмное небо
+    let (kind, path) = super::wallpapers::current_file()
+        .or_else(|| windows_wallpaper().map(|p| ("image".to_string(), p)))
+        .unwrap_or_default();
+    // картинку без расширения (TranscodedWallpaper) или .bmp страница не откроет — кладём копию во временную папку
+    let path = if kind == "image" && !has_web_image_ext(&path) {
+        let tmp = std::env::temp_dir().join("pk-saver-wall.jpg");
+        match std::fs::copy(&path, &tmp) {
+            Ok(_) => tmp,
+            Err(_) => path,
+        }
+    } else {
+        path
+    };
     let lang = crate::state::FULL_STATE.load().settings.language.clone();
     let page = Page { kind, path: path.to_string_lossy().to_string(), lang };
     let script = format!("window.__PK_SAVER = {};", serde_json::to_string(&page).unwrap_or_else(|_| "{}".into()));
@@ -170,6 +183,36 @@ pub fn show() {
         }
         hide(&app);
     });
+}
+
+fn has_web_image_ext(p: &std::path::Path) -> bool {
+    let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "webp" | "gif")
+}
+
+/// обои рабочего стола Windows (то, что стоит в «Персонализации»)
+fn windows_wallpaper() -> Option<PathBuf> {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETDESKWALLPAPER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+    let mut buf = [0u16; 1024];
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETDESKWALLPAPER,
+            buf.len() as u32,
+            Some(buf.as_mut_ptr() as *mut _),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .ok()?;
+    }
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(0);
+    let p = PathBuf::from(String::from_utf16_lossy(&buf[..n]));
+    if n > 0 && p.exists() {
+        return Some(p);
+    }
+    // слайд-шоу и обои из «Интересного» Windows хранит копией здесь
+    let t = PathBuf::from(std::env::var_os("APPDATA")?).join(r"Microsoft\Windows\Themes\TranscodedWallpaper");
+    t.exists().then_some(t)
 }
 
 fn hide(app: &tauri::AppHandle) {

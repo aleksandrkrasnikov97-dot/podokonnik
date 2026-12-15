@@ -24,15 +24,35 @@ export function Colors() {
   return (
     <SettingsGroup>
       <SettingsOption>
-        <b>{t("general.accent_color")}</b>
-        <div
-          onClickCapture={(e) => {
-            e.stopPropagation();
-            invoke(SeelenCommand.OpenFile, { path: "ms-settings:colors" }).catch(console.error);
-          }}
-        >
-          <ColorPicker value={colors.accent.toHexString()} disabledAlpha showText />
+        <div>
+          <b>{t("general.accent_color")}</b>
+          <div style={{ opacity: 0.7, fontSize: "0.85em" }}>{t("general.accent_color_hint")}</div>
         </div>
+        {/* Подоконник 6.1.4: цвет наведения и выделения (синий по умолчанию) меняется прямо здесь —
+            раньше щелчок только открывал параметры Windows, и его не находили */}
+        <ColorPicker
+          value={colors.accent.toHexString()}
+          disabledAlpha
+          showText
+          presets={[
+            {
+              label: t("general.accent_presets"),
+              colors: ["#0078d4", "#7a5af8", "#e3008c", "#e81123", "#f7630c", "#ffb900", "#10893e", "#00b7c3", "#8e8cd8", "#69797e"],
+            },
+          ]}
+          onChangeComplete={(c) => {
+            invoke(SeelenCommand.SystemSetAccentColor, { color: Color.fromHex(c.toHexString()) }).catch(console.error);
+          }}
+        />
+      </SettingsOption>
+      <SettingsOption>
+        <span style={{ opacity: 0.8 }}>{t("general.accent_windows")}</span>
+        <a
+          onClick={() => invoke(SeelenCommand.OpenFile, { path: "ms-settings:colors" }).catch(console.error)}
+          style={{ cursor: "pointer" }}
+        >
+          {t("general.accent_open_windows")}
+        </a>
       </SettingsOption>
 
       <div className={cs.palette}>

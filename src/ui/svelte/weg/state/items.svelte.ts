@@ -5,7 +5,8 @@ import { emit, listen } from "@tauri-apps/api/event";
 import type { AppOrFileWegItem, SeparatorWegItem } from "../types.ts";
 import { getWindowsForItem, interactables } from "./windows.svelte.ts";
 import { plugins, wegItems } from "./getters.svelte.ts";
-import { isHorizontalDock } from "./settings.svelte.ts";
+import { isHorizontalDock, settingsState } from "./settings.svelte.ts";
+import { untrack } from "svelte";
 import { stableUUID } from "libs/ui/utils.ts";
 
 interface OptimisticDockState {
@@ -328,5 +329,30 @@ $effect.root(() => {
         ...filteredItems.slice(separatorRightIdx),
       ],
     };
+  });
+});
+
+// Подоконник 6.1.4: значки трея живут на верхней панели. Выключили её — трей пропадал совсем.
+// Один раз добавляем на док кнопку «Значки в трее» (убрать её можно, как любой элемент дока).
+const TRAY_PLUGIN = "@podokonnik/weg-tray" as PluginId;
+const TRAY_MARK = "pk-tray-auto-added";
+$effect.root(() => {
+  $effect(() => {
+    if (!settingsState.isReady || !plugins.value.some((p) => p.id === TRAY_PLUGIN)) return;
+    const tb = settingsState.allByWidget["@seelen/fancy-toolbar"];
+    if (tb?.enabled !== false) return;
+    let done = false;
+    try {
+      done = localStorage.getItem(TRAY_MARK) === "1";
+    } catch {
+      done = false;
+    }
+    if (done) return;
+    untrack(() => dockStateActions.addPlugin(TRAY_PLUGIN));
+    try {
+      localStorage.setItem(TRAY_MARK, "1");
+    } catch {
+      // нет хранилища — ничего страшного, addPlugin не добавит второй раз
+    }
   });
 });

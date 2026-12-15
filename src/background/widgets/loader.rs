@@ -554,11 +554,19 @@ pub fn start_idle_reaper() {
             // окна собираем под замком, а видимость спрашиваем уже без него
             let mut windows: Vec<(seelen_core::resource::WidgetId, WidgetWebviewLabel, tauri::WebviewWindow)> = Vec::new();
             WIDGET_MANAGER.deployments.for_each(|(id, deploy)| {
-                // меню «Пуск» после первого открытия держим: его ждут мгновенно по клавише Win
+                // меню «Пуск» после первого открытия держим: его ждут мгновенно по клавише Win.
+                // Подоконник 6.1.4: меню по правой кнопке, подсказки и превью окон дока тоже — их закрывали через
+                // 3 минуты, и каждый следующий правый клик по доку заново поднимал окно (жалобы «меню медленно»)
                 if !deploy.definition.lazy
-                    || id.as_str() == "@seelen/podokonnik-player"
-                    || id.as_str() == "@seelen/apps-menu"
-                    || id.as_str() == "@seelen/podokonnik-desk"
+                    || matches!(
+                        id.as_str(),
+                        "@seelen/podokonnik-player"
+                            | "@seelen/apps-menu"
+                            | "@seelen/podokonnik-desk"
+                            | "@seelen/context-menu"
+                            | "@seelen/tooltip"
+                            | "@seelen/weg-preview"
+                    )
                 {
                     return;
                 }

@@ -8,7 +8,17 @@
 
   const startMenuExes = ["SearchHost.exe", "StartMenuExperienceHost.exe"];
 
-  const topWindowIsFullscreen = $derived(windowsState.topInteractableWindow?.isFullscreen);
+  // Подоконник 6.1.4: игры на весь экран, которых нет в списке обычных окон (часть игр в эксклюзивном
+  // полноэкранном режиме), док не видел и висел поверх игры. Смотрим ещё и на активное окно.
+  const desktopClasses = ["WorkerW", "Progman", "Shell_TrayWnd"];
+  const focusedIsFullscreen = $derived.by(() => {
+    const f = focused.value;
+    if (!f?.isFullscreened || f.monitor !== Widget.self.decoded.monitorId) return false;
+    if (desktopClasses.includes(f.class)) return false;
+    // свои окна Подоконника (меню, всплывашки) не считаем
+    return !widgetStatuses.value.some((w) => w.webviewWindowId === f.id);
+  });
+  const topWindowIsFullscreen = $derived(windowsState.topInteractableWindow?.isFullscreen || focusedIsFullscreen);
 
   const focusedIsAppsMenu = $derived(
     startMenuExes.some((program) => (focused.value?.exe || "").endsWith(program)) ||

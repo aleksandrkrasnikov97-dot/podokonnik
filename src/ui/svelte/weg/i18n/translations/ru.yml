@@ -32,6 +32,8 @@ taskbar_menu:
   modules: Модули
   settings: Настройки
   task_manager: Диспетчер задач
+tray:
+  label: Значки в трее
 trash_bin:
   empty_bin: Пустая корзина
   item_count: '{{0}} элементов'

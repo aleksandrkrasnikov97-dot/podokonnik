@@ -93,6 +93,21 @@ impl StartMenuSystem for WindowsStartMenu {
     /// `Export-StartLayout` writes the pinned items to a json file, with the paths of the
     /// desktop apps unexpanded (`%APPDATA%\...`).
     async fn native_layout(&self) -> Result<StartMenuLayout> {
+        // Подоконник: PowerShell на слабых ПК стартует 5–15 с — родную раскладку «Пуска» читаем один раз за сеанс
+        static CACHE: std::sync::Mutex<Option<StartMenuLayout>> = std::sync::Mutex::new(None);
+        if let Some(cached) = CACHE.lock().ok().and_then(|c| c.clone()) {
+            return Ok(cached);
+        }
+        let layout = Self::export_native_layout().await?;
+        if let Ok(mut c) = CACHE.lock() {
+            *c = Some(layout.clone());
+        }
+        Ok(layout)
+    }
+}
+
+impl WindowsStartMenu {
+    async fn export_native_layout() -> Result<StartMenuLayout> {
         let output_path = SEELEN_COMMON.app_cache_dir().join("start-layout.json");
         let output_path_str = output_path.to_string_lossy().to_string();
 

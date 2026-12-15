@@ -30,6 +30,7 @@ import {
   setSuspendOnGameMode,
 } from "../general/application.ts";
 import { Colors } from "../general/infra/Colors.tsx";
+import { SaverRows } from "./infra.tsx";
 import { FxPerformanceRows } from "../podokonnik/infra.tsx";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
 import { getUnstableOptimizations, setUnstableOptimizations } from "../developer/application.ts";
@@ -110,6 +111,20 @@ export function SettingsPage() {
         </PkRow>
       </PkGroup>
       <Colors />
+
+      {/* Подоконник 6.1.4: выход, удаление и заставку искали и не находили — собраны наверху */}
+      <PkH2>{t("podokonnik.set.manage")}</PkH2>
+      <PkGroup>
+        <SaverRows />
+        <PkRow title={t("podokonnik.app.quit")} desc={t("podokonnik.app.quit_d")}>
+          <Button danger onClick={() => act("quit")}>{t("podokonnik.app.quit_btn")}</Button>
+        </PkRow>
+        <PkRow title={t("podokonnik.set.uninstall")} desc={t("podokonnik.set.uninstall_d")}>
+          <Button onClick={() => invoke(SeelenCommand.OpenFile, { path: "ms-settings:appsfeatures" }).catch(() => {})}>
+            {t("podokonnik.set.uninstall_btn")}
+          </Button>
+        </PkRow>
+      </PkGroup>
 
       <PkH2>{t("podokonnik.set.perf")}</PkH2>
       <PkGroup>
@@ -201,9 +216,6 @@ export function SettingsPage() {
           </Button>
         </PkRow>
         {link(RoutePath.Extras, t("podokonnik.set.version"), t("podokonnik.nav.extras"))}
-        <PkRow title={t("podokonnik.app.quit")} desc={t("podokonnik.app.quit_d")}>
-          <Button danger onClick={() => act("quit")}>{t("podokonnik.app.quit_btn")}</Button>
-        </PkRow>
       </PkGroup>
 
       <PkH2>{t("podokonnik.set.pro")}</PkH2>

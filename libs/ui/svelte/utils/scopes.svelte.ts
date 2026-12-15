@@ -203,6 +203,8 @@ export function resolveScopes(scopes: string[], { userSourceName }: ScopeMofidie
 
 function dateStep(data: Data): void {
   data.date = dateState.formatedDate;
+  // Подоконник: отметка времени тикает каждую минуту, даже если в формате даты нет минут
+  data.now = dateState.date;
 }
 
 function notificationsStep(data: Data): boolean {

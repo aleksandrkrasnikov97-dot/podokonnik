@@ -49,6 +49,13 @@ pub fn start_topmost_guard() {
         if event == WindowEvent::Created && origin.class() == WINUI_WINDOW_CLASS {
             restore_broken_topmost();
         }
+        // Подоконник 6.1.4: Win+D («Свернуть всё») поднимает рабочий стол поверх всего, и док с верхней
+        // панелью пропадали до следующего клика. Как только рабочий стол стал активным — возвращаем их наверх.
+        if event == WindowEvent::Foregrounded
+            && matches!(origin.class().as_str(), "WorkerW" | "Progman")
+        {
+            restore_broken_topmost();
+        }
     });
 }
 

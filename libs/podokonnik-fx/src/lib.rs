@@ -210,7 +210,14 @@ impl FxSettings {
     /// кадров в секунду с учётом лёгкого режима и батареи
     pub fn effective_fps(&self) -> u32 {
         let f = self.fps.clamp(15, 144) as u32;
-        if self.light || (self.on_battery && self.battery >= 1) { f.min(30) } else { f }
+        // слабый компьютер — не больше 20 кадров (снег на глаз почти не меняется), от батареи — 30
+        if self.light {
+            f.min(20)
+        } else if self.on_battery && self.battery >= 1 {
+            f.min(30)
+        } else {
+            f
+        }
     }
 }
 

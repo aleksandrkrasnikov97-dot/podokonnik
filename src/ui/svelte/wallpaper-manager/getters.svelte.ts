@@ -20,6 +20,12 @@ subscribe(SeelenEvent.StateWallpapersChanged, wallpapers.setByPayload);
 export const performanceMode = lazyRune(() => invoke(SeelenCommand.StateGetPerformanceMode));
 subscribe(SeelenEvent.StatePerformanceModeChanged, performanceMode.setByPayload);
 
+// Подоконник 6.1.4: режим для слабого компьютера — живые обои встают на паузу раньше (окна закрыли половину экрана)
+export const lowEnd = lazyRune(async () => {
+  const v = (await invoke(SeelenCommand.PodokonnikLowEnd).catch(() => null)) as { on?: boolean } | null;
+  return !!v?.on;
+});
+
 export const players = lazyRune(() => invoke(SeelenCommand.GetMediaSessions));
 subscribe(SeelenEvent.MediaSessions, players.setByPayload);
 
@@ -32,4 +38,5 @@ await Promise.all([
   wallpapers.init(),
   performanceMode.init(),
   players.init(),
+  lowEnd.init(),
 ]);

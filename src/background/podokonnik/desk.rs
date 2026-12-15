@@ -136,6 +136,15 @@ pub fn start() {
         #[cfg(windows)]
         let mut glass = win::GlassState::default();
         loop {
+            // виджетов нет — проверяем редко и ничего не делаем
+            if DESK.lock().is_empty() {
+                if n % 12 == 0 {
+                    sync_pods();
+                }
+                n = n.wrapping_add(1);
+                std::thread::sleep(Duration::from_secs(2));
+                continue;
+            }
             if n % 12 == 0 {
                 sync_pods();
             }

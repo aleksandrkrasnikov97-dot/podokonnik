@@ -359,6 +359,20 @@ impl WebviewArgs {
             args.extend(Self::UNSTABLE_OPTIMIZATIONS.iter().map(|s| s.to_string()));
         }
 
+        // Подоконник 6.1.4: режим для слабого компьютера. Спрятанные окна (меню, подсказки, плеер) пусть
+        // засыпают — Chromium тогда будит их таймеры раз в секунду; у JS меньше «молодой» памяти.
+        if crate::podokonnik::lowend::on() {
+            args.retain(|a| {
+                a != "--disable-background-timer-throttling" && a != "--disable-backgrounding-occluded-windows"
+            });
+            for a in args.iter_mut() {
+                if a.starts_with("--js-flags=") {
+                    *a = "--js-flags=--optimize-for-size --max-semi-space-size=1".to_string();
+                }
+            }
+            args.push("--disable-smooth-scrolling".to_string());
+        }
+
         Self {
             args,
             with_gpu,

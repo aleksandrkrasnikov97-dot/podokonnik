@@ -7,19 +7,19 @@
   let today = $state(start);
   let shown = $state(new Date(start.getFullYear(), start.getMonth(), 1));
 
+  // 6.1.4: раз в 30 секунд, а не каждую секунду: новый день и возврат к текущему месяцу через минуту без дела
   onMount(() => {
-    // в полночь — новый день; если листали месяцы, через минуту без дела вернуться к текущему
-    let idle = 0;
+    let touched = Date.now();
     const t = setInterval(() => {
       const d = new Date();
       if (d.getDate() !== today.getDate()) today = d;
-      idle += 1;
-      if (idle >= 60 && (shown.getMonth() !== today.getMonth() || shown.getFullYear() !== today.getFullYear())) {
+      const away = shown.getMonth() !== today.getMonth() || shown.getFullYear() !== today.getFullYear();
+      if (away && Date.now() - touched > 60_000) {
         shown = new Date(today.getFullYear(), today.getMonth(), 1);
       }
-    }, 1000);
-    const wake = () => (idle = 0);
-    window.addEventListener("pointermove", wake);
+    }, 30_000);
+    const wake = () => (touched = Date.now());
+    window.addEventListener("pointermove", wake, { passive: true });
     return () => {
       clearInterval(t);
       window.removeEventListener("pointermove", wake);

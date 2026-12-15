@@ -6,6 +6,7 @@ import { calculateMonitorCoverage } from "./utils/monitorCoverage.ts";
 import {
   focused,
   interactables,
+  lowEnd,
   performanceMode,
   players,
   settings as _settings,
@@ -51,7 +52,8 @@ const desiredPausedMonitors = $derived.by(() => {
 
   for (const monitor of monitors.all) {
     const windowRects = visibleWindows.filter((w) => w.monitor === monitor.id).map((w) => w.rect!);
-    if (calculateMonitorCoverage(monitor.rect, windowRects) > settings.coveragePauseThreshold) {
+    const threshold = lowEnd.value ? Math.min(settings.coveragePauseThreshold, 0.45) : settings.coveragePauseThreshold;
+    if (calculateMonitorCoverage(monitor.rect, windowRects) > threshold) {
       paused.add(monitor.id);
     }
   }

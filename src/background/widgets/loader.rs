@@ -580,7 +580,12 @@ pub fn start_idle_reaper() {
                     } else {
                         *n += 1;
                         // окно настроек тяжёлое — закрываем через минуту, остальные через три
-                        let limit = if id.as_str() == "@seelen/settings" { 1 } else { 3 };
+                        // (на слабом компьютере — все через минуту)
+                        let limit = if id.as_str() == "@seelen/settings" || crate::podokonnik::lowend::on() {
+                            1
+                        } else {
+                            3
+                        };
                         if *n >= limit {
                             kill.push((id.clone(), label.clone()));
                         }

@@ -191,7 +191,9 @@ impl Engine {
     }
 
     fn intensity_k(&self) -> f32 {
-        (self.set.intensity as f32 / 50.0).clamp(0.0, 2.0)
+        // слабый компьютер — снежинок и листьев на треть меньше
+        let k = if self.set.light { 0.65 } else { 1.0 };
+        (self.set.intensity as f32 / 50.0 * k).clamp(0.0, 2.0)
     }
 
     pub fn base_wind(&self) -> f32 {

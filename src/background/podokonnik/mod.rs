@@ -6,6 +6,7 @@
 mod community;
 pub mod cursors;
 mod desk;
+pub mod lowend;
 mod cursors_web;
 mod ebm;
 mod hotkeys;
@@ -170,6 +171,17 @@ fn fx_migrate_fps() {
 
 pub fn start() {
     fx_migrate_fps();
+    // режим для слабого компьютера: главный — файл-флаг (его читают ещё до окон), настройки эффектов за ним
+    {
+        let light = lowend::on();
+        let mut s = FX_SETTINGS.lock().clone();
+        if s.light != light {
+            s.light = light;
+            save_settings(&s).log_error();
+            *FX_SETTINGS.lock() = s;
+        }
+    }
+    lowend::start_trim();
     start_dock_prune();
     FX_SETTINGS.lock().cursor_px = cursors::size_px();
     let settings = FX_SETTINGS.lock().clone();
@@ -370,6 +382,12 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_vpn_button(on: bool) -> Result<()> {
         vpn::set_button(on)
+    }
+
+    /// режим для слабого компьютера: включён ли, слабый ли компьютер, сколько памяти и потоков
+    pub fn podokonnik_low_end() -> serde_json::Value {
+        let (mb, threads) = lowend::hardware();
+        serde_json::json!({ "on": lowend::on(), "weak": lowend::is_weak(), "ramMb": mb, "threads": threads })
     }
 
     pub fn podokonnik_desk_list() -> serde_json::Value {
@@ -579,6 +597,7 @@ impl crate::tauri_handlers::Handlers {
             }
         }
         save_settings(&settings)?;
+        lowend::set(settings.light);
         *FX_SETTINGS.lock() = settings.clone();
         if let Some(fx) = FX.lock().as_ref() {
             fx.apply(to_fx(&settings));

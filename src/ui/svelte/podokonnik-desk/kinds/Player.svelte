@@ -20,9 +20,7 @@
       .catch(console.error);
     const un1 = subscribe(SeelenEvent.MediaSessions, (e) => (sessions = e.payload));
     const un2 = subscribe(SeelenEvent.PodokonnikMusicChanged, (e) => (music = e.payload));
-    const t = setInterval(() => (now = Date.now()), 500);
     return () => {
-      clearInterval(t);
       un1.then((f) => f());
       un2.then((f) => f());
     };
@@ -67,6 +65,13 @@
       };
     }
     return null;
+  });
+
+  // 6.1.4: полоса прогресса двигается, только пока играет (раз в секунду; на слабом компьютере — раз в 2)
+  $effect(() => {
+    if (!view?.playing || view.progress < 0) return;
+    const t = setInterval(() => (now = Date.now()), deskState.lowEnd ? 2000 : 1000);
+    return () => clearInterval(t);
   });
 
   // обложка у плеера — размытым фоном под плиткой

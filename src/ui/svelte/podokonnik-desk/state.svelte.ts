@@ -56,6 +56,8 @@ export const SIZES: Record<DeskKind, Record<DeskSize, [number, number]>> = {
 };
 
 let item = $state<DeskItem | null>(null);
+/** режим для слабого компьютера: реже обновлять часы и плеер */
+let lowEnd = $state(false);
 /** размер, который виджет только что поставил сам (чтобы не счесть его ручным растягиванием) */
 let expected: { w: number; h: number } | null = null;
 
@@ -81,6 +83,13 @@ function px(kind: DeskKind, size: DeskSize): [number, number] {
 class DeskState {
   get item() {
     return item;
+  }
+
+  get lowEnd() {
+    return lowEnd;
+  }
+  set lowEnd(v: boolean) {
+    lowEnd = v;
   }
 
   /** пришёл новый вид виджета от фона; если сменился размер (из меню или настроек) — растянуть окно */

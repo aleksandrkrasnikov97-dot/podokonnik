@@ -1,16 +1,26 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import { deskState } from "../state.svelte.ts";
   import { locale } from "../i18n.ts";
 
   let now = $state(new Date());
 
-  onMount(() => {
-    const t = setInterval(() => (now = new Date()), 1000);
-    return () => clearInterval(t);
-  });
-
   const analog = $derived(deskState.item?.variant === "analog");
+  // секундная стрелка — только у стрелочных и не на слабом компьютере
+  const seconds = $derived(analog && !deskState.lowEnd);
+
+  // 6.1.4: цифровым часам незачем просыпаться каждую секунду — будим ровно к смене минуты
+  // (стрелочным с секундной стрелкой — раз в секунду, без неё — раз в 10 секунд)
+  $effect(() => {
+    const step = seconds ? 1000 : analog ? 10_000 : 60_000;
+    let t: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      now = new Date();
+      const wait = step - (now.getTime() % step) + 15;
+      t = setTimeout(tick, wait);
+    };
+    tick();
+    return () => clearTimeout(t);
+  });
   const time = $derived(now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }));
   const weekday = $derived(now.toLocaleDateString(locale, { weekday: "long" }));
   const date = $derived(now.toLocaleDateString(locale, { day: "numeric", month: "long" }));
@@ -38,7 +48,9 @@
       {/each}
       <line class="hand hour" x1="100" y1="108" x2="100" y2="54" transform="rotate({hour} 100 100)" />
       <line class="hand min" x1="100" y1="110" x2="100" y2="30" transform="rotate({min} 100 100)" />
-      <line class="hand sec" x1="100" y1="118" x2="100" y2="24" transform="rotate({sec} 100 100)" />
+      {#if seconds}
+        <line class="hand sec" x1="100" y1="118" x2="100" y2="24" transform="rotate({sec} 100 100)" />
+      {/if}
       <circle class="pin" cx="100" cy="100" r="5" />
     </svg>
   </div>

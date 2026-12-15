@@ -830,6 +830,11 @@ fn season_for(set: &FxSettings) -> i32 {
 pub fn run(shared: Arc<Shared>) {
     unsafe {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        // 6.1.4: снег — украшение: под нагрузкой (игра, сборка, браузер) процессор сначала получают они
+        windows_sys::Win32::System::Threading::SetThreadPriority(
+            windows_sys::Win32::System::Threading::GetCurrentThread(),
+            windows_sys::Win32::System::Threading::THREAD_PRIORITY_BELOW_NORMAL,
+        );
         let inst = GetModuleHandleW(std::ptr::null());
         let cls = wide("PodokonnikFx");
         let mut wc: WNDCLASSEXW = std::mem::zeroed();

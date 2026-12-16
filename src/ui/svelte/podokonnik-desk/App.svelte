@@ -12,11 +12,15 @@
   import Folder from "./kinds/Folder.svelte";
 
   const item = $derived(deskState.item);
-  const vars = $derived(item ? themeVars(item) : "");
+  let blurOk = $state(true);
+  invoke(SeelenCommand.PodokonnikBlurOk)
+    .then((ok) => (blurOk = ok))
+    .catch(() => {});
+  const vars = $derived(item ? themeVars(item, blurOk) : "");
 
   // «Стекло» — настоящее размытие рабочего стола под плиткой (его делает Windows, как под «Пуском»)
   const glassRadius = $derived(
-    item?.style === "glass" && item.blur !== false
+    item?.style === "glass" && item.blur !== false && blurOk && !(item.kind === "folder" && item.size === "s")
       ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1))
       : null,
   );
@@ -54,6 +58,8 @@
     class:locked={item.locked}
     data-style={item.style}
     data-kind={item.kind}
+    data-size={item.size || undefined}
+    data-open={deskState.folderOpen || undefined}
     data-weight={item.weight || undefined}
     style={vars}
     onpointerdown={onPointerDown}
@@ -83,7 +89,7 @@
         <Calendar />
       {/if}
     </div>
-    {#if !item.locked && !deskState.folderOpen}
+    {#if !item.locked && !deskState.folderOpen && !(item.kind === "folder" && item.size === "s")}
       <button class="w-resize" onpointerdown={resize} title={tr("resize")} aria-label={tr("resize")}>
         <svg viewBox="0 0 10 10"><path d="M9 3.5 3.5 9M9 7 7 9" /></svg>
       </button>
@@ -122,6 +128,26 @@
     isolation: isolate;
     container-type: size;
     cursor: default;
+  }
+
+  /* 6.1.4: маленькая папка — как значок на рабочем столе: стеклянный квадрат, подпись под ним */
+  .w[data-kind="folder"][data-size="s"]:not([data-open]) {
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .w[data-kind="folder"][data-size="s"]:not([data-open]) .w-layer {
+    /* квадрат 72×72 в окне 96×120; в долях ширины — чтобы масштаб виджета увеличивал всё вместе */
+    inset: 4.17cqw 12.5cqw auto 12.5cqw;
+    aspect-ratio: 1;
+    height: auto;
+    border-radius: 24%;
+    box-shadow: var(--w-inset);
+  }
+
+  .w[data-kind="folder"][data-size="s"]:not([data-open]) .w-body {
+    inset: 0;
   }
 
   .w-layer {

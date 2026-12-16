@@ -142,12 +142,112 @@ body:has(> div > .slu-std-popover) {
     var(--shadow-m);
 }
 
-// Подоконник 6.0.9: под «Пуском» теперь настоящее размытие рабочего стола — заливка прозрачнее, чтобы его было видно
-.apps-menu {
+// Подоконник 6.0.9: под «Пуском» настоящее размытие рабочего стола — заливка прозрачнее, чтобы его было видно.
+// 6.1.4: только если размытие правда есть (на новых Windows 11 его нет — тогда заливка как у остальных окон)
+.apps-menu[data-blur="true"] {
   --pk-pop-alpha: 0.5;
 }
 
 .apps-menu[data-fullscreen="true"] {
   border-radius: 0;
   border: 0;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+   Подоконник 6.1.4: все плашки во всех окнах — в стиле «Стекло», как плашки дока, без синего Windows.
+   Обычные плашки (кнопки, плитки быстрых настроек, уведомления, пункты меню питания, превью окон) —
+   объёмное стекло из цвета панелей. Включённые (Wi‑Fi вкл., выбранная сеть, сегодня в календаре, заполнение
+   ползунков, переключатели) — цветом свечения из «Оформления»; текст на них сам становится тёмным или светлым.
+   ------------------------------------------------------------------------------------------------------------ */
+@container style(--pk-style: 1) {
+  body {
+    /* цвет «включено» — свечение, смешанное с цветом панелей, чтобы не было кислотно */
+    --pk-on-color: #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) 62%, oklch(from var(--pk-base) calc(l + 0.25) c h))"};
+    --slu-std-ui-color: var(--pk-on-color);
+    --slu-std-ui-hover-color: #{"oklch(from var(--pk-on-color) calc(l + 0.06) c h)"};
+    --slu-std-ui-active-color: #{"oklch(from var(--pk-on-color) calc(l - 0.05) c h)"};
+    /* текст на включённой плашке: на светлой — тёмный, на тёмной — белый */
+    --slu-std-ui-fg-color: #{"oklch(from var(--pk-on-color) calc((0.7 - l) * 100) 0 h)"};
+  }
+
+  button[data-skin="default"],
+  .notification,
+  .network-radio-control,
+  .bluetooth-radio-control,
+  .power-popup .power-menu-item,
+  .task-switcher .task,
+  .weg-item-preview {
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: linear-gradient(
+      145deg,
+      #{"oklch(from var(--pk-base) calc(l + 0.1) c h / calc(var(--pk-items-alpha, 1) * 0.9))"},
+      #{"oklch(from var(--pk-base) calc(l - 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.9))"}
+    );
+    box-shadow:
+      inset 2px 2px 4px rgb(255 255 255 / 0.1),
+      inset 1px 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -2px 3px rgb(0 0 0 / 0.3),
+      1px 3px 4px rgb(0 0 0 / 0.35);
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  button[data-skin="default"]:hover:enabled,
+  .power-popup .power-menu-item:hover,
+  .task-switcher .task:hover,
+  .weg-item-preview:hover {
+    color: inherit;
+    background: linear-gradient(
+      145deg,
+      #{"oklch(from var(--pk-base) calc(l + 0.16) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.05))"},
+      #{"oklch(from var(--pk-base) calc(l + 0.02) c h / calc(var(--pk-items-alpha, 1) * 0.95 + 0.05))"}
+    );
+    border-color: #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 60%), rgb(255 255 255 / 0.18))"};
+  }
+
+  /* включённая плашка — стекло цвета свечения */
+  button[data-skin="solid"] {
+    border: 1px solid rgb(255 255 255 / 0.22);
+    color: var(--slu-std-ui-fg-color);
+    background: linear-gradient(
+      145deg,
+      #{"oklch(from var(--pk-on-color) calc(l + 0.06) c h)"},
+      #{"oklch(from var(--pk-on-color) calc(l - 0.08) c h)"}
+    );
+    box-shadow:
+      inset 2px 2px 4px rgb(255 255 255 / 0.22),
+      inset 1px 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -2px 3px rgb(0 0 0 / 0.25),
+      #{"0 0 calc(var(--pk-glow-a) * 12px) color-mix(in oklch, var(--pk-glow-color, #b48cff) 55%, transparent)"},
+      1px 3px 4px rgb(0 0 0 / 0.35);
+  }
+
+  button[data-skin="solid"]:hover:enabled {
+    background: linear-gradient(
+      145deg,
+      #{"oklch(from var(--pk-on-color) calc(l + 0.1) c h)"},
+      #{"oklch(from var(--pk-on-color) calc(l - 0.04) c h)"}
+    );
+  }
+
+  /* выбранная сеть или устройство Bluetooth — тоже плашкой */
+  .wlan-entry.wlan-entry-selected,
+  .bt-device.bt-device-selected {
+    background: linear-gradient(
+      145deg,
+      #{"oklch(from var(--pk-base) calc(l + 0.14) c h / 0.9)"},
+      #{"oklch(from var(--pk-base) calc(l + 0.02) c h / 0.9)"}
+    );
+    border: 1px solid #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) 45%, rgb(255 255 255 / 0.12))"};
+  }
+
+  /* дорожка ползунка — утопленная плашка, заполнение — цвет «включено» (через --slu-std-ui-color) */
+  input[type="range"][data-skin="flat"] {
+    background: #{"oklch(from var(--pk-base) calc(l - 0.04) c h / 0.85)"};
+    box-shadow:
+      inset 0 2px 4px rgb(0 0 0 / 0.45),
+      inset 0 -1px 0 rgb(255 255 255 / 0.08);
+  }
 }

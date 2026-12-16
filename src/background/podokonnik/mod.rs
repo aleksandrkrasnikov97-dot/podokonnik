@@ -17,6 +17,7 @@ mod icons_win;
 pub mod music;
 #[cfg(windows)]
 pub mod launch_front;
+mod desk_icons;
 mod legacy_windows;
 mod tray;
 mod video_lite;
@@ -402,6 +403,16 @@ impl crate::tauri_handlers::Handlers {
     /// 6.1.4: точная форма панели «Пуска» в пикселях окна — по ней обрезается размытие
     pub fn podokonnik_start_menu_shape(x: i32, y: i32, w: i32, h: i32, radius: i32) {
         glass::set_start_menu_shape(x, y, w, h, radius);
+    }
+
+    /// 6.1.4: есть ли настоящее размытие под окнами (на новых Windows 11 — нет, стекло рисует страница)
+    pub fn podokonnik_blur_ok() -> bool {
+        glass::dwm_blur_ok()
+    }
+
+    /// 6.1.4: значки рабочего стола (x, y, ширина, высота подряд) — виджеты встают мимо них
+    pub fn podokonnik_desk_icons() -> Vec<i32> {
+        desk_icons::icon_rects().into_iter().flat_map(|(x, y, w, h)| [x, y, w, h]).collect()
     }
 
     pub fn podokonnik_desk_settings(id: Option<String>) -> Result<()> {

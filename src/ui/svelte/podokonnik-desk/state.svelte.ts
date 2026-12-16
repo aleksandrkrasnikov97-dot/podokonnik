@@ -1,5 +1,6 @@
 import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { cursorPosition, monitorFromPoint } from "@tauri-apps/api/window";
+import { GRID, type Rect, snapToFreeCell } from "./grid.ts";
 
 export type DeskKind = "calc" | "clock" | "note" | "calendar" | "player" | "folder";
 
@@ -55,15 +56,35 @@ export interface DeskItem {
   apps: DeskApp[];
 }
 
-/** размеры, в точках интерфейса — сетка как у виджетов macOS; калькулятор вытянут вверх */
+/** размеры, в точках интерфейса — пропорции виджетов macOS, кратные шагу сетки (24), чтобы соседние
+ *  виджеты вставали ровно; калькулятор вытянут вверх; маленькая папка — размером со значок */
 export const SIZES: Record<DeskKind, Record<DeskSize, [number, number]>> = {
-  clock: { s: [170, 170], m: [364, 170], l: [364, 382] },
-  calendar: { s: [170, 170], m: [364, 170], l: [364, 382] },
-  note: { s: [170, 170], m: [364, 170], l: [364, 382] },
-  calc: { s: [210, 300], m: [250, 360], l: [300, 430] },
-  player: { s: [170, 170], m: [364, 170], l: [364, 382] },
-  folder: { s: [170, 170], m: [364, 170], l: [364, 382] },
+  clock: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  calendar: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  note: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  calc: { s: [216, 288], m: [240, 360], l: [288, 432] },
+  player: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  folder: { s: [96, 120], m: [360, 168], l: [360, 384] },
 };
+
+/** 6.1.4: поставить виджет в ближайшую свободную клетку сетки — мимо других виджетов и значков */
+async function freeCell(id: string, want: Rect): Promise<{ x: number; y: number }> {
+  const dpr = globalThis.devicePixelRatio || 1;
+  const m = await monitorFromPoint(want.x + want.w / 2, want.y + want.h / 2);
+  const area: Rect = m
+    ? { x: m.workArea.position.x, y: m.workArea.position.y, w: m.workArea.size.width, h: m.workArea.size.height }
+    : { x: 0, y: 0, w: 1920, h: 1040 };
+  const list = (await invoke(SeelenCommand.PodokonnikDeskList).catch(() => [])) as unknown as DeskItem[];
+  const widgets: Rect[] = list
+    .filter((it) => it.id !== id && it.w > 0 && it.h > 0)
+    .map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h }));
+  const flat = await invoke(SeelenCommand.PodokonnikDeskIcons).catch(() => [] as number[]);
+  const icons: Rect[] = [];
+  for (let i = 0; i + 3 < flat.length; i += 4) {
+    icons.push({ x: flat[i]!, y: flat[i + 1]!, w: flat[i + 2]!, h: flat[i + 3]! });
+  }
+  return snapToFreeCell(want, area, widgets, icons, GRID * dpr);
+}
 
 let item = $state<DeskItem | null>(null);
 /** размер, который виджет только что поставил сам (чтобы не счесть его ручным растягиванием) */
@@ -154,26 +175,32 @@ class DeskState {
     await Widget.self.setPosition({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h });
   }
 
-  /** поставить окно на сохранённое место; новый виджет — в правый верхний угол монитора с курсором */
+  /** поставить окно на место: сохранённое — по сетке и мимо значков; новый виджет — в ближайшую свободную
+   *  клетку у правого верхнего угла монитора с курсором */
   async place(index = 0) {
     if (!item) return;
     const dpr = globalThis.devicePixelRatio || 1;
     let { x, y, w, h } = item;
-    if (w <= 0 || h <= 0) {
-      [w, h] = px(item.kind, (item.size || "m") as DeskSize);
+    // стандартный размер — всегда по таблице (её подогнали под сетку)
+    if (item.size) [w, h] = px(item.kind, item.size as DeskSize);
+    if (item.w <= 0 || item.h <= 0) {
+      if (!item.size) [w, h] = px(item.kind, "m");
       const c = await cursorPosition();
       const m = await monitorFromPoint(c.x, c.y);
       const mx = m?.workArea.position.x ?? 0;
       const my = m?.workArea.position.y ?? 0;
       const mw = m?.workArea.size.width ?? 1920;
-      // каждый следующий виджет — чуть ниже и левее, чтобы не лечь ровно поверх прошлого
-      const shift = (index % 6) * Math.round(28 * dpr);
-      x = mx + mw - w - Math.round(40 * dpr) - shift;
-      y = my + Math.round(60 * dpr) + shift;
-      this.patch({ x, y, w, h });
+      x = mx + mw - w;
+      y = my + Math.round(24 * dpr);
+    }
+    // виджеты открываются почти одновременно — по очереди, чтобы двое не заняли одну клетку
+    await new Promise((r) => setTimeout(r, Math.max(0, index) * 180));
+    const cell = await freeCell(item.id, { x, y, w, h });
+    if (cell.x !== item.x || cell.y !== item.y || w !== item.w || h !== item.h) {
+      this.patch({ x: cell.x, y: cell.y, w, h });
     }
     expected = { w, h };
-    await Widget.self.setPosition({ left: x, top: y, right: x + w, bottom: y + h });
+    await Widget.self.setPosition({ left: cell.x, top: cell.y, right: cell.x + w, bottom: cell.y + h });
   }
 
   /** 6.1.4: раскрыть папку — окно растёт до w×h (точки интерфейса), не вылезая за край экрана */
@@ -225,7 +252,12 @@ class DeskState {
         (s.width !== item.w || s.height !== item.h) &&
         !(expected && Math.abs(expected.w - s.width) <= 2 && Math.abs(expected.h - s.height) <= 2);
       expected = null;
-      this.patch({ x: p.x, y: p.y, w: s.width, h: s.height, ...(resizedByHand ? { size: "" as const } : {}) });
+      // отпустили — встаём в ближайшую свободную клетку сетки
+      const cell = await freeCell(item.id, { x: p.x, y: p.y, w: s.width, h: s.height });
+      if (cell.x !== p.x || cell.y !== p.y) {
+        await Widget.self.setPosition({ left: cell.x, top: cell.y, right: cell.x + s.width, bottom: cell.y + s.height });
+      }
+      this.patch({ x: cell.x, y: cell.y, w: s.width, h: s.height, ...(resizedByHand ? { size: "" as const } : {}) });
     }, 400);
     win.onMoved(save);
     win.onResized(save);

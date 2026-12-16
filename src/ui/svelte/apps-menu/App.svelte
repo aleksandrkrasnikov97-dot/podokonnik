@@ -21,6 +21,10 @@
   // Подоконник 6.1.4: сообщаем точную форму панели (с учётом масштаба Windows и своего скругления) —
   // по ней обрезается размытие под меню. Иначе за меню был виден тёмный прямоугольник.
   let lastShape = "";
+  let blurOk = $state(false);
+  invoke(SeelenCommand.PodokonnikBlurOk)
+    .then((ok) => (blurOk = ok))
+    .catch(() => {});
   function reportShape() {
     if (!menuElement) return;
     const k = window.devicePixelRatio || 1;
@@ -127,7 +131,7 @@
 </script>
 
 <svelte:window onkeydown={handleDocKeyDown} />
-<div class="apps-menu" bind:this={menuElement} data-fullscreen={globalState.displayMode === StartDisplayMode.Fullscreen}>
+<div class="apps-menu" bind:this={menuElement} data-blur={blurOk} data-fullscreen={globalState.displayMode === StartDisplayMode.Fullscreen}>
   <div class="apps-menu-header">
     <input
       bind:this={inputElement}

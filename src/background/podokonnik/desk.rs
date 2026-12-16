@@ -364,7 +364,7 @@ mod win {
             use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
 
             if recheck {
-                let ok = crate::podokonnik::glass::blur_available();
+                let ok = crate::podokonnik::glass::dwm_blur_ok();
                 if ok != self.blur_ok {
                     // включили или выключили «Эффекты прозрачности» — всё заново
                     self.blur_ok = ok;

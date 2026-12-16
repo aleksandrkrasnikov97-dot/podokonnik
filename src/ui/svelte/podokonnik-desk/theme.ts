@@ -31,10 +31,11 @@ export const STYLE_DEFAULTS: Record<DeskItem["style"], { tint: number; glow: num
   custom: { tint: 80, glow: 0, edge: 0 },
 };
 
-export function themeVars(it: DeskItem): string {
+export function themeVars(it: DeskItem, blurOk = true): string {
   const acc = hex(it.accent, "#7db3ff");
   const style = it.style in STYLE_DEFAULTS ? it.style : "glass";
-  const d = STYLE_DEFAULTS[style];
+  // 6.1.4: без настоящего размытия (новые Windows 11) «Стекло» плотнее — иначе текст теряется на обоях
+  const d = style === "glass" && !blurOk ? { ...STYLE_DEFAULTS.glass, tint: 58 } : STYLE_DEFAULTS[style];
   const tint = pick(it.tint, style === "custom" ? (it.alpha ?? d.tint) : d.tint);
   const glow = pick(it.glow, d.glow) / 100;
   const edge = pick(it.edge, d.edge) / 100;

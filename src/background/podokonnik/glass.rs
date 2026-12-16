@@ -518,6 +518,14 @@ fn recover_hidden() {
 // ------------------------------------------------------------------ размытие под «Пуском»
 
 /// размытие Windows сейчас рисуется: включены «Эффекты прозрачности» и не включена экономия заряда
+/// 6.1.4: размытие Windows под окнами Подоконника (меню «Пуск», виджеты). На Windows 11 24H2 и новее
+/// (сборки 26100+) старое размытие «accent blur behind» под окнами WebView2 рисуется сплошным чёрным,
+/// а обрезка формы окна не всегда срабатывает — за меню и виджетами были чёрные прямоугольники и углы.
+/// Там размытие не включаем: окна остаются прозрачными, а стекло рисует сама страница.
+pub(crate) fn dwm_blur_ok() -> bool {
+    build() < 26100 && blur_available()
+}
+
 pub(crate) fn blur_available() -> bool {
     use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     let transparency = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
@@ -572,7 +580,7 @@ pub fn start_menu_blur(h: isize) {
                 // 6.1.2: когда в Windows выключены «Эффекты прозрачности» (или включена экономия заряда),
                 // DWM вместо размытия рисует сплошной чёрный фон. Тогда размытие не включаем (или снимаем).
                 if tick % 20 == 0 {
-                    let want = blur_available();
+                    let want = dwm_blur_ok();
                     if want && !accent {
                         accent = set_accent(w, 3, 0);
                     } else if !want && accent {
@@ -581,6 +589,14 @@ pub fn start_menu_blur(h: isize) {
                     }
                 }
                 tick = tick.wrapping_add(1);
+                if !accent {
+                    // без размытия обрезать окно незачем — вокруг панели и так прозрачно
+                    if last.is_some() {
+                        let _ = SetWindowRgn(w, None, true);
+                        last = None;
+                    }
+                    continue;
+                }
                 let shape = START_MENU_SHAPE.lock().ok().and_then(|s| *s);
                 let key = ((r.left, r.top, r.right, r.bottom), shape);
                 if last == Some(key) {

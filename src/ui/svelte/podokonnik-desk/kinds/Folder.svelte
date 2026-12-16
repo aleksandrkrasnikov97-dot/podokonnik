@@ -237,27 +237,35 @@
     gap: 6px;
   }
 
-  /* маленькая папка: мини-сетка 3×3, как на телефоне */
+  /* маленькая папка — как значок рабочего стола: квадрат со значками 3×3 (как на телефоне), подпись под ним.
+     Сам квадрат рисуют слои стекла виджета (App.svelte), здесь — только значки поверх. */
+  .fd[data-size="s"] {
+    gap: 4.17cqw;
+  }
+
   .fd-mini {
-    flex: 1;
-    min-height: 0;
-    aspect-ratio: 1;
-    align-self: center;
+    position: relative;
+    flex: none;
+    margin: 4.17cqw 12.5cqw 0;
+    width: 75cqw;
+    height: 75cqw;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 9%;
-    padding: 12%;
+    gap: 7%;
+    padding: 15%;
     border-radius: 24%;
-    background: color-mix(in srgb, var(--w-fg) 12%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w-fg) 14%, transparent);
-    transition: transform 0.15s ease, background 0.15s ease;
-    position: relative;
+    transition:
+      transform 0.15s ease,
+      background 0.15s ease;
   }
 
   .fd-mini:hover {
-    background: color-mix(in srgb, var(--w-fg) 18%, transparent);
-    transform: scale(1.03);
+    background: color-mix(in srgb, var(--w-fg) 10%, transparent);
+  }
+
+  .fd-mini:active {
+    transform: scale(0.96);
   }
 
   .fd-mini :global(.fd-mini-icon) {
@@ -279,6 +287,7 @@
   .fd-mini-plus {
     position: absolute;
     inset: 0;
+    font-size: calc(24px * var(--w-ts, 1));
   }
 
   .fd-name,
@@ -289,6 +298,23 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* подпись под значком-папкой — как у значков Windows: до двух строк, с тенью, читается на любых обоях */
+  .fd-name {
+    padding: 0 2px;
+    font-size: calc(12.5cqw * var(--w-ts, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    color: #fff;
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.9),
+      0 0 6px rgb(0 0 0 / 0.6);
   }
 
   .fd-head {

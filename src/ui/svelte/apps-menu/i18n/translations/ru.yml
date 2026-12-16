@@ -39,7 +39,7 @@ tiles:
   size_w: Широкая
   size_l: Большая
   image: Своя картинка…
-  image_default: Стандартная картинка
+  image_default: Картинка из набора Start11
   image_reset: Убрать картинку
   rename: Переименовать
   label_reset: Вернуть название программы

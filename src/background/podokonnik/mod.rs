@@ -171,6 +171,25 @@ fn fx_migrate_fps() {
 }
 
 pub fn start() {
+    // 6.1.4: один раз после обновления пересобрать пак значков для дока и «Пуска» (Store-приложения по umid,
+    // Discord и Steam по настоящему .exe), чтобы значки везде совпадали с вкладкой «Значки»
+    tauri::async_runtime::spawn(async {
+        let mark = crate::utils::constants::SEELEN_COMMON
+            .app_data_dir()
+            .join("podokonnik")
+            .join("icons-dock-v2.txt");
+        if mark.exists() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(40)).await;
+        match icons::refresh_dock_pack().await {
+            Ok(()) => {
+                let _ = std::fs::write(&mark, "1");
+            }
+            Err(e) => log::warn!("значки: пак для дока не пересобрался: {e}"),
+        }
+    });
+
     fx_migrate_fps();
     start_dock_prune();
     FX_SETTINGS.lock().cursor_px = cursors::size_px();

@@ -119,6 +119,25 @@ fn parse_rules(t: &str) -> Vec<Rule> {
     rules
 }
 
+/// ярлык → запись для пака значков Seelen (док, «Пуск», плитки, папки на рабочем столе)
+fn slu_item(s: &Shortcut, ico: String) -> super::icons_slu::Item {
+    super::icons_slu::Item {
+        link: s.path.clone(),
+        target: s.target.clone(),
+        ico,
+        exe: if s.exe.is_empty() { String::new() } else { format!("{}.exe", s.exe) },
+        umid: None,
+    }
+}
+
+/// «Microsoft.WindowsCalculator_8wekyb3d8bbwe!App» → «windowscalculator»; «MSEdge» → «msedge» —
+/// для правил пака (e:…), как имя .exe у обычных программ
+fn umid_exe(umid: &str) -> String {
+    let family = umid.split('!').next().unwrap_or(umid);
+    let name = family.split('_').next().unwrap_or(family);
+    name.rsplit('.').next().unwrap_or(name).to_lowercase()
+}
+
 fn match_rule(rules: &[Rule], exe: &str, name: &str, path: &str, have: &HashSet<String>) -> Option<String> {
     rules
         .iter()
@@ -751,17 +770,40 @@ struct ApplyResult {
 }
 
 async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
+    apply_inner_mode(opt, false).await
+}
+
+/// 6.1.4: пересобрать только пак значков для дока, «Пуска», плиток и папок (ярлыки Windows не трогаем,
+/// прав администратора не просим). Нужен после обновления: в пак добавились приложения из Store (по umid)
+/// и программы вроде Discord (по настоящему .exe) — у тех, кто поставил значки раньше, их там не было.
+pub async fn refresh_dock_pack() -> Result<()> {
+    let opt = SETTINGS.lock().clone();
+    if opt.pack.is_empty() || applied().is_empty() {
+        return Ok(());
+    }
+    let _guard = BUSY.lock().await;
+    let r = apply_inner_mode(&opt, true).await.map(|_| ());
+    // пересборка шла молча — во вкладке «Значки» не должно остаться «идёт установка»
+    set_status(false, 0, None);
+    r
+}
+
+async fn apply_inner_mode(opt: &PodokonnikIconSettings, slu_only: bool) -> Result<ApplyResult> {
     let pack = opt.pack.clone();
     // сначала вернуть всё как было (другой пак или стандартные)
     let all = opt.all;
     // «стандартные» — общие ярлыки возвращаем сразу (с правами); при смене пака — одним запросом вместе с новыми
     let only_restore = pack.is_empty();
-    let left = tokio::task::spawn_blocking(move || {
-        win::com_init();
-        restore_all(pack.is_empty() || !all, only_restore).1
-    })
-    .await
-    .unwrap_or(0);
+    let left = if slu_only {
+        0
+    } else {
+        tokio::task::spawn_blocking(move || {
+            win::com_init();
+            restore_all(pack.is_empty() || !all, only_restore).1
+        })
+        .await
+        .unwrap_or(0)
+    };
     if opt.pack.is_empty() {
         set_applied("");
         super::icons_slu::remove().await.log_error();
@@ -823,7 +865,7 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
 
     // ярлыки и папки
     let (apps, folders_on) = (opt.apps, opt.folders);
-    let (jobs, frames, folders) = {
+    let (jobs, frames, folders, uwp) = {
         let rules_ids: Vec<(String, Vec<String>, Vec<String>, Vec<String>)> =
             rules.iter().map(|r| (r.id.clone(), r.exe.clone(), r.name.clone(), r.path.clone())).collect();
         let have2 = have.clone();
@@ -864,6 +906,26 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
                     }
                 }
                 log::info!("значки: ярлыков {}, из пака {}, в рамке {}", jobs.len() + frames.len(), jobs.len(), frames.len());
+            }
+            // 6.1.4: приложения из Microsoft Store и с AppUserModelID («Калькулятор», «Проводник», «Параметры», Edge…).
+            // У них нет ярлыка, который можно поменять, — Windows их значки не меняет, но в «Пуске», плитках, доке и
+            // папках Подоконника их ищут по umid: даём им значки того же пака, что у ярлыков.
+            let mut uwp: Vec<(String, String)> = Vec::new();
+            if apps {
+                let done: HashSet<String> = jobs.iter().map(|(s, _)| s.path.to_lowercase()).collect();
+                let mut seen_umid = HashSet::new();
+                for it in crate::system_modules::start::StartMenuManager::instance().get_all() {
+                    let Some(umid) = it.umid.clone().filter(|u| !u.is_empty()) else { continue };
+                    if done.contains(&it.path.to_string_lossy().to_lowercase()) || !seen_umid.insert(umid.to_lowercase()) {
+                        continue;
+                    }
+                    let name = it.display_name.trim().to_lowercase();
+                    let exe = umid_exe(&umid);
+                    if let Some(id) = match_rule(&rules, &exe, &name, "", &have2) {
+                        uwp.push((umid, id));
+                    }
+                }
+                log::info!("значки: приложений по umid {}", uwp.len());
             }
             let mut folders: Vec<(String, String)> = Vec::new();
             if folders_on {
@@ -913,7 +975,7 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
                 }
                 }
             }
-            (jobs, frames, folders)
+            (jobs, frames, folders, uwp)
         })
         .await
         .map_err(|e| e.to_string())?
@@ -929,6 +991,9 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
             }
         };
         for (_, id) in &jobs {
+            want(id);
+        }
+        for (_, id) in &uwp {
             want(id);
         }
         for (_, id) in &folders {
@@ -1011,6 +1076,36 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
     }
     set_status(true, 95, None);
 
+    // 3а) только пак для дока и «Пуска» — ярлыки, папки и реестр не трогаем
+    if slu_only {
+        let mut slu: Vec<super::icons_slu::Item> = Vec::new();
+        for (s, id) in &jobs {
+            let p = ico_path(id);
+            if have.contains(id) && p.exists() {
+                slu.push(slu_item(s, p.to_string_lossy().to_string()));
+            }
+        }
+        for (s, p) in &framed {
+            slu.push(slu_item(s, p.to_string_lossy().to_string()));
+        }
+        for (umid, id) in &uwp {
+            let p = ico_path(id);
+            if have.contains(id) && p.exists() {
+                slu.push(super::icons_slu::Item {
+                    link: String::new(),
+                    target: String::new(),
+                    ico: p.to_string_lossy().to_string(),
+                    exe: String::new(),
+                    umid: Some(umid.clone()),
+                });
+            }
+        }
+        let n = slu.len();
+        super::icons_slu::apply(slu).await?;
+        log::info!("значки: пак для дока и «Пуска» пересобран — {n}");
+        return Ok(ApplyResult { changed: 0, admin_left: 0, taskbar: false });
+    }
+
     // 3) поставить: ярлыки, папки, реестр
     let opt2 = opt.clone();
     let have2 = have.clone();
@@ -1047,13 +1142,24 @@ async fn apply_inner(opt: &PodokonnikIconSettings) -> Result<ApplyResult> {
         for (s, id) in &jobs {
             if let Some(p) = ico(id) {
                 put(&mut bk, s, &p, &mut admin, &mut changed);
-                slu.push(super::icons_slu::Item { link: s.path.clone(), target: s.target.clone(), ico: p });
+                slu.push(slu_item(s, p));
+            }
+        }
+        for (umid, id) in &uwp {
+            if let Some(p) = ico(id) {
+                slu.push(super::icons_slu::Item {
+                    link: String::new(),
+                    target: String::new(),
+                    ico: p,
+                    exe: String::new(),
+                    umid: Some(umid.clone()),
+                });
             }
         }
         for (s, p) in &framed {
             let p = p.to_string_lossy().to_string();
             put(&mut bk, s, &p, &mut admin, &mut changed);
-            slu.push(super::icons_slu::Item { link: s.path.clone(), target: s.target.clone(), ico: p });
+            slu.push(slu_item(s, p));
         }
         drop(put);
         // общие ярлыки, которые этот пак не трогает, — вернуть как было (тем же запросом прав)

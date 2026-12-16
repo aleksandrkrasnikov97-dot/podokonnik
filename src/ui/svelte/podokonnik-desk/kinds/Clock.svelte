@@ -14,8 +14,11 @@
     const step = seconds ? 1000 : analog ? 10_000 : 60_000;
     let t: ReturnType<typeof setTimeout>;
     const tick = () => {
-      now = new Date();
-      const wait = step - (now.getTime() % step) + 15;
+      // время берём в локальную переменную: если читать `now` внутри эффекта, эффект подпишется на него
+      // и, записав `now`, перезапустит сам себя — бесконечный цикл (effect_update_depth_exceeded в 6.1.4)
+      const d = new Date();
+      now = d;
+      const wait = step - (d.getTime() % step) + 15;
       t = setTimeout(tick, wait);
     };
     tick();

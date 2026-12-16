@@ -15,19 +15,15 @@
 
   const nameOf = (tile: Tile) => tile.label || globalState.getMenuItem(tile.itemId)?.display_name || "";
 
-  // плитка без своей картинки — цвет по имени программы, стабильный между запусками
-  function hue(s: string) {
-    let h = 0;
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return h % 360;
-  }
-
-  /** что показать на плитке: своя картинка, стандартная из набора или ничего (значок) */
+  /** что показать на плитке: своя картинка, картинка из набора Start11 (если выбрали) или ничего —
+   *  тогда значок программы из пака, выбранного во вкладке «Значки», на стеклянной плашке */
   function pictureOf(tile: Tile, displayName: string): { url: string; builtin: boolean } | null {
-    if (tile.image === "none") return null;
-    if (tile.image) return { url: convertFileSrc(tile.image), builtin: false };
-    const url = defaultTileImage(displayName);
-    return url ? { url, builtin: true } : null;
+    if (!tile.image || tile.image === "none") return null;
+    if (tile.image === "builtin") {
+      const url = defaultTileImage(displayName);
+      return url ? { url, builtin: true } : null;
+    }
+    return { url: convertFileSrc(tile.image), builtin: false };
   }
 
   function launch(tile: Tile) {
@@ -124,7 +120,6 @@
                   class:builtin={pic?.builtin}
                   class:dragging={dragId === tile.id}
                   class:drop-before={overId === tile.id && dragId !== tile.id}
-                  style:--tile-hue={hue(item.display_name)}
                   style:background-image={pic ? `url("${pic.url}")` : undefined}
                   title={nameOf(tile)}
                   draggable="true"
@@ -282,6 +277,8 @@
     min-height: calc(var(--cell) * 2 + var(--gap));
   }
 
+  /* 6.1.4: плитка — спокойная стеклянная плашка в стиле дока (цвет панелей из «Оформления»), значок по центру,
+     без ярких цветных заливок */
   .tile {
     position: relative;
     grid-column: span 2;
@@ -289,24 +286,27 @@
     display: grid;
     place-items: center;
     padding: 0;
-    border: none;
-    border-radius: 8px;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: calc(10px * var(--pk-round, 1));
     overflow: hidden;
     cursor: pointer;
-    color: #fff;
-    background-color: hsl(var(--tile-hue) 45% 32%);
+    color: var(--slu-std-fg-color, #fff);
+    background-color: rgb(255 255 255 / 0.04);
     background-image: linear-gradient(
-      150deg,
-      hsl(var(--tile-hue) 55% 44%),
-      hsl(calc(var(--tile-hue) + 30) 50% 26%)
+      145deg,
+      oklch(from var(--pk-base, #1e1e28) calc(l + 0.08) c h / 0.55),
+      oklch(from var(--pk-base, #1e1e28) calc(l + 0.01) c h / 0.55)
     );
     background-size: cover;
     background-position: center;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / 0.1),
+      inset 0 -1px 2px rgb(0 0 0 / 0.25);
     transition:
       transform 0.12s ease,
       box-shadow 0.12s ease,
-      filter 0.12s ease;
+      border-color 0.12s ease,
+      background-color 0.12s ease;
   }
 
   .tile[data-size="s"] {
@@ -324,11 +324,9 @@
   }
 
   .tile:hover {
-    transform: scale(1.03);
-    filter: brightness(1.08);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.25),
-      0 6px 18px rgb(0 0 0 / 0.35);
+    transform: scale(1.02);
+    background-color: rgb(255 255 255 / 0.1);
+    border-color: color-mix(in oklch, var(--pk-glow-color, #ffffff) 35%, rgb(255 255 255 / 0.18));
     z-index: 1;
   }
 
@@ -371,11 +369,10 @@
 
   /* значок — в верхней части плитки, чтобы подпись в две строки его не закрывала */
   .tile :global(.tile-icon) {
-    width: 38%;
-    height: 38%;
+    width: 34%;
+    height: 34%;
     object-fit: contain;
-    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.3));
-    transform: translateY(-22%);
+    transform: translateY(-18%);
   }
 
   .tile[data-size="w"] :global(.tile-icon) {
@@ -395,11 +392,11 @@
     right: 8px;
     bottom: 6px;
     z-index: 1;
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 500;
     line-height: 1.15;
     text-align: left;
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+    opacity: 0.92;
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -409,7 +406,15 @@
 
   .tile[data-size="l"] .tile-label,
   .tile[data-size="w"] .tile-label {
-    font-size: 15px;
+    font-size: 13.5px;
+  }
+
+  /* на своей картинке подпись белая с тенью — читается на любом фоне */
+  .tile.has-image .tile-label {
+    color: #fff;
+    font-weight: 700;
+    opacity: 1;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
   }
 
   .tile-label-input {

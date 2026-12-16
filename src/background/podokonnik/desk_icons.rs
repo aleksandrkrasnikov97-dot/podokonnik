@@ -16,7 +16,7 @@ use windows::Win32::{
             IShellWindows, SID_STopLevelBrowser, SVGIO_ALLVIEW, SWC_DESKTOP, SWFO_NEEDDISPATCH,
             ShellWindows,
         },
-        WindowsAndMessaging::FindWindowExW,
+        WindowsAndMessaging::{FindWindowExW, IsWindowVisible},
     },
 };
 use windows::core::{Interface, w};
@@ -41,6 +41,10 @@ pub fn icon_rects() -> Vec<(i32, i32, i32, i32)> {
         // координаты значков — в клиентской области списка значков (SysListView32 внутри SHELLDLL_DefView)
         let defview: HWND = view.GetWindow()?;
         let list = FindWindowExW(Some(defview), None, w!("SysListView32"), None).unwrap_or(defview);
+        // значки рабочего стола скрыты («Вид → Показывать значки») — обходить нечего
+        if !IsWindowVisible(list).as_bool() {
+            return Ok(Vec::new());
+        }
         let mut origin = POINT::default();
         let _ = ClientToScreen(list, &mut origin);
 

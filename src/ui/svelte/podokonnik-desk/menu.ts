@@ -7,6 +7,17 @@ import { tr } from "./i18n.ts";
 
 const EVENT = "podokonnik-desk::menu";
 const identifier = crypto.randomUUID();
+// у каждого подменю свой UUID: фон разбирает идентификатор как UUID, и «uuid-size» ломал подменю
+// (ошибка «UUID parsing failed» в логе — подменю «Размер», «Оформление» и др. не открывались)
+const subIds = new Map<string, string>();
+function subId(id: string): string {
+  let v = subIds.get(id);
+  if (!v) {
+    v = crypto.randomUUID();
+    subIds.set(id, v);
+  }
+  return v;
+}
 
 const STYLES: DeskItem["style"][] = ["glass", "night", "ocean", "light"];
 const ZOOMS = [75, 100, 125, 150];
@@ -65,7 +76,7 @@ function item(key: string, label: string, icon: string, extra: Partial<ContextMe
 }
 
 function submenu(id: string, label: string, icon: string, items: ContextMenuItem[]): ContextMenuItem {
-  return { type: "Submenu", identifier: `${identifier}-${id}`, icon, label, items } as ContextMenuItem;
+  return { type: "Submenu", identifier: subId(id), icon, label, items } as ContextMenuItem;
 }
 
 const SEP = { type: "Separator" } as ContextMenuItem;

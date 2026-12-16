@@ -25,6 +25,12 @@ pub struct Item {
     pub link: String,
     pub target: String,
     pub ico: String,
+    /// 6.1.4: имя .exe, которым программа работает на самом деле (Discord: ярлык ведёт на Update.exe
+    /// с `--processStart Discord.exe` — в доке окно от Discord.exe). Пусто — берём имя из `target`
+    pub exe: String,
+    /// 6.1.4: приложения из Microsoft Store и с AppUserModelID («Калькулятор», «Проводник», Edge…) —
+    /// у них нет своего ярлыка, в «Пуске» и доке их ищут по umid
+    pub umid: Option<String>,
 }
 
 fn hash(s: &str) -> String {
@@ -63,14 +69,19 @@ fn unique(path: String, rel: &str) -> IconPackEntry {
     })
 }
 
-/// системные программы, которые не надо подменять по имени .exe (их запускают многие ярлыки)
-fn shared_exe(name: &str) -> bool {
+/// системные программы-«носители»: через них запускается что угодно — ни по пути, ни по имени не подменяем
+fn host_exe(name: &str) -> bool {
     matches!(
         name,
         "explorer.exe" | "cmd.exe" | "powershell.exe" | "pwsh.exe" | "rundll32.exe" | "msiexec.exe" | "wscript.exe"
-            | "cscript.exe" | "mshta.exe" | "control.exe" | "update.exe" | "javaw.exe" | "java.exe" | "python.exe"
-            | "pythonw.exe" | "steam.exe" | "launcher.exe" | "uninstall.exe" | "unins000.exe"
+            | "cscript.exe" | "mshta.exe" | "control.exe" | "javaw.exe" | "java.exe" | "python.exe" | "pythonw.exe"
     )
+}
+
+/// общие имена .exe у разных программ (Steam, лаунчеры, Update.exe у Squirrel): по одному имени не подменяем,
+/// а по полному пути — можно (6.1.4: раньше и путь пропускали, и у Steam и Discord в доке оставались старые значки)
+fn generic_exe(name: &str) -> bool {
+    matches!(name, "update.exe" | "steam.exe" | "launcher.exe" | "uninstall.exe" | "unins000.exe")
 }
 
 pub async fn apply(items: Vec<Item>) -> Result<()> {
@@ -83,18 +94,28 @@ pub async fn apply(items: Vec<Item>) -> Result<()> {
             let _ = std::fs::create_dir_all(&icons);
             let mut entries: Vec<IconPackEntry> = Vec::new();
             let mut seen: HashSet<String> = HashSet::new();
-            // одно имя .exe с разными значками — по имени не подменяем (только по полному пути)
-            let mut by_name: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+            // одно имя или один путь .exe с разными значками (Steam у разных игр) — такой ключ не подменяем
+            let mut by_key: std::collections::HashMap<String, String> = std::collections::HashMap::new();
             let mut clash: HashSet<String> = HashSet::new();
-            for it in &items {
-                let t = it.target.to_lowercase();
-                if let Some(n) = t.rsplit(['\\', '/']).next().filter(|n| n.ends_with(".exe")) {
-                    match by_name.get(n) {
-                        Some(i) if i != &it.ico.to_lowercase() => {
-                            clash.insert(n.to_string());
+            let file_name = |t: &str| t.rsplit(['\\', '/']).next().unwrap_or_default().to_lowercase();
+            let exe_name = |it: &Item| -> String {
+                let e = it.exe.trim().to_lowercase();
+                if e.ends_with(".exe") { e } else { file_name(&it.target) }
+            };
+            for it in items.iter().filter(|it| it.umid.is_none()) {
+                let ico = it.ico.to_lowercase();
+                let t = it.target.trim().to_lowercase();
+                let mut keys = vec![exe_name(it)];
+                if t.ends_with(".exe") {
+                    keys.push(t);
+                }
+                for k in keys.into_iter().filter(|k| k.ends_with(".exe")) {
+                    match by_key.get(&k) {
+                        Some(i) if i != &ico => {
+                            clash.insert(k);
                         }
                         _ => {
-                            by_name.insert(n.to_string(), it.ico.to_lowercase());
+                            by_key.insert(k, ico.clone());
                         }
                     }
                 }
@@ -104,6 +125,18 @@ pub async fn apply(items: Vec<Item>) -> Result<()> {
                 if !ico_to_png(&it.ico, &dir.join(&rel)) {
                     continue;
                 }
+                if let Some(umid) = it.umid.clone().filter(|u| !u.is_empty()) {
+                    if seen.insert(format!("umid:{}", umid.to_lowercase())) {
+                        entries.push(IconPackEntry::Unique(UniqueIconPackEntry {
+                            umid: Some(umid),
+                            path: None,
+                            redirect: None,
+                            icon: Some(icon(rel.clone())),
+                            source_mtime: None,
+                        }));
+                    }
+                    continue;
+                }
                 let mut add = |p: String| {
                     if !p.is_empty() && seen.insert(p.to_lowercase()) {
                         entries.push(unique(p, &rel));
@@ -111,14 +144,16 @@ pub async fn apply(items: Vec<Item>) -> Result<()> {
                 };
                 add(it.link.clone());
                 let t = it.target.trim().to_string();
-                if t.to_lowercase().ends_with(".exe") {
-                    let n = t.rsplit(['\\', '/']).next().unwrap_or_default().to_lowercase();
-                    if !shared_exe(&n) {
+                let tl = t.to_lowercase();
+                if tl.ends_with(".exe") {
+                    let n = file_name(&tl);
+                    if !host_exe(&n) && !clash.contains(&tl) {
                         add(t.clone());
-                        if !clash.contains(&n) {
-                            add(n);
-                        }
                     }
+                }
+                let n = exe_name(&it);
+                if n.ends_with(".exe") && !host_exe(&n) && !generic_exe(&n) && !clash.contains(&n) {
+                    add(n);
                 }
             }
             entries

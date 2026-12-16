@@ -169,6 +169,8 @@ export function getItemContextMenu(item: StartMenuItem, t: (key: string) => stri
 // ── Подоконник 6.1.4: меню плитки и группы ───────────────────────────────────────────────
 
 export const TILE_MENU_ID = crypto.randomUUID();
+/** подменю «Размер» — отдельный UUID (фон разбирает идентификатор подменю как UUID) */
+const TILE_SIZE_MENU_ID = crypto.randomUUID();
 const TILE_MENU_EVENT = "apps_menu::tile_menu_action";
 export const GROUP_MENU_ID = crypto.randomUUID();
 const GROUP_MENU_EVENT = "apps_menu::group_menu_action";
@@ -195,10 +197,10 @@ Widget.self.webview.listen<ContextMenuCallbackPayload>(TILE_MENU_EVENT, async ({
       break;
     }
     case "image_reset":
-      tilesState.patchTile(tileId, { image: "none" });
+      tilesState.patchTile(tileId, { image: "" });
       break;
     case "image_default":
-      tilesState.patchTile(tileId, { image: "" });
+      tilesState.patchTile(tileId, { image: "builtin" });
       break;
     case "rename":
       tileEditing.id = tileId;
@@ -242,7 +244,7 @@ export function getTileContextMenu(
   const items: ContextMenu["items"] = [
     {
       type: "Submenu",
-      identifier: `${TILE_MENU_ID}-size`,
+      identifier: TILE_SIZE_MENU_ID,
       label: t("tiles.size"),
       icon: "TbArrowsMaximize",
       items: sizes.map((s) => ({
@@ -256,7 +258,7 @@ export function getTileContextMenu(
     } as any,
     { type: "Item", key: "image", label: t("tiles.image"), icon: "TbPhoto", callbackEvent: ev },
   ];
-  if (hasBuiltin && tile.image !== "") {
+  if (hasBuiltin && tile.image !== "builtin") {
     items.push({ type: "Item", key: "image_default", label: t("tiles.image_default"), icon: "TbPhotoStar", callbackEvent: ev });
   }
   if (hasPicture) {

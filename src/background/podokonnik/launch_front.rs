@@ -1,63 +1,90 @@
 //! Подоконник 6.1.4: программы, запущенные из дока или «Пуска», часто открывались ПОЗАДИ других окон.
 //! Окна дока не забирают фокус, поэтому у Подоконника нет права отдать его новой программе, и Windows
-//! оставляет её на заднем плане. После запуска ждём первое окно новой программы (до 10 с) и выводим его
-//! вперёд через службу — но только если пользователь за это время сам никуда не переключился.
+//! оставляет её на заднем плане. После запуска ждём (до 10 с) первое окно процесса, который запустился
+//! уже после нашего запуска, и выводим его вперёд через службу.
+//!
+//! Раньше ждали «пока пользователь никуда не переключился» — но «Пуск» при запуске сам закрывается, фокус
+//! уходит на прошлое окно, и для программ из «Пуска» это не срабатывало. Теперь отличаем окно новой
+//! программы по времени запуска её процесса.
 
 use std::sync::Once;
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use windows::Win32::{
+    Foundation::{CloseHandle, FILETIME},
+    System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+};
 
 use crate::platform::{
     hook::{HookManager, WindowEvent},
-    window::{Window, WindowsWindowExt},
+    window::Window,
 };
 use crate::utils::lock_free::TracedMutex;
 
-/// когда запустили и какое окно было активным в этот момент
-static PENDING: TracedMutex<Option<(Instant, isize)>> = TracedMutex::new(None);
+/// когда запустили (время Windows: 100-нс интервалы с 1601 года)
+static PENDING: TracedMutex<Option<u64>> = TracedMutex::new(None);
 const WAIT: Duration = Duration::from_secs(10);
+/// процесс мог стартовать чуть раньше, чем мы отметили запуск (ShellExecute через Проводник)
+const EARLY: u64 = 2 * 10_000_000;
+
+fn now_filetime() -> u64 {
+    let since_unix = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    // 1601-01-01 → 1970-01-01 = 11644473600 с
+    (since_unix.as_secs() + 11_644_473_600) * 10_000_000
+        + u64::from(since_unix.subsec_nanos()) / 100
+}
+
+fn process_started(pid: u32) -> Option<u64> {
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let (mut c, mut e, mut k, mut u) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
+        let ok = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u).is_ok();
+        let _ = CloseHandle(h);
+        ok.then(|| (u64::from(c.dwHighDateTime) << 32) | u64::from(c.dwLowDateTime))
+    }
+}
 
 pub fn arm() {
     static SUBSCRIBE: Once = Once::new();
     SUBSCRIBE.call_once(|| {
         HookManager::subscribe(|(event, window)| on_event(event, window));
     });
-    let fg = Window::get_foregrounded().hwnd().0 as isize;
-    *PENDING.lock() = Some((Instant::now(), fg));
+    *PENDING.lock() = Some(now_filetime());
 }
 
 fn on_event(event: WindowEvent, window: Window) {
-    if !matches!(
-        event,
-        WindowEvent::Shown | WindowEvent::Uncloaked | WindowEvent::Foregrounded
-    ) {
+    if !matches!(event, WindowEvent::Shown | WindowEvent::Uncloaked) {
         return;
     }
-    let mut pending = PENDING.lock();
-    let Some((since, fg_at_launch)) = *pending else {
+    let Some(launched) = *PENDING.lock() else {
         return;
     };
-    if since.elapsed() > WAIT {
-        *pending = None;
+    if now_filetime().saturating_sub(launched) > WAIT.as_nanos() as u64 / 100 {
+        *PENDING.lock() = None;
         return;
     }
-    let hwnd = window.hwnd().0 as isize;
-    let foreground = Window::get_foregrounded().hwnd().0 as isize;
-    if event == WindowEvent::Foregrounded {
-        // новая программа сама вышла вперёд или пользователь переключился — больше не вмешиваемся
-        if hwnd != fg_at_launch && window.process_id() != std::process::id() {
-            *pending = None;
-        }
+    let pid = window.process_id();
+    if pid == std::process::id() || !window.is_interactable_and_not_hidden() {
         return;
     }
-    if window.process_id() == std::process::id() || !window.is_interactable_and_not_hidden() {
+    // окно не новой программы (уже работала до запуска) — не наше дело
+    let Some(started) = process_started(pid) else {
+        return;
+    };
+    if started + EARLY < launched {
         return;
     }
-    if foreground != fg_at_launch || hwnd == foreground {
-        *pending = None;
+    *PENDING.lock() = None;
+    if window.is_focused() {
         return;
     }
-    *pending = None;
-    drop(pending);
     // фокус переводим не в потоке хука
     std::thread::spawn(move || {
         if let Err(e) = window.focus() {

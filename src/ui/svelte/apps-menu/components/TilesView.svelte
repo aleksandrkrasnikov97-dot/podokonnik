@@ -7,6 +7,7 @@
   import { t } from "../i18n";
   import { globalState } from "../state/mod.svelte";
   import { type Tile, tilesState } from "../state/tiles.svelte";
+  import { defaultTileImage } from "../state/tileImages";
   import { getGroupContextMenu, getTileContextMenu, tileEditing } from "./context-menu.svelte";
 
   let dragId = $state<string | null>(null);
@@ -21,6 +22,14 @@
     return h % 360;
   }
 
+  /** что показать на плитке: своя картинка, стандартная из набора или ничего (значок) */
+  function pictureOf(tile: Tile, displayName: string): { url: string; builtin: boolean } | null {
+    if (tile.image === "none") return null;
+    if (tile.image) return { url: convertFileSrc(tile.image), builtin: false };
+    const url = defaultTileImage(displayName);
+    return url ? { url, builtin: true } : null;
+  }
+
   function launch(tile: Tile) {
     if (dragId) return;
     const item = globalState.getMenuItem(tile.itemId);
@@ -30,10 +39,13 @@
     invoke(SeelenCommand.OpenFile, { path: program });
   }
 
-  function tileMenu(e: MouseEvent, tile: Tile) {
+  function tileMenu(e: MouseEvent, tile: Tile, hasPicture: boolean, hasBuiltin: boolean) {
     e.preventDefault();
     e.stopPropagation();
-    invoke(SeelenCommand.TriggerContextMenu, { menu: getTileContextMenu(tile, $t), forwardTo: null });
+    invoke(SeelenCommand.TriggerContextMenu, {
+      menu: getTileContextMenu(tile, $t, hasPicture, hasBuiltin),
+      forwardTo: null,
+    });
   }
 
   function groupMenu(e: MouseEvent, groupId: string, index: number) {
@@ -104,14 +116,16 @@
             {#each group.tiles as tile (tile.id)}
               {@const item = globalState.getMenuItem(tile.itemId)}
               {#if item}
+                {@const pic = pictureOf(tile, item.display_name)}
                 <button
                   class="tile"
                   data-size={tile.size}
-                  class:has-image={!!tile.image}
+                  class:has-image={!!pic}
+                  class:builtin={pic?.builtin}
                   class:dragging={dragId === tile.id}
                   class:drop-before={overId === tile.id && dragId !== tile.id}
                   style:--tile-hue={hue(item.display_name)}
-                  style:background-image={tile.image ? `url("${convertFileSrc(tile.image)}")` : undefined}
+                  style:background-image={pic ? `url("${pic.url}")` : undefined}
                   title={nameOf(tile)}
                   draggable="true"
                   ondragstart={(e) => {
@@ -137,9 +151,9 @@
                     overId = null;
                   }}
                   onclick={() => launch(tile)}
-                  oncontextmenu={(e) => tileMenu(e, tile)}
+                  oncontextmenu={(e) => tileMenu(e, tile, !!pic, !!defaultTileImage(item.display_name))}
                 >
-                  {#if !tile.image}
+                  {#if !pic}
                     <FileIcon class="tile-icon" path={item.path} umid={item.umid} />
                   {/if}
                   {#if tileEditing.id === tile.id}
@@ -161,7 +175,7 @@
                         tileEditing.id = null;
                       }}
                     />
-                  {:else if tile.size !== "s"}
+                  {:else if tile.size !== "s" && (!pic?.builtin || tile.label)}
                     <span class="tile-label">{nameOf(tile)}</span>
                   {/if}
                 </button>
@@ -333,6 +347,20 @@
   }
 
   /* подпись снизу слева, с тенью — читается на любой картинке */
+  /* в стандартных картинках название уже нарисовано внизу — на широкой плитке показываем низ */
+  .tile.builtin {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .tile.builtin[data-size="w"] {
+    background-position: center bottom;
+  }
+
+  .tile.builtin::after {
+    display: none;
+  }
+
   .tile.has-image::after {
     content: "";
     position: absolute;

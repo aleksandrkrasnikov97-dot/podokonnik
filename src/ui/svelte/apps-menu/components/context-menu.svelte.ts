@@ -195,6 +195,9 @@ Widget.self.webview.listen<ContextMenuCallbackPayload>(TILE_MENU_EVENT, async ({
       break;
     }
     case "image_reset":
+      tilesState.patchTile(tileId, { image: "none" });
+      break;
+    case "image_default":
       tilesState.patchTile(tileId, { image: "" });
       break;
     case "rename":
@@ -228,7 +231,12 @@ Widget.self.webview.listen<ContextMenuCallbackPayload>(GROUP_MENU_EVENT, ({ payl
   }
 });
 
-export function getTileContextMenu(tile: Tile, t: (key: string) => string): ContextMenu {
+export function getTileContextMenu(
+  tile: Tile,
+  t: (key: string) => string,
+  hasPicture: boolean,
+  hasBuiltin: boolean,
+): ContextMenu {
   const ev = TILE_MENU_EVENT;
   const sizes: TileSize[] = ["s", "m", "w", "l"];
   const items: ContextMenu["items"] = [
@@ -248,7 +256,10 @@ export function getTileContextMenu(tile: Tile, t: (key: string) => string): Cont
     } as any,
     { type: "Item", key: "image", label: t("tiles.image"), icon: "TbPhoto", callbackEvent: ev },
   ];
-  if (tile.image) {
+  if (hasBuiltin && tile.image !== "") {
+    items.push({ type: "Item", key: "image_default", label: t("tiles.image_default"), icon: "TbPhotoStar", callbackEvent: ev });
+  }
+  if (hasPicture) {
     items.push({ type: "Item", key: "image_reset", label: t("tiles.image_reset"), icon: "TbPhotoOff", callbackEvent: ev });
   }
   items.push({ type: "Item", key: "rename", label: t("tiles.rename"), icon: "TbCursorText", callbackEvent: ev });

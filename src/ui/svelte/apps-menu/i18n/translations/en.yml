@@ -39,6 +39,7 @@ tiles:
   size_w: Wide
   size_l: Large
   image: Custom picture…
+  image_default: Default picture
   image_reset: Remove picture
   rename: Rename
   label_reset: Restore program name

@@ -78,6 +78,8 @@ impl TaskbarManager {
             .compare_exchange(true, false, Ordering::AcqRel, Ordering::Acquire)
             .is_err()
         {
+            // 6.1.4: панель могла остаться прозрачной после прошлого запуска службы — вернём видимость
+            self.platform.reveal();
             return Ok(());
         }
         self.platform.restore()

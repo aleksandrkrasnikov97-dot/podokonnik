@@ -19,4 +19,9 @@ pub trait TaskbarSystem: Sized + Send + Sync {
 
     /// Shows the native taskbars again with their default behavior.
     fn restore(&self) -> Result<()>;
+
+    /// Undoes only the invisibility (transparency) left by a hide, without touching the
+    /// auto-hide state. Used when this process did not hide the taskbar itself (it may have
+    /// been hidden by a previous run of the service that crashed).
+    fn reveal(&self) {}
 }

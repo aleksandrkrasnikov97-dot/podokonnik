@@ -1,7 +1,11 @@
 use slu_utils::windows::{AppBarData, AppBarDataState, WindowEnumerator};
 use windows::Win32::{
-    Foundation::HWND,
-    UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL},
+    Foundation::{COLORREF, HWND},
+    UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetLayeredWindowAttributes, GetWindowLongW, LAYERED_WINDOW_ATTRIBUTES_FLAGS,
+        LWA_ALPHA, SW_HIDE, SW_SHOWNORMAL, SetLayeredWindowAttributes, SetWindowLongW,
+        WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    },
 };
 
 use crate::{error::Result, modules::taskbar::domain::TaskbarSystem, windows_api::WindowsApi};
@@ -60,6 +64,11 @@ impl TaskbarSystem for WindowsTaskbar {
             return Ok(focus_moved);
         }
         for hwnd in &handles {
+            // Подоконник 6.1.4: Windows сама показывает спрятанную панель (мышь у нижнего края,
+            // уведомления, Win), и до следующего скрытия она мелькала и «дёргалась» снизу.
+            // Делаем её полностью прозрачной и сквозной для мыши — тогда даже показанная
+            // на долю секунды, она не видна и не перехватывает клики по доку.
+            make_invisible(*hwnd);
             if WindowsApi::is_window_visible(*hwnd) {
                 log::debug!("Hiding visible native taskbar {:?}", hwnd.0);
                 let _ = WindowsApi::show_window_async(hwnd.0 as isize, SW_HIDE.0);
@@ -70,10 +79,49 @@ impl TaskbarSystem for WindowsTaskbar {
 
     fn restore(&self) -> Result<()> {
         for hwnd in get_taskbars_handles()? {
+            make_visible(hwnd);
             AppBarData::from_handle(hwnd).set_state(AppBarDataState::AlwaysOnTop);
             WindowsApi::show_window_async(hwnd.0 as isize, SW_SHOWNORMAL.0)?;
         }
         Ok(())
+    }
+
+    fn reveal(&self) {
+        if let Ok(handles) = get_taskbars_handles() {
+            for hwnd in handles {
+                make_visible(hwnd);
+            }
+        }
+    }
+}
+
+fn make_invisible(hwnd: HWND) {
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        let want = ex | WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0;
+        if ex != want {
+            SetWindowLongW(hwnd, GWL_EXSTYLE, want as i32);
+        }
+        let mut alpha = 255u8;
+        let mut flags = LAYERED_WINDOW_ATTRIBUTES_FLAGS(0);
+        let known =
+            GetLayeredWindowAttributes(hwnd, None, Some(&mut alpha), Some(&mut flags)).is_ok();
+        if !known || alpha != 0 || (flags.0 & LWA_ALPHA.0) == 0 {
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA);
+        }
+    }
+}
+
+fn make_visible(hwnd: HWND) {
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if ex & WS_EX_LAYERED.0 != 0 {
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+        }
+        let want = ex & !(WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0);
+        if ex != want {
+            SetWindowLongW(hwnd, GWL_EXSTYLE, want as i32);
+        }
     }
 }
 

@@ -45,12 +45,12 @@ pub fn icon_rects() -> Vec<(i32, i32, i32, i32)> {
         let _ = ClientToScreen(list, &mut origin);
 
         let mut spacing = POINT::default();
-        folder.GetSpacing(Some(&mut spacing))?;
+        folder.GetSpacing(&mut spacing)?;
         if spacing.x <= 0 || spacing.y <= 0 {
             spacing = POINT { x: 76, y: 100 };
         }
 
-        let items: IEnumIDList = folder.Items(SVGIO_ALLVIEW.0 as u32)?;
+        let items: IEnumIDList = folder.Items(SVGIO_ALLVIEW)?;
         let mut out = Vec::new();
         loop {
             let mut pidl = [std::ptr::null_mut::<ITEMIDLIST>(); 1];

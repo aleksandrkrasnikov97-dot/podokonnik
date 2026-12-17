@@ -111,3 +111,58 @@ export function placeButtons(
     },
   };
 }
+
+// ---------------------------------------------------------------- «Что на доке» и «Что на верхней панели»
+
+/** модуль «Медиаплеер» дока (что играет сейчас) — не плагин, а свой вид элемента */
+export const DOCK_MEDIA = "media" as const;
+
+/** плагины дока, которые в списке не показываем: повторяют наши кнопки или включаются в своём разделе */
+export const DOCK_HIDDEN = [
+  "@seelen/dock-system-tray",
+  "@seelen/dock-notifications",
+  "@seelen/dock-keyboard-selector",
+  "@podokonnik/weg-vpn",
+] as string[];
+
+const START_PLUGIN = "@default/weg-start-menu";
+
+export function dockHas(weg: WegItems, id: string): boolean {
+  return [...weg.left, ...weg.center, ...weg.right].some((i) =>
+    id === DOCK_MEDIA ? i.type === "Media" : i.type === "Plugin" && i.plugin === id
+  );
+}
+
+/** включить или выключить элемент дока: «Пуск» — первым слева, остальное — в конец справа */
+export function dockSet(weg: WegItems, id: string, on: boolean, newId: () => string = () => crypto.randomUUID()): WegItems {
+  const match = (i: WegItem) => (id === DOCK_MEDIA ? i.type === "Media" : i.type === "Plugin" && i.plugin === id);
+  if (!on) {
+    return { ...weg, left: weg.left.filter((i) => !match(i)), center: weg.center.filter((i) => !match(i)), right: weg.right.filter((i) => !match(i)) };
+  }
+  if (dockHas(weg, id)) return weg;
+  const item: WegItem = id === DOCK_MEDIA
+    ? ({ type: "Media", id: newId() } as WegItem)
+    : { type: "Plugin", id: newId(), plugin: id as PluginId };
+  if (id === START_PLUGIN) return { ...weg, left: [item, ...weg.left] };
+  return { ...weg, right: [...weg.right, item] };
+}
+
+export function barHas(tb: ToolbarState, id: string): boolean {
+  return [...tb.left, ...tb.center, ...tb.right].some((i) => i === id);
+}
+
+/** включить или выключить элемент верхней панели: известные — на своё место справа, остальные — в конец */
+export function barSet(tb: ToolbarState, id: string, on: boolean): ToolbarState {
+  if (!on) {
+    const keep = (i: ToolbarItem2) => i !== id;
+    return { ...tb, left: tb.left.filter(keep), center: tb.center.filter(keep), right: tb.right.filter(keep) };
+  }
+  if (barHas(tb, id)) return tb;
+  if (id === BAR_DATE) return { ...tb, center: [...tb.center, id as PluginId] };
+  const right = [...tb.right];
+  const rank = BAR_RIGHT_ORDER.indexOf(id);
+  const at = rank < 0 ? -1 : right.findIndex((i) => typeof i === "string" && BAR_RIGHT_ORDER.indexOf(i) > rank);
+  if (at === -1) right.push(id as PluginId);
+  else right.splice(at, 0, id as PluginId);
+  return { ...tb, right };
+}

@@ -48,3 +48,32 @@ test("на панель второй раз ничего не дублирует
   const again = placeButtons("bar", r.weg, r.toolbar, id);
   assert.deepEqual(again.toolbar, r.toolbar);
 });
+
+import { barHas, barSet, DOCK_MEDIA, dockHas, dockSet } from "./buttons.ts";
+
+test("док: включить и выключить плагин, медиаплеер и «Пуск»", () => {
+  let w = weg();
+  w = dockSet(w, "@default/weg-trash-bin", true, id);
+  assert.equal((w.right.at(-1) as any).plugin, "@default/weg-trash-bin");
+  assert.equal(dockSet(w, "@default/weg-trash-bin", true, id), w, "второй раз не добавляет");
+  w = dockSet(w, DOCK_MEDIA, true, id);
+  assert.equal((w.right.at(-1) as any).type, "Media");
+  assert.ok(dockHas(w, DOCK_MEDIA));
+  w = dockSet(w, DOCK_MEDIA, false);
+  assert.ok(!dockHas(w, DOCK_MEDIA));
+  w = dockSet(w, "@default/weg-start-menu", false);
+  assert.equal(w.left.length, 0);
+  w = dockSet(w, "@default/weg-start-menu", true, id);
+  assert.equal((w.left[0] as any).plugin, "@default/weg-start-menu");
+});
+
+test("панель: выключить музыку и вернуть её на своё место", () => {
+  let t = tb();
+  const before = [...t.right];
+  t = barSet(t, "@seelen/tb-media-popup", false);
+  assert.ok(!barHas(t, "@seelen/tb-media-popup"));
+  t = barSet(t, "@seelen/tb-media-popup", true);
+  assert.deepEqual(t.right, before);
+  t = barSet(t, "@default/cpu-usage", true);
+  assert.equal(t.right.at(-1), "@default/cpu-usage");
+});

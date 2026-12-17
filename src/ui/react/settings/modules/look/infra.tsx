@@ -3,9 +3,9 @@ import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { getResourceText } from "libs/ui/react/utils/index.ts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-import type { FancyToolbarSettings, SeelenWegSettings, WidgetId } from "@seelen-ui/lib/types";
+import type { FancyToolbarSettings, SeelenWegSettings, ToolbarState, WegItems, WidgetId } from "@seelen-ui/lib/types";
 import {
   FancyToolbarSide,
   HideMode,
@@ -22,7 +22,8 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 import { LookPreview } from "./preview.tsx";
 import { WindowsFxPage } from "../windowsfx/infra.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
-import { buttonsPlace, placeButtons } from "./buttons.ts";
+import { barHas, barSet, buttonsPlace, DOCK_HIDDEN, DOCK_MEDIA, dockHas, dockSet, placeButtons } from "./buttons.ts";
+import { plugins } from "../../state/resources.ts";
 import { isWidgetEnabled, patchWidgetConfig } from "../resources/Widget/application.ts";
 import { importFromWindowsTaskbar } from "../resources/Widget/seelenweg/application.ts";
 
@@ -67,6 +68,9 @@ const setBar = (p: Partial<FancyToolbarSettings>) => patchWidget<FancyToolbarSet
 const num = (k: VarKey) => Number(getVar(k)) || 0;
 const pct = (v: number) => String(Math.round(v) / 100);
 
+/** состав дока и панели поменяли в одном блоке страницы — другие перечитывают */
+const PANEL_ITEMS_EVENT = "pk-panel-items-changed";
+
 /** 6.1.4: часы и кнопки (трей, язык, сеть и звук, уведомления) — на верхней панели или на доке, как в Windows */
 function ButtonsPlaceRow() {
   const { t } = useTranslation();
@@ -74,9 +78,13 @@ function ButtonsPlaceRow() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    invoke(SeelenCommand.StateGetWegItems)
-      .then((items) => setPlace(buttonsPlace(items)))
-      .catch(() => setPlace("bar"));
+    const load = () =>
+      invoke(SeelenCommand.StateGetWegItems)
+        .then((items) => setPlace(buttonsPlace(items)))
+        .catch(() => setPlace("bar"));
+    load();
+    window.addEventListener(PANEL_ITEMS_EVENT, load);
+    return () => window.removeEventListener(PANEL_ITEMS_EVENT, load);
   }, []);
 
   async function move(to: "bar" | "dock") {
@@ -93,6 +101,7 @@ function ButtonsPlaceRow() {
       if (to === "dock" && !weg().enabled) setWeg({ enabled: true });
       if (to === "bar" && !bar().enabled) setBar({ enabled: true });
       setPlace(to);
+      window.dispatchEvent(new Event(PANEL_ITEMS_EVENT));
     } catch (e) {
       message.error(String(e));
     } finally {
@@ -111,6 +120,79 @@ function ButtonsPlaceRow() {
         ]}
       />
     </PkRow>
+  );
+}
+
+/** 6.1.4: что стоит на доке и на верхней панели — выключатели вместо правого клика «Модули» */
+function PanelContents() {
+  const { t, i18n } = useTranslation();
+  const [items, setItems] = useState<{ weg: WegItems; tb: ToolbarState } | null>(null);
+
+  useEffect(() => {
+    const load = () =>
+      Promise.all([invoke(SeelenCommand.StateGetWegItems), invoke(SeelenCommand.StateGetToolbarItems)])
+        .then(([weg, tb]) => setItems({ weg, tb }))
+        .catch(() => {});
+    load();
+    window.addEventListener(PANEL_ITEMS_EVENT, load);
+    return () => window.removeEventListener(PANEL_ITEMS_EVENT, load);
+  }, []);
+
+  if (!items) return null;
+  const cur = items;
+
+  async function apply(next: { weg: WegItems; tb: ToolbarState }) {
+    setItems(next);
+    try {
+      await invoke(SeelenCommand.PodokonnikApplyPanelItems, { weg: next.weg, toolbar: next.tb });
+      window.dispatchEvent(new Event(PANEL_ITEMS_EVENT));
+    } catch (e) {
+      message.error(String(e));
+      setItems(cur);
+    }
+  }
+
+  const name = (p: { metadata: { displayName: any } }) => getResourceText(p.metadata.displayName, i18n.language);
+  const dockPlugins = plugins.value
+    .filter((p) => p.target === WEG && !DOCK_HIDDEN.includes(p.id))
+    .toSorted((a, b) => name(a).localeCompare(name(b), i18n.language));
+  const barPlugins = plugins.value
+    .filter((p) => p.target === BAR)
+    .toSorted((a, b) => name(a).localeCompare(name(b), i18n.language));
+  const icon = (p: { icon?: string | null }) => <Icon iconName={(p.icon as any) || "BiSolidWidget"} />;
+  const label = (ic: ReactNode, text: string) => (
+    <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>
+      {ic}
+      {text}
+    </span>
+  );
+
+  return (
+    <>
+      <PkH2>{t("podokonnik.look.dock_items")}</PkH2>
+      <PkGroup>
+        <PkRow title={label(<Icon iconName="IoMusicalNotes" />, t("podokonnik.look.dock_media"))} off={!weg().enabled}>
+          <PkSwitch
+            value={dockHas(cur.weg, DOCK_MEDIA)}
+            onChange={(on) => apply({ ...cur, weg: dockSet(cur.weg, DOCK_MEDIA, on) })}
+          />
+        </PkRow>
+        {dockPlugins.map((p) => (
+          <PkRow key={p.id} title={label(icon(p), name(p))} off={!weg().enabled}>
+            <PkSwitch value={dockHas(cur.weg, p.id)} onChange={(on) => apply({ ...cur, weg: dockSet(cur.weg, p.id, on) })} />
+          </PkRow>
+        ))}
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.look.bar_items")}</PkH2>
+      <PkGroup>
+        {barPlugins.map((p) => (
+          <PkRow key={p.id} title={label(icon(p), name(p))} off={!bar().enabled}>
+            <PkSwitch value={barHas(cur.tb, p.id)} onChange={(on) => apply({ ...cur, tb: barSet(cur.tb, p.id, on) })} />
+          </PkRow>
+        ))}
+      </PkGroup>
+    </>
   );
 }
 
@@ -382,6 +464,8 @@ export function LookView() {
           />
         </PkRow>
       </PkGroup>
+
+      <PanelContents />
 
       {/* стекло окон других программ (бывший раздел «Окна») */}
       <WindowsFxPage />

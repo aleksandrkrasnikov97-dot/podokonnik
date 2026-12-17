@@ -17,6 +17,7 @@ export const VARS = {
   sheen: ["--pk-sheen", "1"],
   magnify: ["--pk-magnify", "1"],
   link: ["--pk-link", "1"],
+  scale: ["--pk-ui-scale", "1"],
 } as const;
 export type VarKey = keyof typeof VARS;
 

@@ -79,6 +79,10 @@ settings:
     label: "Увеличение значка при наведении"
     initialValue: 1
   - syntax: "<number>"
+    name: "--pk-ui-scale"
+    label: "Размер текста и значков в окнах («Пуск», всплывающие окна, Alt+Tab)"
+    initialValue: 1
+  - syntax: "<number>"
     name: "--pk-link"
     label: "Верхняя панель настраивается вместе с доком (0/1)"
     initialValue: 1

@@ -168,6 +168,8 @@ slu_events_declaration! {
     PodokonnikTod(PodokonnikTod) as "podokonnik::tod",
     // Подоконник: VPN (Happ)
     PodokonnikVpn(PodokonnikVpn) as "podokonnik::vpn",
+    // Подоконник: состав верхней панели поменяли из настроек (часы и кнопки — на док или обратно)
+    PodokonnikToolbarItemsChanged(ToolbarState) as "podokonnik::toolbar-items-changed",
     // Подоконник: левая кнопка мыши нажата/отпущена над рабочим столом [x, y, 1|0] — для веб-обоев
     PodokonnikDesktopClick([i32; 3]) as "podokonnik::desktop-click",
     // Подоконник: виджеты на рабочем столе

@@ -1,0 +1,14 @@
+id: "@podokonnik/weg-lang"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: FaRegKeyboard
+target: "@seelen/weg"
+plugin:
+  scopes:
+    - Keyboard
+  render: !include render.js
+  tooltip: |-
+    return activeLang ? [activeLang.name, activeKeyboard ? " — " + activeKeyboard.displayName : ""].join("") : t("lang.label");
+  onClick: |-
+    trigger("@seelen/keyboard-selector");

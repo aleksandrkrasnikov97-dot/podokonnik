@@ -32,6 +32,15 @@ taskbar_menu:
   modules: Модули
   settings: Настройки
   task_manager: Диспетчер задач
+lang:
+  label: Язык
+notify:
+  label: Уведомления
+system:
+  online: Сеть есть
+  offline: Нет интернета
+  volume: Громкость
+  muted: Звук выключен
 tray:
   label: Значки в трее
 trash_bin:

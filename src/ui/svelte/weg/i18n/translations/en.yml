@@ -32,6 +32,15 @@ taskbar_menu:
   modules: Modules
   settings: Settings
   task_manager: Task Manager
+lang:
+  label: Language
+notify:
+  label: Notifications
+system:
+  online: Connected
+  offline: No internet
+  volume: Volume
+  muted: Sound off
 tray:
   label: Tray icons
 trash_bin:

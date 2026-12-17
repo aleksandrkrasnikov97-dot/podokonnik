@@ -191,35 +191,36 @@
     height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 8px 12px 16px;
+    padding: 0.5rem 0.75rem 1rem;
   }
 
   .tiles-groups {
     display: flex;
     flex-wrap: wrap;
-    gap: 18px 28px;
+    gap: 1.125rem 1.75rem;
     align-items: flex-start;
   }
 
-  /* группа — 8 узких колонок: маленькая плитка 1×1, средняя 2×2, широкая 4×2, большая 4×4 */
+  /* группа — 8 узких колонок: маленькая плитка 1×1, средняя 2×2, широкая 4×2, большая 4×4.
+     6.1.4: размеры в rem — плитки меняются вместе с ползунком «Текст и значки в окнах» */
   .tiles-group {
-    --cell: 46px;
-    --gap: 6px;
+    --cell: 2.875rem;
+    --gap: 0.375rem;
     width: calc(var(--cell) * 8 + var(--gap) * 7);
   }
 
   .tiles-group-head {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 6px;
+    gap: 0.25rem;
+    margin-bottom: 0.375rem;
   }
 
   .tiles-group-name {
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: inherit;
     opacity: 0.85;
@@ -249,9 +250,9 @@
   }
 
   .tiles-group-more {
-    width: 26px;
-    height: 24px;
-    font-size: 16px;
+    width: 1.625rem;
+    height: 1.5rem;
+    font-size: 1rem;
     line-height: 1;
   }
 
@@ -263,8 +264,8 @@
 
   .tiles-add-group {
     align-self: flex-start;
-    margin-top: 26px;
-    padding: 8px 14px;
+    margin-top: 1.625rem;
+    padding: 0.5rem 0.875rem;
     border: 1.5px dashed color-mix(in srgb, currentColor 30%, transparent);
   }
 
@@ -388,11 +389,11 @@
 
   .tile-label {
     position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 6px;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.375rem;
     z-index: 1;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.15;
     text-align: left;
@@ -406,7 +407,7 @@
 
   .tile[data-size="l"] .tile-label,
   .tile[data-size="w"] .tile-label {
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
 
   /* на своей картинке подпись белая с тенью — читается на любом фоне */

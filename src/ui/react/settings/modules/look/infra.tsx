@@ -1,7 +1,9 @@
+import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { getResourceText } from "libs/ui/react/utils/index.ts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
 
 import type { FancyToolbarSettings, SeelenWegSettings, WidgetId } from "@seelen-ui/lib/types";
 import {
@@ -20,6 +22,7 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 import { LookPreview } from "./preview.tsx";
 import { WindowsFxPage } from "../windowsfx/infra.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
+import { buttonsPlace, placeButtons } from "./buttons.ts";
 import { isWidgetEnabled, patchWidgetConfig } from "../resources/Widget/application.ts";
 import { importFromWindowsTaskbar } from "../resources/Widget/seelenweg/application.ts";
 
@@ -63,6 +66,53 @@ const setBar = (p: Partial<FancyToolbarSettings>) => patchWidget<FancyToolbarSet
 
 const num = (k: VarKey) => Number(getVar(k)) || 0;
 const pct = (v: number) => String(Math.round(v) / 100);
+
+/** 6.1.4: часы и кнопки (трей, язык, сеть и звук, уведомления) — на верхней панели или на доке, как в Windows */
+function ButtonsPlaceRow() {
+  const { t } = useTranslation();
+  const [place, setPlace] = useState<"bar" | "dock" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    invoke(SeelenCommand.StateGetWegItems)
+      .then((items) => setPlace(buttonsPlace(items)))
+      .catch(() => setPlace("bar"));
+  }, []);
+
+  async function move(to: "bar" | "dock") {
+    if (busy || to === place) return;
+    setBusy(true);
+    try {
+      const [wegItems, tbItems] = await Promise.all([
+        invoke(SeelenCommand.StateGetWegItems),
+        invoke(SeelenCommand.StateGetToolbarItems),
+      ]);
+      const next = placeButtons(to, wegItems, tbItems);
+      await invoke(SeelenCommand.PodokonnikApplyPanelItems, { weg: next.weg, toolbar: next.toolbar });
+      // кнопки переехали туда, что выключено, — включаем, иначе они просто пропадут
+      if (to === "dock" && !weg().enabled) setWeg({ enabled: true });
+      if (to === "bar" && !bar().enabled) setBar({ enabled: true });
+      setPlace(to);
+    } catch (e) {
+      message.error(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <PkRow title={t("podokonnik.look.buttons_place")} desc={t("podokonnik.look.buttons_place_d")}>
+      <PkSeg
+        value={place ?? "bar"}
+        onChange={(v) => move(v)}
+        options={[
+          { value: "bar", label: t("podokonnik.look.buttons_bar") },
+          { value: "dock", label: t("podokonnik.look.buttons_dock") },
+        ]}
+      />
+    </PkRow>
+  );
+}
 
 /** «Оформление»: живой пример, вид дока и панели (вместе), размер и место, список панелей */
 export function LookView() {
@@ -109,6 +159,7 @@ export function LookView() {
             }}
           />
         </PkRow>
+        <ButtonsPlaceRow />
       </PkGroup>
 
       <PkH2>{t("podokonnik.look.dock_behavior")}</PkH2>
@@ -269,7 +320,7 @@ export function LookView() {
       <PkH2>{t("podokonnik.look.size")}</PkH2>
       <PkGroup>
         <PkRow title={t("podokonnik.look.icon_size")} desc={t("podokonnik.look.icon_size_d")}>
-          <PkRange value={w.size} min={24} max={64} unit=" px" onChange={(size) => setWeg({ size })} />
+          <PkRange value={w.size} min={16} max={64} unit=" px" onChange={(size) => setWeg({ size })} />
         </PkRow>
         <PkRow title={t("podokonnik.look.gap")} desc={t("podokonnik.look.gap_d")}>
           <PkRange
@@ -305,7 +356,17 @@ export function LookView() {
           />
         </PkRow>
         <PkRow title={t("podokonnik.look.bar_size")} desc={t("podokonnik.look.bar_size_d")}>
-          <PkRange value={b.itemSize} min={16} max={40} unit=" px" onChange={(itemSize) => setBar({ itemSize })} />
+          <PkRange value={b.itemSize} min={12} max={40} unit=" px" onChange={(itemSize) => setBar({ itemSize })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.look.ui_scale")} desc={t("podokonnik.look.ui_scale_d")}>
+          <PkRange
+            value={Math.round((num("scale") || 1) * 100)}
+            min={75}
+            max={125}
+            step={5}
+            unit="%"
+            onChange={(v) => setVars({ scale: v === 100 ? null : pct(v) })}
+          />
         </PkRow>
         <PkRow title={t("podokonnik.look.bar_margin")} desc={t("podokonnik.look.bar_margin_d")}>
           <PkRange value={b.margin} min={0} max={24} unit=" px" onChange={(margin) => setBar({ margin })} />

@@ -1,0 +1,22 @@
+id: "@podokonnik/weg-system"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: FaWifi
+target: "@seelen/weg"
+plugin:
+  scopes:
+    - Network
+    - Media
+    - Power
+  canvasSize: Medium
+  render: !include render.js
+  tooltip: |-
+    const net = online ? t("system.online") : t("system.offline");
+    const vol = isMuted ? t("system.muted") : t("system.volume") + ": " + Math.round((volume || 0) * 100) + "%";
+    const bat = batteries && batteries.length
+      ? " · " + Math.round(batteries.reduce((a, b) => a + b.percentage, 0) / batteries.length) + "%"
+      : "";
+    return net + " · " + vol + bat;
+  onClick: |-
+    trigger("@seelen/quick-settings");

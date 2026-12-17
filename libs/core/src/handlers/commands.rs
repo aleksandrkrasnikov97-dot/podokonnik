@@ -824,6 +824,7 @@ slu_commands_declaration! {
     PodokonnikStartMenuShape = podokonnik_start_menu_shape(x: i32, y: i32, w: i32, h: i32, radius: i32),
     PodokonnikBlurOk = podokonnik_blur_ok() -> bool,
     PodokonnikDeskIcons = podokonnik_desk_icons() -> Vec<i32>,
+    PodokonnikApplyPanelItems = @fallible() podokonnik_apply_panel_items(weg: WegItems, toolbar: ToolbarState),
     PodokonnikVpnGet = podokonnik_vpn_get() -> PodokonnikVpn,
     PodokonnikVpnSet = @async() @fallible() podokonnik_vpn_set(on: bool),
     PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),

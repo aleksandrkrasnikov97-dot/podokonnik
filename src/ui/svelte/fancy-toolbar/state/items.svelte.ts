@@ -146,6 +146,15 @@ listen<SyncPayload>("hidden::sync-toolbar-items", ({ payload }) => {
   }
 });
 
+// Подоконник 6.1.4: состав панели поменяли в настройках («Часы и кнопки — на доке») — перечитываем
+subscribe(SeelenEvent.PodokonnikToolbarItemsChanged, (e) => {
+  const next = getStateFromStored(e.payload);
+  if (JSON.stringify(next) !== JSON.stringify(_toolbarState)) {
+    isRemoteUpdate = true;
+    _toolbarState = next;
+  }
+});
+
 const emitSyncEvent = debounce((state: OptimisticToolbarState) => {
   emit<SyncPayload>("hidden::sync-toolbar-items", { source: CLIENT_ID, state });
 }, 300);

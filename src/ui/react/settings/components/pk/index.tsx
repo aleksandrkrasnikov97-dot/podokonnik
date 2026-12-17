@@ -38,13 +38,14 @@ export function PkSwitch({ value, onChange }: { value: boolean; onChange: (v: bo
 }
 
 export function PkRange(
-  { value, onChange, onChangeComplete, min = 0, max = 100, unit = "%", format }: {
+  { value, onChange, onChangeComplete, min = 0, max = 100, step = 1, unit = "%", format }: {
     value: number;
     onChange: (v: number) => void;
     /** когда отпустили ползунок */
     onChangeComplete?: (v: number) => void;
     min?: number;
     max?: number;
+    step?: number;
     unit?: string;
     format?: (v: number) => ReactNode;
   },
@@ -54,6 +55,7 @@ export function PkRange(
       <Slider
         min={min}
         max={max}
+        step={step}
         value={value}
         onChange={onChange}
         onChangeComplete={onChangeComplete}

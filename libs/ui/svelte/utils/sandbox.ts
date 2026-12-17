@@ -4,6 +4,8 @@ import Sandbox from "@nyariv/sandboxjs";
 function createCanvasSandbox(): Sandbox {
   const prototypeWhitelist = new Map(Sandbox.SAFE_PROTOTYPES);
   prototypeWhitelist.set(CanvasRenderingContext2D, new Set());
+  // Подоконник 6.1.4: measureText(...).width — подогнать надпись под кнопку (часы, язык на доке)
+  prototypeWhitelist.set(TextMetrics, new Set());
   return new Sandbox({ prototypeWhitelist });
 }
 

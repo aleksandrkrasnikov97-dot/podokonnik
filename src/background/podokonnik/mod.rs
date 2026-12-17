@@ -433,6 +433,23 @@ impl crate::tauri_handlers::Handlers {
         glass::dwm_blur_ok()
     }
 
+    /// 6.1.4: «Часы и кнопки — на доке или на верхней панели»: настройки присылают новый состав дока и панели,
+    /// записываем оба и сообщаем окнам дока и панели, чтобы перечитали
+    pub fn podokonnik_apply_panel_items(
+        weg: seelen_core::state::WegItems,
+        toolbar: seelen_core::state::ToolbarState,
+    ) -> Result<()> {
+        use crate::state::{TOOLBAR_ITEMS_MANAGER, WEG_ITEMS_MANAGER};
+        WEG_ITEMS_MANAGER.write(weg)?;
+        TOOLBAR_ITEMS_MANAGER.write(toolbar)?;
+        crate::app::emit_to_webviews(seelen_core::handlers::SeelenEvent::WegItemsChanged, WEG_ITEMS_MANAGER.get());
+        crate::app::emit_to_webviews(
+            seelen_core::handlers::SeelenEvent::PodokonnikToolbarItemsChanged,
+            TOOLBAR_ITEMS_MANAGER.get(),
+        );
+        Ok(())
+    }
+
     /// 6.1.4: значки рабочего стола (x, y, ширина, высота подряд) — виджеты встают мимо них
     pub fn podokonnik_desk_icons() -> Vec<i32> {
         desk_icons::icon_rects().into_iter().flat_map(|(x, y, w, h)| [x, y, w, h]).collect()

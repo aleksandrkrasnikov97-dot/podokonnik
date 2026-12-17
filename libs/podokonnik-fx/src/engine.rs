@@ -357,7 +357,15 @@ impl Engine {
                     continue;
                 }
                 for (k, o) in wins.iter().enumerate() {
-                    if k == i || o.tb {
+                    if k == i {
+                        continue;
+                    }
+                    if o.tb {
+                        // 6.1.4: док у нижнего края — под ним сугроб не лежит (иначе снег рисовался бы поверх
+                        // дока); слева и справа от дока снег копится до самого низа экрана
+                        if !o.auto_hid && o.r.t < top && o.r.b + (40.0 * self.s) as i32 >= top {
+                            mark(c, left.max(o.r.l), cr.min(o.r.r), 0);
+                        }
                         continue;
                     }
                     if o.r.t < top - 2 && o.r.b >= top - 2 {

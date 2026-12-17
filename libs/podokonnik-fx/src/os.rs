@@ -458,11 +458,17 @@ struct WinCtx<'a> {
 
 fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
     unsafe {
-        if h == cx.overlay || IsWindowVisible(h) == 0 || IsIconic(h) != 0 {
+        if h == cx.overlay || IsIconic(h) != 0 {
             return None;
         }
         let cls = class_of(h);
         let tb = cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd";
+        // 6.1.4: панель задач, которую спрятал док Подоконника (скрыта или полностью прозрачна), — как
+        // автоскрытая: снег копится у самого низа экрана, а не пропадает за краем
+        let hidden_tb = tb && (IsWindowVisible(h) == 0 || see_through(h));
+        if IsWindowVisible(h) == 0 && !hidden_tb {
+            return None;
+        }
         let no_snow = if tb {
             !cx.set.caps_taskbar
         } else {
@@ -509,12 +515,13 @@ fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
             return None;
         }
         let mut cloaked: u32 = 0;
-        if DwmGetWindowAttribute(
-            h,
-            DWMWA_CLOAKED as u32,
-            &mut cloaked as *mut _ as *mut c_void,
-            4,
-        ) >= 0
+        if !hidden_tb
+            && DwmGetWindowAttribute(
+                h,
+                DWMWA_CLOAKED as u32,
+                &mut cloaked as *mut _ as *mut c_void,
+                4,
+            ) >= 0
             && cloaked != 0
         {
             return None;
@@ -559,7 +566,7 @@ fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
             let m = mi.rcMonitor;
             let vis_w = r.right.min(m.right) - r.left.max(m.left);
             let vis_h = r.bottom.min(m.bottom) - r.top.max(m.top);
-            let shown = vis_w > 0 && vis_h > 0 && (vis_w.min(vis_h) as f32) >= 12.0 * s;
+            let shown = !hidden_tb && vis_w > 0 && vis_h > 0 && (vis_w.min(vis_h) as f32) >= 12.0 * s;
             let mut ab: APPBARDATA = std::mem::zeroed();
             ab.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
             ab.hWnd = h;
@@ -594,6 +601,22 @@ fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
                 && pref != DWMWCP_DONOTROUND as u32;
         }
         Some(out)
+    }
+}
+
+/// окно сделано полностью прозрачным и сквозным для мыши (так служба прячет панель задач под доком)
+unsafe fn see_through(h: HWND) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetLayeredWindowAttributes, LWA_ALPHA};
+    unsafe {
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+        if ex & WS_EX_LAYERED == 0 || ex & WS_EX_TRANSPARENT == 0 {
+            return false;
+        }
+        let mut alpha: u8 = 255;
+        let mut flags: u32 = 0;
+        GetLayeredWindowAttributes(h, std::ptr::null_mut(), &mut alpha, &mut flags) != 0
+            && flags & LWA_ALPHA != 0
+            && alpha == 0
     }
 }
 

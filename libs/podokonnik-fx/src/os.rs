@@ -104,10 +104,9 @@ unsafe extern "system" fn mouse_hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESU
                             g.iter().any(|&(l, t, r, b)| fx >= l && fx < r && fy >= t && fy <= b)
                         })
                         .unwrap_or(false);
-                    let alt = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
-                        windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_MENU as i32,
-                    ) < 0;
-                    if on_ball || on_snow || alt {
+                    // 6.1.4: Alt+клик больше не забираем — он ломал Alt+клик во всех программах (выбор клипов
+                    // в Premiere и т. п.): снег и снежки и так берутся обычным кликом
+                    if on_ball || on_snow {
                         SWALLOW_L.store(true, Ordering::Relaxed);
                         push_mouse(Btn::LDown, x, y);
                         true

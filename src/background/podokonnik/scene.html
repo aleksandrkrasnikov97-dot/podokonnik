@@ -657,6 +657,7 @@ function weRunPass(pass, target, rts, prev, g, base) {
   // спектр звука: 64 полосы сжимаем до 16/32, как в Wallpaper Engine
   for (const n of ['g_AudioSpectrum16Left', 'g_AudioSpectrum16Right', 'g_AudioSpectrum32Left', 'g_AudioSpectrum32Right', 'g_AudioSpectrum64Left', 'g_AudioSpectrum64Right'])
     set(n, (l, u) => {
+      wantAudio();
       const a = new Float32Array(u.size);
       if (AUDIO) { const off = /Right/.test(n) ? 64 : 0, k = 64 / u.size; for (let i = 0; i < u.size; i++) { let m = 0; for (let j = 0; j < k; j++) m = Math.max(m, AUDIO[off + i * k + j] || 0); a[i] = m; } }
       gl.uniform1fv(l, a);
@@ -1701,7 +1702,15 @@ let paused = false, last = 0, acc = 0, shown = false;
 let AUDIO = null;   // звук компьютера: 64 полосы левого и 64 правого канала
 // SceneScript: engine.registerAudioBuffers(n) — массивы, которые обновляются с каждым кадром звука
 const AUDIO_BUFS = [];
+// Подоконник 6.1.4: звук компьютера программа присылает только тем обоям, которые его просят
+let audioAsked = false;
+function wantAudio() {
+  if (audioAsked) return;
+  audioAsked = true;
+  try { parent.postMessage({ cmd: 'want-audio' }, '*'); } catch (e) {}
+}
 function audioBuffers(n) {
+  wantAudio();
   n = [16, 32, 64].includes(n) ? n : 64;
   const b = { left: new Float32Array(n), right: new Float32Array(n), average: new Float32Array(n), n };
   AUDIO_BUFS.push(b);

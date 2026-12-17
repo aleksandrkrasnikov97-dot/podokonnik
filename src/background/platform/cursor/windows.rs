@@ -25,6 +25,10 @@ pub fn start_tracking() {
         let mut last_edge = false;
         let poll = Duration::from_millis(16);
         let broadcast = Duration::from_millis(100);
+        // Подоконник 6.1.4: клик по рабочему столу — веб-обоям (Wallpaper Engine «web»): обои лежат под
+        // значками, и мышь до них не доходит. Нажатие отдаём, только если оно было над рабочим столом.
+        let mut button_down = false;
+        let mut sent_down = false;
         loop {
             // Pause when session is not interactive to reduce CPU usage
             if !crate::platform::session::is_interactive() {
@@ -50,9 +54,44 @@ pub fn start_tracking() {
                 last_sent = last_pos.clone();
                 last_emit = std::time::Instant::now();
             }
+            let down = left_button_down();
+            if down != button_down {
+                button_down = down;
+                if let Ok(pos) = position() {
+                    if down && over_desktop(&pos) {
+                        sent_down = true;
+                        emit_to_webviews(SeelenEvent::PodokonnikDesktopClick, [pos.x, pos.y, 1]);
+                    } else if !down && sent_down {
+                        sent_down = false;
+                        emit_to_webviews(SeelenEvent::PodokonnikDesktopClick, [pos.x, pos.y, 0]);
+                    }
+                }
+            }
             std::thread::sleep(poll);
         }
     });
+}
+
+fn left_button_down() -> bool {
+    use windows::Win32::UI::{
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON},
+        WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON},
+    };
+    // GetAsyncKeyState смотрит на физические кнопки: у левшей основная — правая
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let vk = if swapped { VK_RBUTTON } else { VK_LBUTTON };
+    (unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000) != 0
+}
+
+/// под курсором — сам рабочий стол (значки или пустое место), а не окно
+fn over_desktop(pos: &Point) -> bool {
+    use crate::windows_api::WindowsApi;
+    use windows::Win32::{Foundation::POINT, UI::WindowsAndMessaging::WindowFromPoint};
+    let hwnd = unsafe { WindowFromPoint(POINT { x: pos.x, y: pos.y }) };
+    if hwnd.is_invalid() {
+        return false;
+    }
+    WindowsApi::get_class(hwnd).is_ok_and(|c| matches!(c.as_str(), "SysListView32" | "SHELLDLL_DefView" | "WorkerW" | "Progman"))
 }
 
 /// курсор упёрся в край своего монитора (там, где выезжают док и панель)

@@ -115,6 +115,7 @@ fn detect(dir: &Path) -> Option<(WallpaperKind, String)> {
         }
     }
     if let Some(p) = files.iter().find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("index.html"))) {
+        we_web_shim(p);
         return rel(p).map(|r| (WallpaperKind::Web, r));
     }
     if let Some(p) = files.iter().find(|p| Wallpaper::SUPPORTED_VIDEOS.contains(&ext_of(p).as_str())) {
@@ -183,6 +184,19 @@ pub fn refresh_scenes() {
     for e in walkdir::WalkDir::new(SEELEN_COMMON.user_wallpapers_path()).max_depth(5).into_iter().flatten() {
         if e.file_name() == SCENE_MARK
             && let Some(root) = e.path().parent()
+        {
+            let _ = write_scene_page(root);
+        }
+    }
+}
+
+/// при запуске: проигрыватель сцен обновился (6.1.4: звук для сцен-эквалайзеров) — переписать страницы
+/// тех сцен, у которых он старый
+pub fn refresh_stale_scenes() {
+    for e in walkdir::WalkDir::new(SEELEN_COMMON.user_wallpapers_path()).max_depth(5).into_iter().flatten() {
+        if e.file_name() == SCENE_MARK
+            && let Some(root) = e.path().parent()
+            && std::fs::read_to_string(root.join("scene.html")).ok().as_deref() != Some(SCENE_PLAYER)
         {
             let _ = write_scene_page(root);
         }
@@ -445,6 +459,96 @@ pub fn fix_studio_wallpapers() {
     for e in dir.flatten() {
         if e.file_name().to_string_lossy().starts_with("pk-studio-") {
             studio_mouse_bridge(&e.path());
+        }
+    }
+}
+
+// ------------------------------------------------------------------ веб-обои Wallpaper Engine
+
+/// Подоконник 6.1.4: JS-API Wallpaper Engine для обоев типа «web» (настройки, звук, музыка, мышь)
+const WE_WEB_SHIM: &str = include_str!("we_web.js");
+const WE_WEB_MARK: &str = "pk-we-shim";
+
+/// настройки обоев из project.json рядом со страницей — только если это обои Wallpaper Engine типа «web»
+fn we_web_props(dir: &Path) -> Option<serde_json::Value> {
+    let t = std::fs::read_to_string(dir.join("project.json")).ok()?;
+    let v: serde_json::Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()?;
+    if !v["type"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("web")) {
+        return None;
+    }
+    let props = &v["general"]["properties"];
+    Some(if props.is_object() { props.clone() } else { serde_json::json!({}) })
+}
+
+/// куда вставить скрипт: после `<meta charset>` (кодировку браузер ищет в первых 1024 байтах — её не
+/// отодвигаем), иначе сразу после `<head>` / `<html>`; None — в самое начало
+fn we_web_insert_at(html: &str) -> Option<usize> {
+    let lower = html.to_ascii_lowercase();
+    let tag_end = |from: usize| lower[from..].find('>').map(|j| from + j + 1);
+    let mut i = 0;
+    while let Some(k) = lower[i..].find("<meta") {
+        let at = i + k;
+        let end = tag_end(at)?;
+        let tag = &lower[at..end];
+        if tag.contains("charset") {
+            return Some(end);
+        }
+        i = end;
+    }
+    for name in ["<head", "<html"] {
+        let mut i = 0;
+        while let Some(k) = lower[i..].find(name) {
+            let at = i + k;
+            let next = lower.as_bytes().get(at + name.len()).copied().unwrap_or(b'>');
+            // `<head>`, а не `<header>`
+            if next == b'>' || next.is_ascii_whitespace() {
+                return tag_end(at);
+            }
+            i = at + name.len();
+        }
+    }
+    None
+}
+
+/// вставить API в страницу обоев. Страница — в нашей копии обоев, но файл может быть жёсткой ссылкой на
+/// файл в папке Wallpaper Engine: его не переписываем, а подменяем новым (запись во временный и rename)
+fn we_web_shim(page: &Path) {
+    let Some(dir) = page.parent() else { return };
+    let Some(props) = we_web_props(dir) else { return };
+    let Ok(html) = std::fs::read_to_string(page) else { return };
+    if html.contains(WE_WEB_MARK) {
+        return;
+    }
+    let json = serde_json::to_string(&props).unwrap_or_else(|_| "{}".into()).replace("</", "<\\/");
+    let tag = format!("<script>{}</script>", WE_WEB_SHIM.replace("__PK_PROPS__", &json));
+    let out = match we_web_insert_at(&html) {
+        Some(i) => format!("{}{tag}{}", &html[..i], &html[i..]),
+        None => format!("{tag}{html}"),
+    };
+    let tmp = page.with_extension("html.pk-tmp");
+    if std::fs::write(&tmp, out).is_err() || std::fs::rename(&tmp, page).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        log::warn!("Подоконник: не получилось добавить API Wallpaper Engine в {}", page.display());
+    }
+}
+
+/// при запуске: API Wallpaper Engine — и в веб-обои, добавленные прошлыми версиями
+pub fn fix_we_web_wallpapers() {
+    let Ok(dir) = std::fs::read_dir(folder()) else { return };
+    for e in dir.flatten() {
+        let mut stack = vec![(e.path().join("files"), 0u8)];
+        while let Some((d, depth)) = stack.pop() {
+            let Ok(rd) = std::fs::read_dir(&d) else { continue };
+            for f in rd.flatten() {
+                let p = f.path();
+                if p.is_dir() {
+                    if depth < 3 {
+                        stack.push((p, depth + 1));
+                    }
+                } else if f.file_name().to_string_lossy().eq_ignore_ascii_case("index.html") {
+                    we_web_shim(&p);
+                }
+            }
         }
     }
 }

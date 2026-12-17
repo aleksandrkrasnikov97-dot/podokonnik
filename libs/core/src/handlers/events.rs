@@ -168,6 +168,8 @@ slu_events_declaration! {
     PodokonnikTod(PodokonnikTod) as "podokonnik::tod",
     // Подоконник: VPN (Happ)
     PodokonnikVpn(PodokonnikVpn) as "podokonnik::vpn",
+    // Подоконник: левая кнопка мыши нажата/отпущена над рабочим столом [x, y, 1|0] — для веб-обоев
+    PodokonnikDesktopClick([i32; 3]) as "podokonnik::desktop-click",
     // Подоконник: виджеты на рабочем столе
     PodokonnikDesk(serde_json::Value) as "podokonnik::desk",
     // Подоконник: музыка

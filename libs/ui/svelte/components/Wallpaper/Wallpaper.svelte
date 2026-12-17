@@ -59,7 +59,7 @@
           onLoad={handleLoad}
         />
       {:else}
-        <WebWallpaper {definition} {config} onLoad={handleLoad} />
+        <WebWallpaper {definition} {config} {muted} {paused} onLoad={handleLoad} />
       {/if}
     {:else if definition.type === WallpaperKind.Layered || definition.type === WallpaperKind.MediaPlayer}
       <ThemedWallpaper {definition} {config} onLoad={handleLoad} />

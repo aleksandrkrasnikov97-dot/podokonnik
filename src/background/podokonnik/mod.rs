@@ -203,7 +203,11 @@ pub fn start() {
     // умолчанию ставил обои на паузу на любом ноутбуке без зарядки, и у людей «зависали» обои.
     set_wall_battery_pause(settings.battery >= 2);
     update::start();
-    std::thread::spawn(wallpapers::fix_studio_wallpapers);
+    std::thread::spawn(|| {
+        wallpapers::fix_studio_wallpapers();
+        wallpapers::fix_we_web_wallpapers();
+        wallpapers::refresh_stale_scenes();
+    });
     tokio::spawn(async {
         wallpapers::import_from_5x().await;
         wallpapers::import_scenes_from_5x().await;

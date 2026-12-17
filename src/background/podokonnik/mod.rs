@@ -231,7 +231,9 @@ pub fn start() {
     // Подоконник 6.0.9: «Пуск» грузился только при первом нажатии Win и открывался долго —
     // готовим его заранее, когда всё остальное уже запустилось
     std::thread::spawn(|| {
-        std::thread::sleep(std::time::Duration::from_secs(20));
+        // 6.1.4: было 20 с — нажатие Win в первые 20 с после запуска открывало «Пуск» с ожиданием. Док, панель
+        // и обои готовы через 2–3 с, поэтому готовим «Пуск» сразу за ними
+        std::thread::sleep(std::time::Duration::from_secs(6));
         let id: seelen_core::resource::WidgetId = "@seelen/apps-menu".into();
         if crate::state::FULL_STATE.load().is_widget_enabled(&id) {
             crate::widgets::loader::ensure_widget_running(&id);

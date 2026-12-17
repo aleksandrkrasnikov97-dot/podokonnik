@@ -145,7 +145,9 @@ impl Default for DeskItem {
 
 pub fn start() {
     std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(6));
+        // 6.1.4: было 6 с — виджеты на столе появлялись через 8 с после запуска, хотя док и обои готовы
+        // уже через 2–3 с (по логам). Ждём только, пока встанут обои, чтобы виджеты легли поверх них
+        std::thread::sleep(Duration::from_secs(2));
         let mut n = 0u32;
         #[cfg(windows)]
         let mut glass = win::GlassState::default();

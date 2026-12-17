@@ -10,6 +10,9 @@
   import Calendar from "./kinds/Calendar.svelte";
   import Player from "./kinds/Player.svelte";
   import Folder from "./kinds/Folder.svelte";
+  import Weather from "./kinds/Weather.svelte";
+  import System from "./kinds/System.svelte";
+  import Net from "./kinds/Net.svelte";
 
   const item = $derived(deskState.item);
   let blurOk = $state(true);
@@ -85,6 +88,12 @@
         <Player />
       {:else if item.kind === "folder"}
         <Folder />
+      {:else if item.kind === "weather"}
+        <Weather />
+      {:else if item.kind === "system"}
+        <System />
+      {:else if item.kind === "net"}
+        <Net />
       {:else}
         <Calendar />
       {/if}

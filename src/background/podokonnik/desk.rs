@@ -21,7 +21,7 @@ use crate::widgets::webview::WidgetWebviewLabel;
 use crate::widgets::manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER};
 
 pub const DESK_WIDGET: &str = "@seelen/podokonnik-desk";
-const KINDS: [&str; 6] = ["calc", "clock", "note", "calendar", "player", "folder"];
+const KINDS: [&str; 9] = ["calc", "clock", "note", "calendar", "player", "folder", "weather", "system", "net"];
 
 static DESK: LazyLock<TracedMutex<Vec<DeskItem>>> = LazyLock::new(|| TracedMutex::new(load()));
 /// 6.1.4: виджеты в оформлении «Стекло» — настоящее размытие рабочего стола под ними; значение — скругление в пикселях
@@ -32,7 +32,7 @@ static GLASS: LazyLock<TracedMutex<std::collections::HashMap<Uuid, i32>>> =
 #[serde(default, rename_all = "camelCase")]
 pub struct DeskItem {
     pub id: String,
-    /// calc, clock, note, calendar, player, folder
+    /// calc, clock, note, calendar, player, folder, weather, system (нагрузка), net (скорость интернета)
     pub kind: String,
     /// место и размер в пикселях экрана; ширина 0 — виджет ещё не ставили, он сам встанет у курсора
     pub x: i32,
@@ -89,6 +89,8 @@ pub struct DeskItem {
     pub blur: bool,
     /// 6.1.4: папка — программы внутри (как папка на телефоне); название папки — в `title`
     pub apps: Vec<DeskApp>,
+    /// 6.1.4: погода — свой город виджета ("" — город из «Как на улице»)
+    pub city: String,
 }
 
 /// программа в папке на рабочем столе
@@ -139,6 +141,7 @@ impl Default for DeskItem {
             weight: String::new(),
             blur: true,
             apps: Vec::new(),
+            city: String::new(),
         }
     }
 }
@@ -193,6 +196,7 @@ pub fn add(kind: &str) -> Result<serde_json::Value> {
         "note" => ("", "s"),
         "player" => ("", "m"),
         "folder" => ("", "s"),
+        "system" | "net" => ("", "s"),
         _ => ("", "m"),
     };
     let item = DeskItem {

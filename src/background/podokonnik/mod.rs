@@ -653,6 +653,11 @@ impl crate::tauri_handlers::Handlers {
         weather::set_city(city).await
     }
 
+    /// 6.1.4: погода для виджета на рабочем столе
+    pub async fn podokonnik_desk_weather(city: String) -> Result<serde_json::Value> {
+        weather::desk(city).await
+    }
+
     pub fn podokonnik_set_fx(mut settings: PodokonnikFxSettings) -> Result<()> {
         // что узнала о погоде сама программа, окно настроек не перетирает
         {

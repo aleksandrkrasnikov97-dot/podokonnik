@@ -797,6 +797,7 @@ slu_commands_declaration! {
     PodokonnikInstallVersion = @async() @fallible() podokonnik_install_version(version: String, url: String, size: u64),
     PodokonnikBackupExport = @async() @fallible() podokonnik_backup_export(path: String) -> u32,
     PodokonnikBackupImport = @async() @fallible() podokonnik_backup_import(path: String),
+    PodokonnikDeskWeather = @async() @fallible() podokonnik_desk_weather(city: String) -> serde_json::Value,
     PodokonnikSetCursors =
         @async()
         @fallible()

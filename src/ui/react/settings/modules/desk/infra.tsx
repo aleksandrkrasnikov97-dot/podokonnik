@@ -1,8 +1,9 @@
-// Подоконник 6.1.4: «Виджеты» — часы, календарь, заметка, калькулятор и плеер прямо на рабочем столе.
+// Подоконник 6.1.4: «Виджеты» — часы, календарь, заметка, калькулятор, плеер, погода, нагрузка и интернет
+// прямо на рабочем столе.
 // Оформление в духе виджетов macOS; у каждого виджета — своё оформление и тонкая настройка стекла.
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { Button, ColorPicker, Popconfirm, Segmented } from "antd";
+import { Button, ColorPicker, Input, Popconfirm, Segmented } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -15,7 +16,7 @@ type Style = "night" | "ocean" | "glass" | "light" | "custom";
 
 interface DeskItem {
   id: string;
-  kind: "calc" | "clock" | "note" | "calendar" | "player" | "folder";
+  kind: "calc" | "clock" | "note" | "calendar" | "player" | "folder" | "weather" | "system" | "net";
   locked: boolean;
   bg: string;
   alpha: number;
@@ -38,6 +39,8 @@ interface DeskItem {
   textScale: number;
   weight: string;
   blur: boolean;
+  /** погода: свой город ("" — из «Как на улице») */
+  city: string;
 }
 
 const KINDS: { kind: DeskItem["kind"]; icon: string }[] = [
@@ -47,6 +50,9 @@ const KINDS: { kind: DeskItem["kind"]; icon: string }[] = [
   { kind: "note", icon: "TbNote" },
   { kind: "calc", icon: "TbCalculator" },
   { kind: "folder", icon: "TbFolder" },
+  { kind: "weather", icon: "TbCloud" },
+  { kind: "system", icon: "TbCpu" },
+  { kind: "net", icon: "TbArrowsDownUp" },
 ];
 
 const VARIANTS: Partial<Record<DeskItem["kind"], string[]>> = {
@@ -285,6 +291,21 @@ export function DeskPage() {
                   onChangeComplete={(textScale) => patch(it.id, { textScale })}
                 />
               </PkRow>
+              {it.kind === "weather" && (
+                <PkRow title={t("podokonnik.desk.city")} desc={t("podokonnik.desk.city_d")}>
+                  <Input
+                    allowClear
+                    style={{ maxWidth: 220 }}
+                    defaultValue={it.city}
+                    placeholder={t("podokonnik.desk.city_ph")}
+                    onBlur={(e) => {
+                      const city = (e.target as HTMLInputElement).value.trim();
+                      if (city !== it.city) patch(it.id, { city });
+                    }}
+                    onPressEnter={(e) => (e.target as HTMLInputElement).blur()}
+                  />
+                </PkRow>
+              )}
               {it.kind === "player" && (
                 <PkRow title={t("podokonnik.desk.cover_bg")} desc={t("podokonnik.desk.cover_bg_d")}>
                   <PkSwitch value={it.coverBg} onChange={(coverBg) => patch(it.id, { coverBg })} />

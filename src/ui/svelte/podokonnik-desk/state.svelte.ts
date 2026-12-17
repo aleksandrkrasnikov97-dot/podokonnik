@@ -2,7 +2,7 @@ import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { cursorPosition, monitorFromPoint } from "@tauri-apps/api/window";
 import { GRID, type Rect, snapToFreeCell } from "./grid.ts";
 
-export type DeskKind = "calc" | "clock" | "note" | "calendar" | "player" | "folder";
+export type DeskKind = "calc" | "clock" | "note" | "calendar" | "player" | "folder" | "weather" | "system" | "net";
 
 /** программа в папке на рабочем столе */
 export type DeskApp = {
@@ -54,6 +54,8 @@ export interface DeskItem {
   blur: boolean;
   /** папка: программы внутри */
   apps: DeskApp[];
+  /** погода: свой город ("" — город из «Как на улице») */
+  city: string;
 }
 
 /** размеры, в точках интерфейса — пропорции виджетов macOS, кратные шагу сетки (24), чтобы соседние
@@ -65,6 +67,9 @@ export const SIZES: Record<DeskKind, Record<DeskSize, [number, number]>> = {
   calc: { s: [216, 288], m: [240, 360], l: [288, 432] },
   player: { s: [168, 168], m: [360, 168], l: [360, 384] },
   folder: { s: [96, 120], m: [360, 168], l: [360, 384] },
+  weather: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  system: { s: [168, 168], m: [360, 168], l: [360, 384] },
+  net: { s: [168, 168], m: [360, 168], l: [360, 384] },
 };
 
 /** 6.1.4: поставить виджет в ближайшую свободную клетку сетки — мимо других виджетов и значков */

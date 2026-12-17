@@ -1,6 +1,7 @@
 //! «Как на улице» (как в 5.x): погода по городу с open-meteo.com раз в 30 минут.
 //! Дождь и гроза — дождь на экране, снег — зима, ветер — в ту же сторону.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
@@ -8,9 +9,14 @@ use seelen_core::state::PodokonnikFxSettings;
 use tokio::sync::Notify;
 
 use crate::error::{Result, ResultLogExt};
+use crate::utils::lock_free::TracedMutex;
 
 static WAKE: LazyLock<Notify> = LazyLock::new(Notify::new);
 const REFRESH: Duration = Duration::from_secs(30 * 60);
+/// 6.1.4: погода для виджетов на рабочем столе — по городу, на 15 минут (несколько виджетов — один запрос)
+static DESK_CACHE: LazyLock<TracedMutex<HashMap<String, (Instant, serde_json::Value)>>> =
+    LazyLock::new(|| TracedMutex::new(HashMap::new()));
+const DESK_TTL: Duration = Duration::from_secs(15 * 60);
 /// старше — уже не верим, эффекты идут как обычно
 const STALE: Duration = Duration::from_secs(3 * 3600);
 
@@ -216,6 +222,64 @@ pub async fn set_city(city: String) -> Result<PodokonnikFxSettings> {
     Ok(super::fx_settings())
 }
 
+/// 6.1.4: виджет «Погода» на рабочем столе — свой город виджета или город из «Как на улице» (пусто — его);
+/// сейчас и на 5 дней. Эффекты погоды это не включает.
+pub async fn desk(city: String) -> Result<serde_json::Value> {
+    let fx = super::fx_settings();
+    let city = if city.trim().is_empty() { fx.weather_city.trim().to_string() } else { city.trim().to_string() };
+    if city.is_empty() {
+        return Err("no_city".into());
+    }
+    let key = format!("{}|{}", city.to_lowercase(), en());
+    let cached = DESK_CACHE.lock().get(&key).filter(|(t, _)| t.elapsed() < DESK_TTL).map(|(_, v)| v.clone());
+    if let Some(v) = cached {
+        return Ok(v);
+    }
+    // город тот же, что в «Как на улице», — место уже известно
+    let (name, lat, lon) = if city == fx.weather_city && (fx.weather_lat != 0.0 || fx.weather_lon != 0.0) {
+        (city.clone(), fx.weather_lat, fx.weather_lon)
+    } else {
+        geocode(&city).await?
+    };
+    let url = format!(
+        "https://api.open-meteo.com/v1/forecast?latitude={lat:.4}&longitude={lon:.4}\
+         &current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day\
+         &daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto"
+    );
+    let v: serde_json::Value = client()?.get(url).send().await?.error_for_status()?.json().await?;
+    let out = desk_json(&name, &v, en())?;
+    DESK_CACHE.lock().insert(key, (Instant::now(), out.clone()));
+    Ok(out)
+}
+
+/// ответ open-meteo → то, что рисует виджет
+fn desk_json(name: &str, v: &serde_json::Value, en: bool) -> Result<serde_json::Value> {
+    let c = &v["current"];
+    let code = c["weather_code"].as_i64().ok_or("no weather_code")? as i32;
+    let d = &v["daily"];
+    let days: Vec<serde_json::Value> = (0..5)
+        .filter_map(|i| {
+            Some(serde_json::json!({
+                "date": d["time"].get(i)?.as_str()?,
+                "code": d["weather_code"].get(i)?.as_i64()?,
+                "max": d["temperature_2m_max"].get(i)?.as_f64()?,
+                "min": d["temperature_2m_min"].get(i)?.as_f64()?,
+            }))
+        })
+        .collect();
+    Ok(serde_json::json!({
+        "city": name,
+        "temp": c["temperature_2m"].as_f64().unwrap_or(0.0),
+        "feels": c["apparent_temperature"].as_f64(),
+        "code": code,
+        "text": describe(code, en),
+        "wind": c["wind_speed_10m"].as_f64().unwrap_or(0.0),
+        "humidity": c["relative_humidity_2m"].as_f64(),
+        "day": c["is_day"].as_i64().unwrap_or(1) == 1,
+        "days": days,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -231,5 +295,22 @@ mod tests {
         assert_eq!(describe(63, false), "дождь");
         assert_eq!(describe(95, true), "thunderstorm");
         assert_eq!(describe(73, false), "снег");
+    }
+
+    #[test]
+    fn desk_answer() {
+        let v = serde_json::json!({
+            "current": {"temperature_2m": 27.4, "apparent_temperature": 30.1, "weather_code": 61,
+                        "wind_speed_10m": 11.0, "relative_humidity_2m": 80, "is_day": 0},
+            "daily": {"time": ["2026-12-17", "2026-12-18"], "weather_code": [61, 2],
+                      "temperature_2m_max": [29.0, 30.5], "temperature_2m_min": [23.0, 24.1]}
+        });
+        let out = desk_json("Дананг", &v, false).unwrap();
+        assert_eq!(out["city"], "Дананг");
+        assert_eq!(out["text"], "дождь");
+        assert_eq!(out["day"], false);
+        assert_eq!(out["days"].as_array().unwrap().len(), 2);
+        assert_eq!(out["days"][1]["max"], 30.5);
+        assert!(desk_json("x", &serde_json::json!({"current": {}}), true).is_err());
     }
 }

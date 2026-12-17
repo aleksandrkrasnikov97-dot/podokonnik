@@ -14,6 +14,9 @@ const SYSTEM_WIDGET_IDS: &[&str] = &[
     "@seelen/tooltip",
 ];
 
+/// Подоконник 6.1.4: свои виджеты, которые по умолчанию выключены (включаются в настройках)
+pub const OFF_BY_DEFAULT: &[&str] = &["@seelen/podokonnik-island"];
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
 #[serde(default)]
@@ -59,7 +62,8 @@ impl SettingsByWidget {
             _ => match self.others.get(widget_id) {
                 Some(settings) => settings.enabled,
                 // only official widgets are enabled by default
-                None => widget_id.starts_with("@seelen"),
+                // (Подоконник 6.1.4: кроме тех, что включают по желанию — например, музыкального острова)
+                None => widget_id.starts_with("@seelen") && !OFF_BY_DEFAULT.contains(&widget_id.as_str()),
             },
         }
     }
@@ -119,4 +123,20 @@ pub struct GenericWidgetSettings {
     pub shortcuts: Option<HashMap<String, Vec<String>>>,
     #[serde(flatten)]
     pub rest: HashMap<String, TsUnknown>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn island_is_off_until_enabled() {
+        let mut s = SettingsByWidget::default();
+        let island = WidgetId::from("@seelen/podokonnik-island");
+        assert!(!s.is_enabled(&island));
+        assert!(s.is_enabled(&WidgetId::from("@seelen/flyouts")));
+        assert!(!s.is_enabled(&WidgetId::from("@someone/widget")));
+        s.set_enabled(&island, true);
+        assert!(s.is_enabled(&island));
+    }
 }

@@ -27,7 +27,17 @@
       ),
   );
 
-  const showWidget = $derived(!topWindowIsFullscreen || focusedIsAppsMenu);
+  // 6.1.4: в игре на весь экран по Win открывается «Пуск», а с ним — док и верхняя панель. Раньше они пропадали,
+  // как только щёлкнешь по ним самим или по их всплывашке (громкость, сеть, меню): фокус уходил с «Пуска», а игра
+  // оставалась верхним окном. Теперь они видны, пока в фокусе любое окно Подоконника, и прячутся, когда вернёшься в игру.
+  const notOwnUi = ["@seelen/wallpaper-manager", "@seelen/podokonnik-desk"];
+  const focusedIsOwnUi = $derived(
+    widgetStatuses.value.some(
+      (w) => w.webviewWindowId === focused.value?.id && !notOwnUi.includes(w.widgetId),
+    ),
+  );
+
+  const showWidget = $derived(!topWindowIsFullscreen || focusedIsAppsMenu || focusedIsOwnUi);
   const setWidgetVisibility = debounce((value: boolean) => {
     if (value) {
       Widget.self.show();

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+import { saveSettings, settings } from "../../state/mod.ts";
 
 import cs from "./index.module.css";
 
@@ -16,6 +17,26 @@ const mmss = (v: number) => {
   const sec = Math.max(0, Math.floor(v));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 };
+
+/** 6.1.4: «Музыкальный остров» вверху экрана (виджет @seelen/podokonnik-island, по умолчанию выключен) */
+const ISLAND = "@seelen/podokonnik-island";
+function IslandRow() {
+  const { t } = useTranslation();
+  const byWidget = settings.value.byWidget as Record<string, { enabled?: boolean } | undefined>;
+  const on = byWidget[ISLAND]?.enabled === true;
+  const set = (enabled: boolean) => {
+    settings.value = {
+      ...settings.value,
+      byWidget: { ...settings.value.byWidget, [ISLAND]: { ...byWidget[ISLAND], enabled } } as typeof settings.value.byWidget,
+    };
+    saveSettings().catch(() => {});
+  };
+  return (
+    <PkRow title={t("podokonnik.mus.island")} desc={t("podokonnik.mus.island_d")}>
+      <PkSwitch value={on} onChange={set} />
+    </PkRow>
+  );
+}
 
 /** 6.1.4: полоса перемотки своей мелодии — позицию спрашиваем раз в секунду, пока страница открыта */
 function SeekBar() {
@@ -148,6 +169,7 @@ export function MusicPage() {
             <PkSwitch value={s.pauseFullscreen} onChange={(pauseFullscreen) => patch({ pauseFullscreen })} />
           </PkRow>
         )}
+        <IslandRow />
       </PkGroup>
 
       <PkH2>{t("podokonnik.mus.radio")}</PkH2>

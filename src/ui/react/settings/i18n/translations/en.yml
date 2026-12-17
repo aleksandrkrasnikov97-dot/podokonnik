@@ -1214,6 +1214,8 @@ podokonnik:
     always_d: Music and radio keep playing when a game or a fullscreen window is open
     pause_fs: Pause in fullscreen
     pause_fs_d: Music and radio pause and continue from the same place
+    island: Music island
+    island_d: A small black pill at the top of the screen with what's playing (Spotify, a browser or Podokonnik music). Hover it to open a player with the cover and buttons. Not shown over fullscreen games and videos
     radio: Internet radio
     radio_off: Radio is off
     radio_off_d: Pick a station — music plays without downloading

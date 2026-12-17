@@ -142,6 +142,44 @@ body:has(> div > .slu-std-popover) {
     var(--shadow-m);
 }
 
+/* ------------------------------------------------------------------------------------------------------------
+   Подоконник 6.1.4: текст на панелях «Пуска», всплывающих окон, превью, дока и верхней панели — по яркости их
+   фона (цвета панелей из «Оформления»), а не по светлой/тёмной теме Windows. Иначе при чёрных панелях и
+   светлой теме Windows текст был тёмным на чёрном (кнопки «Значки», «Все приложения» и подписи не читались).
+   Серая шкала пересчитывается из цвета панелей: тёмный фон — шкала тёмной темы, светлый — светлой.
+   Без своего цвета панелей фон = цвет темы Windows, и шкала выходит та же, что была.
+   ------------------------------------------------------------------------------------------------------------ */
+%pk-ink {
+  --color-gray-25: #{"oklch(from var(--pk-base) calc(0.99 + -0.81 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-50: #{"oklch(from var(--pk-base) calc(0.96 + -0.75 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-75: #{"oklch(from var(--pk-base) calc(0.93 + -0.69 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-100: #{"oklch(from var(--pk-base) calc(0.9 + -0.63 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-200: #{"oklch(from var(--pk-base) calc(0.81 + -0.45 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-300: #{"oklch(from var(--pk-base) calc(0.72 + -0.27 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-400: #{"oklch(from var(--pk-base) calc(0.63 + -0.09 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-500: #{"oklch(from var(--pk-base) calc(0.54 + 0.09 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-600: #{"oklch(from var(--pk-base) calc(0.45 + 0.27 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-700: #{"oklch(from var(--pk-base) calc(0.36 + 0.43 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-800: #{"oklch(from var(--pk-base) calc(0.27 + 0.59 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-gray-900: #{"oklch(from var(--pk-base) calc(0.18 + 0.74 * clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-white: #{"oklch(from var(--pk-base) calc(1 - clamp(0, (0.6 - l) * 1000, 1)) 0 0)"};
+  --color-black: #{"oklch(from var(--pk-base) clamp(0, (0.6 - l) * 1000, 1) 0 0)"};
+  --slu-std-fg-color: var(--color-gray-900);
+  --slu-std-fg-secondary-color: var(--color-gray-700);
+  --slu-std-fg-muted-color: var(--color-gray-500);
+  --slu-std-fg-disabled-color: var(--color-gray-400);
+  --slu-std-bg-color: var(--color-gray-50);
+  color: var(--slu-std-fg-color);
+}
+
+.slu-std-popover,
+.apps-menu,
+.weg-item-preview-container,
+.ft-bar,
+.taskbar {
+  @extend %pk-ink;
+}
+
 // Подоконник 6.0.9: под «Пуском» настоящее размытие рабочего стола — заливка прозрачнее, чтобы его было видно.
 // 6.1.4: только если размытие правда есть (на новых Windows 11 его нет — тогда заливка как у остальных окон)
 .apps-menu[data-blur="true"] {

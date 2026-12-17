@@ -115,7 +115,7 @@
       ...scope,
       isDarkMode: prefersDarkColorScheme.value,
       systemTokens: getSystemTokens(computed),
-      themeTokens: getThemeTokens(computed),
+      themeTokens: getThemeTokens(computed, canvas),
       canvas: {
         getContext: (contextId: string) => canvas!.getContext(contextId),
         width: canvas.width,

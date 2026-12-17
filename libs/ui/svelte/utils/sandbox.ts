@@ -59,12 +59,31 @@ export function getSystemTokens(computed: CSSStyleDeclaration) {
   };
 }
 
-export function getThemeTokens(computed: CSSStyleDeclaration) {
+/**
+ * Подоконник 6.1.4: цвет темы — готовым значением цвета.
+ * Переменная может хранить выражение (oklch(from …), color-mix(…)), которое canvas в fillStyle не принимает:
+ * тогда кисть осталась бы чёрной. Браузер вычисляет такой цвет у элемента внутри того же места,
+ * где стоит холст, — с цветами панелей, которые там действуют.
+ */
+function resolveColor(computed: CSSStyleDeclaration, name: string, host?: Element | null): string {
+  const raw = computed.getPropertyValue(name).trim();
+  const parent = host?.parentElement;
+  if (!raw || !parent) return raw;
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  probe.style.color = `var(${name})`;
+  parent.appendChild(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value || raw;
+}
+
+export function getThemeTokens(computed: CSSStyleDeclaration, host?: Element | null) {
   return {
-    foregroundColor: computed.getPropertyValue("--slu-std-fg-color"),
-    foregroundSecondaryColor: computed.getPropertyValue("--slu-std-fg-secondary-color"),
-    foregroundMutedColor: computed.getPropertyValue("--slu-std-fg-muted-color"),
-    foregroundDisabledColor: computed.getPropertyValue("--slu-std-fg-disabled-color"),
-    backgroundColor: computed.getPropertyValue("--slu-std-bg-color"),
+    foregroundColor: resolveColor(computed, "--slu-std-fg-color", host),
+    foregroundSecondaryColor: resolveColor(computed, "--slu-std-fg-secondary-color", host),
+    foregroundMutedColor: resolveColor(computed, "--slu-std-fg-muted-color", host),
+    foregroundDisabledColor: resolveColor(computed, "--slu-std-fg-disabled-color", host),
+    backgroundColor: resolveColor(computed, "--slu-std-bg-color", host),
   };
 }

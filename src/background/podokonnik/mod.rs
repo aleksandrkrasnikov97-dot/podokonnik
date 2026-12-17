@@ -481,6 +481,11 @@ impl crate::tauri_handlers::Handlers {
         music::report(&state)
     }
 
+    /// 6.1.4: [позиция, длительность] своей мелодии, секунды — для полосы перемотки
+    pub fn podokonnik_music_time() -> Vec<f64> {
+        music::time()
+    }
+
     pub fn podokonnik_get_wall() -> seelen_core::state::PodokonnikWallSettings {
         wall_seasons::get()
     }

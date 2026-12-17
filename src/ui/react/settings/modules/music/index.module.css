@@ -15,6 +15,27 @@
   }
 }
 
+.seek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -6px 0 14px;
+  padding: 0 16px;
+
+  span {
+    flex: none;
+    min-width: 40px;
+    color: var(--pk-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  :global(.ant-slider) {
+    flex: 1;
+  }
+}
+
 .play {
   width: 52px;
   height: 52px;

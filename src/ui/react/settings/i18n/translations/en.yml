@@ -1184,6 +1184,8 @@ podokonnik:
     next: Next
     repeat: Repeat playlist
     repeat_d: On — after the last track the playlist starts again; off — music stops
+    repeat_one: "One track"
+    repeat_one_d: "Repeat the same track. Click again to turn repeat off"
     'off': Music is off
     off_d: Press to turn on
     volume: Volume

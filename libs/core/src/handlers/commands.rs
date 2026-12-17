@@ -792,6 +792,7 @@ slu_commands_declaration! {
         @fallible()
         podokonnik_music_action(action: String, index: i32),
     PodokonnikPlayerReport = podokonnik_player_report(state: String),
+    PodokonnikMusicTime = podokonnik_music_time() -> Vec<f64>,
     PodokonnikSetCursors =
         @async()
         @fallible()

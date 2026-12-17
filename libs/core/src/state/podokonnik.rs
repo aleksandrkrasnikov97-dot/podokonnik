@@ -331,6 +331,8 @@ pub struct PodokonnikMusicSettings {
     pub track: i32,
     /// после последней мелодии — сначала
     pub repeat: bool,
+    /// 6.1.4: повторять одну и ту же мелодию
+    pub repeat_one: bool,
     /// пауза, пока окно на весь экран
     pub pause_fullscreen: bool,
     /// играть всегда — и когда открыта игра (не ставить на паузу и не выключать в игровом режиме)
@@ -356,6 +358,7 @@ impl Default for PodokonnikMusicSettings {
             playlist: 2,
             track: 0,
             repeat: true,
+            repeat_one: false,
             pause_fullscreen: true,
             always_play: false,
             radio_on: false,
@@ -416,6 +419,8 @@ pub struct PodokonnikPlayerCommand {
     pub stream: bool,
     /// 0..1
     pub volume: f32,
+    /// 6.1.4: для «seek» — куда перемотать, секунды
+    pub position: f64,
 }
 
 /// Подоконник: паки значков (папки, «Этот компьютер», Корзина, ярлыки программ и игр)

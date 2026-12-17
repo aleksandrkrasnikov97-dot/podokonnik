@@ -65,6 +65,16 @@ audio.addEventListener("ended", () => {
     report("ended");
   }
 });
+// 6.1.4: где сейчас мелодия — для полосы перемотки в «Музыке» (раз в секунду, только своя мелодия)
+let lastTime = 0;
+audio.addEventListener("timeupdate", () => {
+  if (stream || !want) return;
+  const now = performance.now();
+  if (now - lastTime < 1000) return;
+  lastTime = now;
+  report(`time:${audio.currentTime.toFixed(1)}:${Number.isFinite(audio.duration) ? audio.duration.toFixed(1) : 0}`);
+});
+
 audio.addEventListener("stalled", () => {
   if (!stream) return;
   clearTimeout(stallTimer);
@@ -101,6 +111,13 @@ function handle(cmd: PodokonnikPlayerCommand) {
       if (want) audio.play().catch(() => {});
       break;
     case "volume":
+      break;
+    case "seek":
+      // 6.1.4: перемотка своей мелодии (радио не перематывается)
+      if (!stream && audio.src && Number.isFinite(cmd.position)) {
+        audio.currentTime = Math.max(0, Math.min(cmd.position, audio.duration || cmd.position));
+        lastTime = 0;
+      }
       break;
     default:
       want = false;

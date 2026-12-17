@@ -2,7 +2,7 @@
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import type { PodokonnikMusicSettings, PodokonnikMusicState } from "@seelen-ui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { Button, Input } from "antd";
+import { Button, Input, Slider } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,53 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 import cs from "./index.module.css";
 
 const act = (action: string, index = 0) => invoke(SeelenCommand.PodokonnikMusicAction, { action, index });
+
+const mmss = (v: number) => {
+  const sec = Math.max(0, Math.floor(v));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
+
+/** 6.1.4: полоса перемотки своей мелодии — позицию спрашиваем раз в секунду, пока страница открыта */
+function SeekBar() {
+  const [time, setTime] = useState<[number, number]>([0, 0]);
+  const [drag, setDrag] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const tick = () =>
+      invoke(SeelenCommand.PodokonnikMusicTime)
+        .then((v) => alive && setTime([v[0] ?? 0, v[1] ?? 0]))
+        .catch(() => {});
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const [pos, dur] = time;
+  if (dur <= 0) return null;
+  const shown = drag ?? pos;
+  return (
+    <div className={cs.seek}>
+      <span>{mmss(shown)}</span>
+      <Slider
+        min={0}
+        max={Math.floor(dur)}
+        value={Math.min(Math.floor(shown), Math.floor(dur))}
+        tooltip={{ formatter: (v) => mmss(v ?? 0) }}
+        onChange={(v) => setDrag(v)}
+        onChangeComplete={(v) => {
+          setDrag(null);
+          setTime([v, dur]);
+          act("seek", Math.round(v));
+        }}
+      />
+      <span>{mmss(dur)}</span>
+    </div>
+  );
+}
 
 export function MusicPage() {
   const { t } = useTranslation();
@@ -61,13 +108,23 @@ export function MusicPage() {
           <Icon iconName="TbPlayerSkipForwardFilled" /> {t("podokonnik.mus.next")}
         </Button>
         <Button
-          type={s.repeat ? "primary" : "default"}
-          onClick={() => patch({ repeat: !s.repeat })}
-          title={t("podokonnik.mus.repeat_d")}
+          type={s.repeat || s.repeatOne ? "primary" : "default"}
+          onClick={() =>
+            // по кругу: выкл → вся подборка → одна мелодия → выкл
+            patch(
+              s.repeatOne
+                ? { repeat: false, repeatOne: false }
+                : s.repeat
+                ? { repeat: true, repeatOne: true }
+                : { repeat: true, repeatOne: false },
+            )}
+          title={t(s.repeatOne ? "podokonnik.mus.repeat_one_d" : "podokonnik.mus.repeat_d")}
         >
-          <Icon iconName="TbRepeat" /> {t("podokonnik.mus.repeat")}
+          <Icon iconName={s.repeatOne ? "TbRepeatOnce" : "TbRepeat"} />{" "}
+          {t(s.repeatOne ? "podokonnik.mus.repeat_one" : "podokonnik.mus.repeat")}
         </Button>
       </div>
+      {s.on && !s.radioOn && <SeekBar />}
 
       <PkGroup>
         <PkRow title={t("podokonnik.mus.volume")}>

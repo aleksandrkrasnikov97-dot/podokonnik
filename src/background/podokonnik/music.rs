@@ -97,6 +97,8 @@ struct Music {
     /// подряд не сыгравших файлов своей музыки
     fails: i32,
     season: i32,
+    /// 6.1.4: где сейчас мелодия и сколько длится, секунды (присылает проигрыватель раз в секунду)
+    time: (f64, f64),
 }
 
 impl Music {
@@ -114,6 +116,7 @@ impl Music {
             waiting: false,
             fails: 0,
             season: super::calendar_season(),
+            time: (0.0, 0.0),
         }
     }
 
@@ -424,6 +427,15 @@ pub fn state() -> PodokonnikMusicState {
     MUSIC.lock().state()
 }
 
+/// 6.1.4: [позиция, длительность] своей мелодии в секундах (у радио — нули)
+pub fn time() -> Vec<f64> {
+    let m = MUSIC.lock();
+    if m.s.radio_on || !m.s.on {
+        return vec![0.0, 0.0];
+    }
+    vec![m.time.0, m.time.1]
+}
+
 pub fn set(s: PodokonnikMusicSettings) -> Result<()> {
     let volume_only;
     {
@@ -493,6 +505,20 @@ pub async fn action(action: &str, index: i32) -> Result<()> {
                 m.s.on = true;
                 m.s.track = index.max(0);
             }
+            // 6.1.4: перемотать мелодию (index — секунды); радио не перематывается
+            "seek" => {
+                if m.s.radio_on || !m.s.on {
+                    return Ok(());
+                }
+                let v = m.volume();
+                m.time.0 = index.max(0) as f64;
+                drop(m);
+                emit_to_webviews(
+                    SeelenEvent::PodokonnikPlayer,
+                    PodokonnikPlayerCommand { action: "seek".into(), volume: v, position: index.max(0) as f64, ..Default::default() },
+                );
+                return Ok(());
+            }
             "playlist" => {
                 m.s.playlist = index.clamp(0, MY);
                 m.s.track = 0;
@@ -533,6 +559,13 @@ pub async fn action(action: &str, index: i32) -> Result<()> {
 
 /// ответ проигрывателя
 pub fn report(state: &str) {
+    // 6.1.4: «time:позиция:длительность» — раз в секунду, пока играет своя мелодия
+    if let Some(rest) = state.strip_prefix("time:") {
+        let mut it = rest.split(':').map(|v| v.parse::<f64>().unwrap_or(0.0));
+        let (pos, dur) = (it.next().unwrap_or(0.0), it.next().unwrap_or(0.0));
+        MUSIC.lock().time = (pos.max(0.0), if dur.is_finite() { dur.max(0.0) } else { 0.0 });
+        return;
+    }
     match state {
         // загрузился — отдаём, что играть
         "ready" => send_command(false),
@@ -543,8 +576,11 @@ pub fn report(state: &str) {
                     return;
                 }
                 m.fails = 0;
+                m.time = (0.0, 0.0);
                 let n = m.count(m.s.playlist) as i32;
-                if m.s.track + 1 >= n && !m.s.repeat {
+                if m.s.repeat_one {
+                    // 6.1.4: повтор одной мелодии — та же самая сначала
+                } else if m.s.track + 1 >= n && !m.s.repeat {
                     m.s.on = false;
                     m.s.track = 0;
                 } else if n > 0 {

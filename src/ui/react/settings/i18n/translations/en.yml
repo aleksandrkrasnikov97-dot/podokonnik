@@ -1487,6 +1487,29 @@ podokonnik:
     reset_q: Reset effect settings?
     reset_btn: Reset
     cancel: Cancel
+    versions: Previous versions
+    versions_d: If something broke in a new version, you can go back to an older one. Settings are kept
+    versions_btn: Choose
+    versions_title: Podokonnik versions
+    versions_now: Installed now
+    versions_cur: "Installed now: {{v}}"
+    versions_install: Install
+    versions_q: Install version {{v}}?
+    versions_q_d: Podokonnik will close, install version {{v}} and start again. Settings are kept.
+    versions_q_old: Older versions offer to update by themselves — press «Later» if you want to stay on it.
+    versions_error: Couldn't load the list of versions. Check the internet and try again
+    versions_store: The Microsoft Store version updates through the Store — rollback isn't available there
+    versions_loading: Loading the list…
+    backup: Settings backup
+    backup_d: All settings in one file — to move them to another PC or restore after reinstalling. Wallpapers and icon packs aren't included, they can be downloaded again
+    backup_save: Save
+    backup_load: Restore
+    backup_saved: Settings backup saved
+    backup_q: Restore settings from the backup?
+    backup_q_d: Current settings will be replaced with the ones from the file, Podokonnik will restart.
+    backup_not: This isn't a Podokonnik settings backup
+    backup_error: Didn't work — {{e}}
+    backup_file: Podokonnik settings
     about: About
     site: Website
     feedback: Feedback

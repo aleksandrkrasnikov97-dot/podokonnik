@@ -73,7 +73,23 @@ pub async fn check(manual: bool) -> Result<()> {
     res
 }
 
+/// 6.1.4: вернулись на прошлую версию — сами новую не предлагаем, пока не нажмут «Проверить обновления»
+fn hold_path() -> std::path::PathBuf {
+    SEELEN_COMMON.app_data_dir().join("podokonnik").join("update-hold.txt")
+}
+
 async fn check_inner(manual: bool) -> Result<()> {
+    if manual {
+        let _ = std::fs::remove_file(hold_path());
+    } else if let Ok(held) = std::fs::read_to_string(hold_path()) {
+        // держим только ту версию, на которую вернулись; поставили другую — отметка больше не нужна
+        let current = get_app_handle().package_info().version.to_string();
+        if same_version(held.trim(), &current) {
+            log::info!("Подоконник: обновления — вернулись на {current}, сами новую не предлагаем");
+            return Ok(());
+        }
+        let _ = std::fs::remove_file(hold_path());
+    }
     let url = format!("{}?t={}", feed_url(), std::process::id());
     let remote: Remote = client()?.get(&url).send().await?.error_for_status()?.json().await?;
     let current = get_app_handle().package_info().version.to_string();
@@ -182,6 +198,80 @@ async fn say(text: String, kind: MessageDialogKind) {
 }
 
 /// 6.0.10 новее 6.0.9; хвосты вроде «-test» не считаем
+// ------------------------------------------------------------------ 6.1.4: прошлые версии
+
+const RELEASES_API: &str = "https://api.github.com/repos/aleksandrkrasnikov97-dot/podokonnik/releases?per_page=40";
+const RELEASES_DL: &str = "https://github.com/aleksandrkrasnikov97-dot/podokonnik/releases/download/v6";
+
+/// выпуски 6.x с установщиком (тестовые и из магазина не показываем), новые сверху, и какая версия стоит
+pub async fn releases() -> Result<serde_json::Value> {
+    if from_store() {
+        return Err("store".into());
+    }
+    let list: serde_json::Value = client()?
+        .get(RELEASES_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let current = get_app_handle().package_info().version.to_string();
+    let mut out = Vec::new();
+    for r in list.as_array().into_iter().flatten() {
+        let tag = r["tag_name"].as_str().unwrap_or_default();
+        if !tag.starts_with("v6") || r["draft"].as_bool() == Some(true) || r["prerelease"].as_bool() == Some(true) {
+            continue;
+        }
+        let Some(asset) = r["assets"].as_array().into_iter().flatten().find(|a| {
+            a["name"].as_str().is_some_and(|n| n.to_ascii_lowercase().ends_with("-setup.exe"))
+        }) else {
+            continue;
+        };
+        let url = asset["browser_download_url"].as_str().unwrap_or_default();
+        if !url.starts_with(RELEASES_DL) {
+            continue;
+        }
+        let version = tag.trim_start_matches('v').to_string();
+        let notes: String = r["body"].as_str().unwrap_or_default().chars().take(400).collect();
+        out.push(serde_json::json!({
+            "version": version,
+            "date": r["published_at"].as_str().unwrap_or_default().chars().take(10).collect::<String>(),
+            "notes": notes,
+            "url": url,
+            "size": asset["size"].as_u64().unwrap_or(0),
+            "current": same_version(&version, &current),
+        }));
+    }
+    Ok(serde_json::json!({ "current": current, "releases": out }))
+}
+
+/// поставить выбранную версию (и прошлую тоже): установщик с GitHub, тихо, с перезапуском
+pub async fn install_version(version: String, url: String, size: u64) -> Result<()> {
+    if from_store() {
+        return Err("store".into());
+    }
+    // только наши установщики с GitHub — никакой другой файл через эту кнопку не запустить
+    if !url.starts_with(RELEASES_DL) || !url.to_ascii_lowercase().ends_with("-setup.exe") || version.is_empty() {
+        return Err("bad release url".into());
+    }
+    let current = get_app_handle().package_info().version.to_string();
+    if is_newer(&current, &version) {
+        if let Some(d) = hold_path().parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::write(hold_path(), &version);
+    } else {
+        let _ = std::fs::remove_file(hold_path());
+    }
+    install(&Remote { version, setup: url, size, notes: String::new() }).await
+}
+
+/// «6.0» и «6.0.0» — одна версия
+fn same_version(a: &str, b: &str) -> bool {
+    !is_newer(a, b) && !is_newer(b, a)
+}
+
 fn is_newer(remote: &str, current: &str) -> bool {
     let parse = |v: &str| -> Vec<u64> {
         v.split(['-', '+']).next().unwrap_or("").split('.').map(|x| x.parse().unwrap_or(0)).collect()
@@ -198,7 +288,7 @@ fn is_newer(remote: &str, current: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_newer, same_version};
 
     #[test]
     fn versions() {
@@ -207,6 +297,13 @@ mod tests {
         assert!(!is_newer("6.0.0", "6.0.0"));
         assert!(!is_newer("5.9.9", "6.0.0"));
         assert!(is_newer("6.1", "6.0.5"));
+    }
+
+    #[test]
+    fn same() {
+        assert!(same_version("6.0", "6.0.0"));
+        assert!(same_version("6.1.3", "6.1.3"));
+        assert!(!same_version("6.1.3", "6.1.4"));
     }
 }
 

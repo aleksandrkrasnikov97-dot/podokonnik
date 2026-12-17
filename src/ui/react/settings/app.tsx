@@ -1,4 +1,4 @@
-import { ConfigProvider, theme } from "antd";
+import { ConfigProvider, theme, type ThemeConfig } from "antd";
 import { useEffect } from "react";
 import { Widget } from "@seelen-ui/lib";
 
@@ -17,6 +17,25 @@ function calendarSeason(): number {
   return 3;
 }
 
+function themeFor(season: number): ThemeConfig {
+  return {
+    token: {
+      colorPrimary: SEASON_ACCENT[season],
+      colorBgBase: "#0f1424",
+      colorBgContainer: "#1b2238",
+      colorBgElevated: "#222a44",
+      colorBorder: "#2d3656",
+      colorBorderSecondary: "#2d3656",
+      colorText: "#eef1fa",
+      colorTextSecondary: "#9aa3c0",
+      borderRadius: 10,
+      fontSize: 14,
+      fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+    },
+    algorithm: theme.darkAlgorithm,
+  };
+}
+
 export function App() {
   useEffect(() => {
     loadFxSettings();
@@ -27,6 +46,9 @@ export function App() {
 
   useEffect(() => {
     document.body.dataset.season = String(season);
+    // 6.1.4: окна-вопросы (Modal.confirm) и всплывашки (message) рисуются вне дерева — без этого они были белыми
+    const cfg = themeFor(season);
+    ConfigProvider.config({ holderRender: (children) => <ConfigProvider theme={cfg}>{children}</ConfigProvider> });
   }, [season]);
 
   useEffect(() => {
@@ -46,22 +68,7 @@ export function App() {
   return (
     <ConfigProvider
       componentSize="middle"
-      theme={{
-        token: {
-          colorPrimary: SEASON_ACCENT[season],
-          colorBgBase: "#0f1424",
-          colorBgContainer: "#1b2238",
-          colorBgElevated: "#222a44",
-          colorBorder: "#2d3656",
-          colorBorderSecondary: "#2d3656",
-          colorText: "#eef1fa",
-          colorTextSecondary: "#9aa3c0",
-          borderRadius: 10,
-          fontSize: 14,
-          fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
-        },
-        algorithm: theme.darkAlgorithm,
-      }}
+      theme={themeFor(season)}
     >
       <Routing />
       <ThumbnailGeneratorModal />

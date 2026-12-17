@@ -17,6 +17,7 @@ mod icons_win;
 pub mod music;
 #[cfg(windows)]
 pub mod launch_front;
+mod backup;
 mod desk_icons;
 mod legacy_windows;
 mod tray;
@@ -479,6 +480,37 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_player_report(state: String) {
         music::report(&state)
+    }
+
+    /// 6.1.4: прошлые версии с GitHub — для отката из настроек
+    pub async fn podokonnik_releases() -> Result<serde_json::Value> {
+        update::releases().await
+    }
+
+    pub async fn podokonnik_install_version(version: String, url: String, size: u64) -> Result<()> {
+        update::install_version(version, url, size).await
+    }
+
+    /// 6.1.4: резервная копия настроек в zip; вернуть, сколько файлов в ней
+    pub async fn podokonnik_backup_export(path: String) -> Result<u32> {
+        let root = SEELEN_COMMON.app_data_dir().to_path_buf();
+        let version = crate::app::get_app_handle().package_info().version.to_string();
+        let n = tauri::async_runtime::spawn_blocking(move || backup::export(&root, std::path::Path::new(&path), &version))
+            .await
+            .map_err(|e| e.to_string())??;
+        Ok(n as u32)
+    }
+
+    /// 6.1.4: вернуть настройки из копии и перезапуститься (всё в памяти программы перечитается)
+    pub async fn podokonnik_backup_import(path: String) -> Result<()> {
+        let root = SEELEN_COMMON.app_data_dir().to_path_buf();
+        let n = tauri::async_runtime::spawn_blocking(move || backup::import(&root, std::path::Path::new(&path)))
+            .await
+            .map_err(|e| e.to_string())??;
+        log::info!("Подоконник: настройки возвращены из копии ({n} файлов), перезапускаюсь");
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        crate::tauri_handlers::Handlers::app_restart();
+        Ok(())
     }
 
     /// 6.1.4: [позиция, длительность] своей мелодии, секунды — для полосы перемотки

@@ -1,0 +1,56 @@
+.msg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pk-muted);
+  margin: 0 0 8px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 4px -4px 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--pk-line);
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  .text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .date {
+    color: var(--pk-muted);
+    font-size: 13px;
+    margin-left: 8px;
+  }
+
+  .notes {
+    color: var(--pk-muted);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .now {
+    color: var(--pk-muted);
+    font-size: 13px;
+  }
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}

@@ -793,6 +793,10 @@ slu_commands_declaration! {
         podokonnik_music_action(action: String, index: i32),
     PodokonnikPlayerReport = podokonnik_player_report(state: String),
     PodokonnikMusicTime = podokonnik_music_time() -> Vec<f64>,
+    PodokonnikReleases = @async() @fallible() podokonnik_releases() -> serde_json::Value,
+    PodokonnikInstallVersion = @async() @fallible() podokonnik_install_version(version: String, url: String, size: u64),
+    PodokonnikBackupExport = @async() @fallible() podokonnik_backup_export(path: String) -> u32,
+    PodokonnikBackupImport = @async() @fallible() podokonnik_backup_import(path: String),
     PodokonnikSetCursors =
         @async()
         @fallible()

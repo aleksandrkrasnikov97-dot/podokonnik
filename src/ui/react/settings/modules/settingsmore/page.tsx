@@ -31,6 +31,7 @@ import {
 } from "../general/application.ts";
 import { Colors } from "../general/infra/Colors.tsx";
 import { SaverRows } from "./infra.tsx";
+import { BackupRow, VersionsRow } from "./data.tsx";
 import { FxPerformanceRows } from "../podokonnik/infra.tsx";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
 import { getUnstableOptimizations, setUnstableOptimizations } from "../developer/application.ts";
@@ -175,6 +176,8 @@ export function SettingsPage() {
         <PkRow title={t("podokonnik.app.updates")} desc={t("podokonnik.app.updates_d")}>
           <Button onClick={() => act("check_update")}>{t("podokonnik.app.updates_btn")}</Button>
         </PkRow>
+        <VersionsRow />
+        <BackupRow />
         <PkRow title={t("podokonnik.app.data")} desc={t("podokonnik.app.data_d")}>
           <Button onClick={() => act("open_data")}>{t("podokonnik.app.open")}</Button>
         </PkRow>

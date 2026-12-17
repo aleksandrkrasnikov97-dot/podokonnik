@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import cs from "./index.module.css";
+import { FavCell } from "../shared/FavCell.tsx";
+import { isFavorite, toggleFavorite } from "../shared/favorites.ts";
 
 interface WebTheme {
   id: string;
@@ -78,20 +80,26 @@ export function WebThemes({ applied, busy, onPick }: { applied: string; busy: bo
           const id = `web-${w.id}`;
           const off = w.kb < 0;
           return (
-            <button
+            <FavCell
               key={w.id}
-              className={cs.pack}
-              aria-pressed={applied === id}
-              disabled={busy || off}
-              title={`${w.name}\n${t("podokonnik.ico.author")}: ${w.author}\n${t("podokonnik.cur.downloads")}: ${num(w.dl)}\n${w.page}`}
-              onClick={() => onPick(id)}
+              on={isFavorite("icons", id)}
+              onToggle={() =>
+                toggleFavorite("icons", { id, name: w.name, sub: w.author, pics: w.pic ? [w.pic] : [] })}
             >
-              <span className={cs.prev} data-web="">
-                {w.pic && <img src={w.pic} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />}
-              </span>
-              <b>{w.name}</b>
-              <small>{off ? t("podokonnik.ico.web_no_archive") : `${w.author} · ${size(w.kb)}`}</small>
-            </button>
+              <button
+                className={cs.pack}
+                aria-pressed={applied === id}
+                disabled={busy || off}
+                title={`${w.name}\n${t("podokonnik.ico.author")}: ${w.author}\n${t("podokonnik.cur.downloads")}: ${num(w.dl)}\n${w.page}`}
+                onClick={() => onPick(id)}
+              >
+                <span className={cs.prev} data-web="">
+                  {w.pic && <img src={w.pic} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />}
+                </span>
+                <b>{w.name}</b>
+                <small>{off ? t("podokonnik.ico.web_no_archive") : `${w.author} · ${size(w.kb)}`}</small>
+              </button>
+            </FavCell>
           );
         })}
       </div>

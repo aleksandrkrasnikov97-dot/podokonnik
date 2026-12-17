@@ -9,6 +9,9 @@ import { PkGroup, PkH2, PkRow, PkSwitch } from "../../components/pk/index.tsx";
 
 import cs from "./index.module.css";
 import { WebThemes } from "./web.tsx";
+import { FavCell } from "../shared/FavCell.tsx";
+import fcs from "../shared/favorites.module.css";
+import { type Fav, favorites, isFavorite, loadFavorites, toggleFavorite } from "../shared/favorites.ts";
 import { errText } from "../podokonnik/application.ts";
 
 const SITE = "https://aleksandrkrasnikov97-dot.github.io/podokonnik/icons/";
@@ -74,6 +77,7 @@ export function IconsPage() {
   useEffect(() => {
     refresh();
     loadCatalog().then(setCat).catch(() => setErr(true));
+    loadFavorites();
   }, []);
   // пока ставим — обновляем ход
   useEffect(() => {
@@ -130,6 +134,50 @@ export function IconsPage() {
     })
     : "";
   const list = (cat?.packs ?? []).filter((p) => family === "all" || p.family === family);
+  const favs = favorites("icons");
+
+  /** карточка пака из каталога программы */
+  const packCard = (p: Pack) => (
+    <FavCell key={p.id} on={isFavorite("icons", p.id)} onToggle={() => toggleFavorite("icons", { id: p.id })}>
+      <button
+        className={cs.pack}
+        aria-pressed={st.applied === p.id}
+        disabled={st.busy}
+        title={`${name(p)}\n${t("podokonnik.ico.author")}: ${p.author}\n${t("podokonnik.ico.license")}: ${p.license}`}
+        onClick={() => apply({ pack: p.id })}
+      >
+        <span className={cs.prev} style={{ borderColor: p.color }}>
+          {cat?.previews[p.id] && <img src={cat.previews[p.id]} alt="" />}
+        </span>
+        <b>{name(p)}</b>
+        <small>
+          {t("podokonnik.ico.count", { n: p.icons })}
+          {p.games ? ` · ${t("podokonnik.ico.games", { n: p.games })}` : ""}
+        </small>
+      </button>
+    </FavCell>
+  );
+
+  /** тема с gnome-look.org, отмеченная звёздочкой (каталог сайта для неё не нужен) */
+  const favWebCard = (f: Fav) => (
+    <FavCell key={f.id} on onToggle={() => toggleFavorite("icons", f)}>
+      <button
+        className={cs.pack}
+        aria-pressed={st.applied === f.id}
+        disabled={st.busy}
+        title={f.name ?? f.id}
+        onClick={() => apply({ pack: f.id })}
+      >
+        <span className={cs.prev} data-web="">
+          {f.pics?.[0] && (
+            <img src={f.pics[0]} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />
+          )}
+        </span>
+        <b>{f.name ?? f.id}</b>
+        <small>{f.sub ?? " "}</small>
+      </button>
+    </FavCell>
+  );
 
   return (
     <>
@@ -192,6 +240,10 @@ export function IconsPage() {
       {!cat && !err && <p className={cs.note}>{t("podokonnik.ico.loading")}</p>}
       {cat && (
         <div className={cs.chips}>
+          <button aria-pressed={family === "fav"} onClick={() => setFamily("fav")}>
+            {t("podokonnik.fav.tab")}
+            {favs.length ? ` · ${favs.length}` : ""}
+          </button>
           <button aria-pressed={family === "all"} onClick={() => setFamily("all")}>
             {t("podokonnik.ico.all_packs")} · {cat.packs.length}
           </button>
@@ -206,26 +258,14 @@ export function IconsPage() {
         </div>
       )}
       {family === "web" && <WebThemes applied={st.applied} busy={st.busy} onPick={(pack) => apply({ pack })} />}
+      {family === "fav" && !favs.length && <p className={fcs.empty}>{t("podokonnik.fav.empty")}</p>}
       <div className={cs.grid} hidden={family === "web"}>
-        {list.map((p) => (
-          <button
-            key={p.id}
-            className={cs.pack}
-            aria-pressed={st.applied === p.id}
-            disabled={st.busy}
-            title={`${name(p)}\n${t("podokonnik.ico.author")}: ${p.author}\n${t("podokonnik.ico.license")}: ${p.license}`}
-            onClick={() => apply({ pack: p.id })}
-          >
-            <span className={cs.prev} style={{ borderColor: p.color }}>
-              {cat?.previews[p.id] && <img src={cat.previews[p.id]} alt="" />}
-            </span>
-            <b>{name(p)}</b>
-            <small>
-              {t("podokonnik.ico.count", { n: p.icons })}
-              {p.games ? ` · ${t("podokonnik.ico.games", { n: p.games })}` : ""}
-            </small>
-          </button>
-        ))}
+        {family === "fav"
+          ? favs.map((f) => {
+            const p = cat?.packs.find((x) => x.id === f.id);
+            return p ? packCard(p) : f.id.startsWith("web-") ? favWebCard(f) : null;
+          })
+          : list.map(packCard)}
       </div>
     </>
   );

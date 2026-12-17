@@ -119,7 +119,9 @@ export function BackupRow() {
 
   const fail = (e: unknown) => {
     const s = String(e);
-    message.error(s.includes("not_backup") ? t("podokonnik.app.backup_not") : t("podokonnik.app.backup_error", { e: s }));
+    message.error(
+      s.includes("not_backup") ? t("podokonnik.app.backup_not") : t("podokonnik.app.backup_error", { e: s }),
+    );
   };
 
   const exportCopy = async () => {

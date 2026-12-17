@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import cs from "./index.module.css";
+import { FavCell } from "../shared/FavCell.tsx";
+import { isFavorite, toggleFavorite } from "../shared/favorites.ts";
 
 /** [slug, название, автор, скачиваний, лицензия, ролей, анимированных, лучший, картинки: стрелка, ссылка, текст, занят] */
 type Row = [string, string, string, number, number, number, number, number, number, number, number, number];
@@ -94,26 +96,32 @@ export function WebCursors({ wanted, busy, onPick }: { wanted: string; busy: str
         {list.slice(0, shown).map((r) => {
           const id = `web-${r[0]}`;
           const lic = data?.lic[r[4]] ?? "";
+          const pics = [r[8], r[9], r[10]].map(img).filter((p): p is string => !!p);
           return (
-            <button
+            <FavCell
               key={r[0]}
-              className={cs.pack}
-              aria-pressed={id === wanted}
-              data-loading={busy === id ? "" : undefined}
-              title={`${r[1]}\n${t("podokonnik.cur.author")}: ${r[2]}\n${t("podokonnik.cur.license")}: ${lic}\n${t("podokonnik.cur.downloads")}: ${num(r[3])}\nrw-designer.com/cursor-set/${r[0]}`}
-              onClick={() => onPick(id, r[1])}
+              on={isFavorite("cursors", id)}
+              onToggle={() => toggleFavorite("cursors", { id, name: r[1], sub: r[2], pics })}
             >
-              <span className={cs.pics}>
-                {[r[8], r[9], r[10]].map((p, i) => {
-                  const src = img(p);
-                  return src
-                    ? <img key={i} className={cs.web} src={src} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />
-                    : null;
-                })}
-              </span>
-              <span className={cs.nm}>{r[1]}</span>
-              <small>{busy === id ? t("podokonnik.cur.loading") : r[2]}</small>
-            </button>
+              <button
+                className={cs.pack}
+                aria-pressed={id === wanted}
+                data-loading={busy === id ? "" : undefined}
+                title={`${r[1]}\n${t("podokonnik.cur.author")}: ${r[2]}\n${t("podokonnik.cur.license")}: ${lic}\n${t("podokonnik.cur.downloads")}: ${num(r[3])}\nrw-designer.com/cursor-set/${r[0]}`}
+                onClick={() => onPick(id, r[1])}
+              >
+                <span className={cs.pics}>
+                  {[r[8], r[9], r[10]].map((p, i) => {
+                    const src = img(p);
+                    return src
+                      ? <img key={i} className={cs.web} src={src} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />
+                      : null;
+                  })}
+                </span>
+                <span className={cs.nm}>{r[1]}</span>
+                <small>{busy === id ? t("podokonnik.cur.loading") : r[2]}</small>
+              </button>
+            </FavCell>
           );
         })}
       </div>

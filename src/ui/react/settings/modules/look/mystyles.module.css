@@ -1,0 +1,10 @@
+.note {
+  color: var(--pk-muted);
+  font-size: 13px;
+}
+
+.hint {
+  color: var(--pk-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}

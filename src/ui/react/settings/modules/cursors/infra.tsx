@@ -11,6 +11,9 @@ import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/appli
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 
 import cs from "./index.module.css";
+import { FavCell } from "../shared/FavCell.tsx";
+import fcs from "../shared/favorites.module.css";
+import { type Fav, favorites, isFavorite, loadFavorites, toggleFavorite } from "../shared/favorites.ts";
 
 const SEASON_IDS = ["bibata-modern-ice", "bibata-pink", "bibata-rainbow-modern", "bibata-modern-amber"];
 const CATS = [...new Set(CURSOR_PACKS.map((p) => p.cat)), "web"];
@@ -45,6 +48,7 @@ export function CursorsPage() {
   useEffect(() => {
     refresh();
     loadFxSettings();
+    loadFavorites();
   }, []);
 
   const fx = fxSettings.value;
@@ -68,6 +72,54 @@ export function CursorsPage() {
     setBusy(null);
     refresh();
   }
+
+  const favs = favorites("cursors");
+
+  /** карточка своего набора (из каталога программы) */
+  const packCard = (p: (typeof CURSOR_PACKS)[number]) => (
+    <FavCell key={p.id} on={isFavorite("cursors", p.id)} onToggle={() => toggleFavorite("cursors", { id: p.id })}>
+      <button
+        className={cs.pack}
+        aria-pressed={p.id === wanted}
+        data-loading={busy === p.id ? "" : undefined}
+        title={`${p.name}\n${t("podokonnik.cur.author")}: ${p.author}\n${t("podokonnik.cur.license")}: ${p.license}\n${kb(p.size)}`}
+        onClick={() => pick(false, p.id)}
+      >
+        <span className={cs.pics}>
+          {p.img.map((src, i) => <img key={i} src={src} alt="" />)}
+        </span>
+        <span className={cs.nm}>{p.name}</span>
+        <small>
+          {busy === p.id
+            ? t("podokonnik.cur.loading")
+            : SEASON_IDS.includes(p.id)
+            ? t("podokonnik.cur.for_season")
+            : " "}
+        </small>
+      </button>
+    </FavCell>
+  );
+
+  /** карточка набора из интернета, отмеченного звёздочкой (каталог для неё не нужен) */
+  const favWebCard = (f: Fav) => (
+    <FavCell key={f.id} on onToggle={() => toggleFavorite("cursors", f)}>
+      <button
+        className={cs.pack}
+        aria-pressed={f.id === wanted}
+        data-loading={busy === f.id ? "" : undefined}
+        title={f.name ?? f.id}
+        onClick={() => pick(false, f.id, f.name ?? "")}
+      >
+        <span className={cs.pics}>
+          {(f.pics ?? []).map((src, i) => (
+            <img key={i} className={cs.web} src={src} alt="" loading="lazy" onError={(e) => (e.target as HTMLElement).remove()} />
+          ))}
+        </span>
+        <span className={cs.nm}>{f.name ?? f.id}</span>
+        <small>{busy === f.id ? t("podokonnik.cur.loading") : f.sub ?? " "}</small>
+      </button>
+    </FavCell>
+  );
 
   const name = (id: string) =>
     CURSOR_PACKS.find((p) => p.id === id)?.name ?? ((id.startsWith("web-") && st?.settings.packName) || id);
@@ -115,6 +167,10 @@ export function CursorsPage() {
 
       <PkH2>{t("podokonnik.cur.packs")}</PkH2>
       <div className={cs.cats}>
+        <button aria-pressed={cat === "fav"} onClick={() => setCat("fav")}>
+          {t("podokonnik.fav.tab")}
+          {favs.length ? ` · ${favs.length}` : ""}
+        </button>
         {CATS.map((c) => (
           <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>
             {t(`podokonnik.cur.cat_${CAT_KEYS[c] ?? "simple"}`)}
@@ -122,29 +178,14 @@ export function CursorsPage() {
         ))}
       </div>
       {cat === "web" && <WebCursors wanted={wanted} busy={busy} onPick={(id, nm) => pick(false, id, nm)} />}
+      {cat === "fav" && !favs.length && <p className={fcs.empty}>{t("podokonnik.fav.empty")}</p>}
       <div className={cs.grid} hidden={cat === "web"}>
-        {CURSOR_PACKS.filter((p) => p.cat === cat).map((p) => (
-          <button
-            key={p.id}
-            className={cs.pack}
-            aria-pressed={p.id === wanted}
-            data-loading={busy === p.id ? "" : undefined}
-            title={`${p.name}\n${t("podokonnik.cur.author")}: ${p.author}\n${t("podokonnik.cur.license")}: ${p.license}\n${kb(p.size)}`}
-            onClick={() => pick(false, p.id)}
-          >
-            <span className={cs.pics}>
-              {p.img.map((src, i) => <img key={i} src={src} alt="" />)}
-            </span>
-            <span className={cs.nm}>{p.name}</span>
-            <small>
-              {busy === p.id
-                ? t("podokonnik.cur.loading")
-                : SEASON_IDS.includes(p.id)
-                ? t("podokonnik.cur.for_season")
-                : " "}
-            </small>
-          </button>
-        ))}
+        {cat === "fav"
+          ? favs.map((f) => {
+            const p = CURSOR_PACKS.find((x) => x.id === f.id);
+            return p ? packCard(p) : favWebCard(f);
+          })
+          : CURSOR_PACKS.filter((p) => p.cat === cat).map(packCard)}
       </div>
     </>
   );

@@ -1,0 +1,58 @@
+.cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+
+  > button:first-child {
+    width: 100%;
+    height: 100%;
+
+    /* нижняя строка карточки не уходит под звёздочку */
+    small {
+      padding-right: 30px;
+    }
+  }
+
+  &:hover .star {
+    opacity: 1;
+  }
+}
+
+/* звёздочка в правом нижнем углу (сверху — картинки набора); видна на наведении и у тех, что уже в избранном */
+.star {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pk-panel);
+  color: var(--pk-muted);
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover {
+    background: var(--pk-panel2);
+    color: var(--pk-text);
+  }
+
+  &:focus-visible,
+  &[aria-pressed="true"] {
+    opacity: 1;
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--pk-accent);
+  }
+}
+
+.empty {
+  color: var(--pk-muted);
+  font-size: 13px;
+  margin: 0 0 12px;
+}

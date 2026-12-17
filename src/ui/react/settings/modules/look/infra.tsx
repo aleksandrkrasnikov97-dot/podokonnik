@@ -20,6 +20,7 @@ import { widgets } from "../../state/resources.ts";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 import { LookPreview } from "./preview.tsx";
+import { MyStyles } from "./mystyles.tsx";
 import { WindowsFxPage } from "../windowsfx/infra.tsx";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
 import { barHas, barSet, buttonsPlace, DOCK_HIDDEN, DOCK_MEDIA, dockHas, dockSet, placeButtons } from "./buttons.ts";
@@ -397,6 +398,11 @@ export function LookView() {
             {t("podokonnik.look.reset_btn")}
           </Button>
         </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.look.my_styles")}</PkH2>
+      <PkGroup>
+        <MyStyles />
       </PkGroup>
 
       <PkH2>{t("podokonnik.look.size")}</PkH2>

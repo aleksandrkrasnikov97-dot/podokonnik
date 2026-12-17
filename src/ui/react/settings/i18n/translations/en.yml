@@ -754,6 +754,19 @@ podokonnik:
     reset: "Default look"
     reset_d: "Bring back the default color, transparency and rounding"
     reset_btn: "Reset"
+    my_styles: My styles
+    style_win: Windows color
+    style_dock: dock {{n}} px
+    style_now: Current
+    style_apply: Apply
+    style_del: Delete
+    style_del_q: Delete the style «{{name}}»?
+    style_save: Save as a style
+    style_save_d: Color, glass, transparency, rounding, sizes and place of the dock and top bar — under your own name, to bring back with one button
+    style_save_btn: Save
+    style_name: Name
+    style_name_def: My style {{n}}
+    style_replace: A style with this name already exists — it will be replaced
     themes: "Panel themes"
     theme_setup: "Customize"
     panels: Panels and windows
@@ -1413,6 +1426,11 @@ podokonnik:
     side_d: Which edge of the main monitor taskbar
     side_0: Right
     side_1: Left
+  fav:
+    tab: Favorites
+    empty: Nothing here yet — press the star on a set's card and it will show up here
+    add: Add to favorites
+    remove: Remove from favorites
   ico:
     admin_left: "{{n}} shared shortcuts (for all users) weren’t changed: Windows didn’t grant admin rights. Click the pack again and allow it."
     taskbar: "Taskbar icons update after Explorer restarts."

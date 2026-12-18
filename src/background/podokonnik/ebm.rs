@@ -182,6 +182,7 @@ fn loaded() -> bool {
 
 /// перезапуск Проводника: Windows поднимает его сама; если не подняла (AutoRestartShell выключен) — запускаем сами
 fn restart_explorer() {
+    super::xstyle::own_restart();
     let pid = explorer_pid();
     if pid == 0 {
         return;

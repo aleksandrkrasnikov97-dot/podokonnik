@@ -181,6 +181,10 @@ impl Default for FxSettings {
     }
 }
 
+/// 6.1.4: штатная панель задач Windows сейчас доком (Подоконник: «Панель задач как в Подоконнике 5») — снег лежит
+/// только на фигурах дока (их присылают через `set_docks`), а не на прямоугольнике всей панели: он почти весь прозрачный
+pub static NATIVE_TB_SHAPED: AtomicBool = AtomicBool::new(false);
+
 /// общее между вызывающим и потоком эффектов
 pub struct Shared {
     pub settings: Mutex<FxSettings>,

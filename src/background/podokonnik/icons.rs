@@ -724,6 +724,7 @@ pub async fn restore() -> Result<()> {
 }
 
 pub fn restart_explorer() -> Result<()> {
+    super::xstyle::own_restart();
     let mut kill = std::process::Command::new("taskkill");
     kill.args(["/f", "/im", "explorer.exe"]);
     #[cfg(windows)]

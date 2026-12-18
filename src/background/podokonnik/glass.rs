@@ -76,9 +76,16 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     {
         log::error!("Подоконник: цвет выделения: {e:?}");
     }
+    let xs_changed = {
+        let cur = get();
+        cur.old_taskbar != s.old_taskbar || cur.old_start != s.old_start
+    };
     restore_all();
     *SETTINGS.lock() = s;
     apply_all();
+    if xs_changed {
+        super::xstyle::refresh();
+    }
     if old_look != new_look {
         // перезапуск Проводника занимает секунды — не держим окно настроек
         std::thread::spawn(move || super::ebm::set(new_look, true));
@@ -301,7 +308,7 @@ fn exe_name(pid: u32) -> String {
     name
 }
 
-fn build() -> u32 {
+pub(super) fn build() -> u32 {
     static B: LazyLock<u32> = LazyLock::new(|| {
         use winreg::RegKey;
         use winreg::enums::HKEY_LOCAL_MACHINE;

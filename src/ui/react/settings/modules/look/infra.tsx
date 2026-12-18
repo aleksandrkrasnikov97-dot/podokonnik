@@ -22,6 +22,7 @@ import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components
 import { LookPreview } from "./preview.tsx";
 import { MyStyles } from "./mystyles.tsx";
 import { WindowsFxPage } from "../windowsfx/infra.tsx";
+import { loadWin, saveWin, winSettings, xstyleSupported } from "../windowsfx/store.ts";
 import { DEFAULT_THEME, getVar, VARS, type VarKey } from "./vars.ts";
 import { barHas, barSet, buttonsPlace, DOCK_HIDDEN, DOCK_MEDIA, dockHas, dockSet, placeButtons } from "./buttons.ts";
 import { plugins } from "../../state/resources.ts";
@@ -216,6 +217,10 @@ export function LookView() {
   const linked = getVar("link") === "1";
   const w = weg();
   const b = bar();
+  // штатная панель задач и «Пуск» Windows 11 в стиле Подоконника 5 (настройки окон — общие со стеклом ниже)
+  useEffect(() => loadWin(), []);
+  const win = winSettings.value;
+  const xs = xstyleSupported.value;
 
   // прозрачность: вместе — один ползунок двигает и док, и панель
   const dockTr = Math.round((1 - num("dock")) * 100);
@@ -227,19 +232,36 @@ export function LookView() {
 
       <PkH2>{t("podokonnik.look.parts")}</PkH2>
       <PkGroup>
-        <PkRow title={t("podokonnik.look.part_dock")} desc={t("podokonnik.look.part_dock_d")}>
-          <PkSwitch value={w.enabled} onChange={(enabled) => setWeg({ enabled })} />
+        <PkRow title={t("podokonnik.look.part_dock")} desc={t(xs ? "podokonnik.look.part_dock_d" : "podokonnik.look.part_dock_d10")}>
+          <PkSeg
+            value={w.enabled ? "pk" : xs && win?.oldTaskbar ? "old" : "win"}
+            onChange={(v) => {
+              if (v !== "pk") saveWin({ oldTaskbar: v === "old" });
+              setWeg({ enabled: v === "pk" });
+            }}
+            options={[
+              { value: "pk", label: t("podokonnik.look.tb_pk") },
+              ...(xs ? [{ value: "old", label: t("podokonnik.look.tb_old") }] : []),
+              { value: "win", label: t("podokonnik.look.tb_win") },
+            ]}
+          />
         </PkRow>
         <PkRow title={t("podokonnik.look.part_bar")} desc={t("podokonnik.look.part_bar_d")}>
           <PkSwitch value={b.enabled} onChange={(enabled) => setBar({ enabled })} />
         </PkRow>
-        <PkRow title={t("podokonnik.look.part_start")} desc={t("podokonnik.look.part_start_d")}>
-          <PkSwitch
-            value={isWidgetEnabled(START)}
-            onChange={(enabled) => {
-              patchWidgetConfig(START, { enabled });
+        <PkRow title={t("podokonnik.look.part_start")} desc={t(xs ? "podokonnik.look.part_start_d" : "podokonnik.look.part_start_d10")}>
+          <PkSeg
+            value={isWidgetEnabled(START) ? "pk" : xs && win?.oldStart ? "old" : "win"}
+            onChange={(v) => {
+              if (v !== "pk") saveWin({ oldStart: v === "old" });
+              patchWidgetConfig(START, { enabled: v === "pk" });
               saveSoon();
             }}
+            options={[
+              { value: "pk", label: t("podokonnik.look.sm_pk") },
+              ...(xs ? [{ value: "old", label: t("podokonnik.look.tb_old") }] : []),
+              { value: "win", label: t("podokonnik.look.tb_win") },
+            ]}
           />
         </PkRow>
         <ButtonsPlaceRow />

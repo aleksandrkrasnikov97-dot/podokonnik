@@ -465,6 +465,10 @@ fn eligible(h: HWND, cx: &WinCtx) -> Option<Wi> {
         let tb = cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd";
         // 6.1.4: панель задач, которую спрятал док Подоконника (скрыта или полностью прозрачна), — как
         // автоскрытая: снег копится у самого низа экрана, а не пропадает за краем
+        // 6.1.4: панель задач доком (стиль Подоконника 5) — снег на её фигурах, см. NATIVE_TB_SHAPED
+        if tb && crate::NATIVE_TB_SHAPED.load(Ordering::Relaxed) {
+            return None;
+        }
         let hidden_tb = tb && (IsWindowVisible(h) == 0 || see_through(h));
         if IsWindowVisible(h) == 0 && !hidden_tb {
             return None;

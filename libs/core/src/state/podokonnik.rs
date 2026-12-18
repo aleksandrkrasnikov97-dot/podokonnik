@@ -496,6 +496,10 @@ pub struct PodokonnikWindows {
     /// 6.1.4: свой цвет выделения Windows (рамка выделения на рабочем столе и в Проводнике, выделенный текст),
     /// «#rrggbb»; пусто — как в Windows
     pub sel_color: String,
+    /// 6.1.4: док выключен — штатная панель задач Windows 11 доком со стеклом, как в Подоконнике 5 (вид из «Оформления»)
+    pub old_taskbar: bool,
+    /// 6.1.4: «Пуск» Подоконника выключен — штатный «Пуск» Windows 11 в том же стиле, как в Подоконнике 5
+    pub old_start: bool,
 }
 
 impl Default for PodokonnikWindows {
@@ -509,6 +513,8 @@ impl Default for PodokonnikWindows {
             anim_ms: 260,
             exclude: Vec::new(),
             sel_color: String::new(),
+            old_taskbar: false,
+            old_start: false,
         }
     }
 }

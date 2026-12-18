@@ -1,27 +1,15 @@
 // Подоконник: окна других программ — стекло, прозрачность и анимация появления (как на Mac).
-import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import type { PodokonnikWindows } from "@seelen-ui/lib/types";
 import { ColorPicker, Select } from "antd";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+import { saveWin as save, showWin, winSettings } from "./store.ts";
 
 export function WindowsFxPage() {
   const { t } = useTranslation();
-  const [s, setS] = useState<PodokonnikWindows | null>(null);
-
-  useEffect(() => {
-    invoke(SeelenCommand.PodokonnikWindowsGet).then(setS).catch(() => {});
-  }, []);
+  const s = winSettings.value;
 
   if (!s) return null;
-
-  const save = (patch: Partial<PodokonnikWindows>) => {
-    const next = { ...s, ...patch };
-    setS(next);
-    invoke(SeelenCommand.PodokonnikWindowsSet, { settings: next }).catch(() => {});
-  };
 
   return (
     <>
@@ -48,7 +36,7 @@ export function WindowsFxPage() {
             value={100 - s.opacity}
             min={0}
             max={60}
-            onChange={(v) => setS({ ...s, opacity: 100 - v })}
+            onChange={(v) => showWin({ opacity: 100 - v })}
             onChangeComplete={(v) => save({ opacity: 100 - v })}
           />
         </PkRow>

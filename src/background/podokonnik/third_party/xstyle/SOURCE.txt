@@ -1,0 +1,5 @@
+xstyle — оформление панели задач и «Пуска» Windows 11, как в Подоконнике 5.x.
+Моды Windhawk «Windows 11 Taskbar Styler» 1.11.2 и «Windows 11 Start Menu Styler» 1.8 (c) m417z и сообщество, GPL-3.0 —
+https://github.com/ramensoftware/windhawk-mods, с правками Подоконника (xsSmoothIcons); MinHook (c) Tsuda Kageyu, BSD-2-Clause.
+Вместо движка Windhawk — свой «хозяин» source/host.cpp. Исходники — в source/, сборка — source/build.sh (llvm-mingw + C++/WinRT).
+Бинарники — из Подоконника 5.x (xstyle-taskbar.dll sha256 14f1f6128e38cde5…, xstyle-start.dll sha256 f9b58aabf48a3cde…).

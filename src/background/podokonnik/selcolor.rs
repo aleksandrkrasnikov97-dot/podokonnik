@@ -94,6 +94,8 @@ pub fn restore_main() -> Option<std::process::ExitCode> {
         return None;
     }
     let _ = restore();
+    // 6.1.4: и панель задач с «Пуском» в стиле Подоконника 5 — снова обычные
+    super::xstyle::restore();
     Some(std::process::ExitCode::from(0))
 }
 

@@ -29,6 +29,8 @@ pub mod selcolor;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;
+pub mod xstyle;
+mod xstyle_body;
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -74,11 +76,35 @@ fn prune_docks() -> bool {
     let mut d = DOCKS.lock();
     let before = d.len();
     d.retain(|id, _| {
-        app.get_webview_window(id)
+        // 6.1.4: фигуры штатной панели в стиле Подоконника 5 (xstyle.rs) — не окна программы
+        id.starts_with("xs:") || app.get_webview_window(id)
             .and_then(|w| w.is_visible().ok())
             .unwrap_or(false)
     });
     before != d.len()
+}
+
+/// 6.1.4: штатная панель задач в стиле Подоконника 5 (xstyle.rs): фигуры дока и трея (метки «xs:…»). `shaped` —
+/// панель задач сейчас доком: снег лежит только на этих фигурах, а не на невидимом прямоугольнике всей панели
+pub(crate) fn set_native_docks(list: Vec<(String, (i32, i32, i32, i32, f32))>, shaped: bool) {
+    let changed = {
+        let mut d = DOCKS.lock();
+        let mut old: Vec<(String, (i32, i32, i32, i32, f32))> =
+            d.iter().filter(|(k, _)| k.starts_with("xs:")).map(|(k, v)| (k.clone(), *v)).collect();
+        let mut new = list.clone();
+        old.sort_by(|a, b| a.0.cmp(&b.0));
+        new.sort_by(|a, b| a.0.cmp(&b.0));
+        let changed = old != new;
+        if changed {
+            d.retain(|k, _| !k.starts_with("xs:"));
+            d.extend(list);
+        }
+        changed
+    };
+    podokonnik_fx::NATIVE_TB_SHAPED.store(shaped, Ordering::Relaxed);
+    if changed {
+        push_docks();
+    }
 }
 
 fn start_dock_prune() {
@@ -230,6 +256,7 @@ pub fn start() {
         video_lite::check_current();
     });
     start_windows_fx();
+    xstyle::start();
     // Подоконник 6.0.9: «Пуск» грузился только при первом нажатии Win и открывался долго —
     // готовим его заранее, когда всё остальное уже запустилось
     std::thread::spawn(|| {
@@ -268,6 +295,7 @@ pub fn start() {
 
 pub fn stop() {
     glass::stop();
+    xstyle::stop();
     let fx = FX.lock().take();
     if let Some(fx) = fx {
         fx.stop();
@@ -435,6 +463,11 @@ impl crate::tauri_handlers::Handlers {
     /// 6.1.4: есть ли настоящее размытие под окнами (на новых Windows 11 — нет, стекло рисует страница)
     pub fn podokonnik_blur_ok() -> bool {
         glass::dwm_blur_ok()
+    }
+
+    /// 6.1.4: можно ли выбрать «Как в Подоконнике 5» для панели задач и «Пуска» (только Windows 11)
+    pub fn podokonnik_xstyle_supported() -> bool {
+        xstyle::supported()
     }
 
     /// 6.1.4: «Часы и кнопки — на доке или на верхней панели»: настройки присылают новый состав дока и панели,

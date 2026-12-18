@@ -131,6 +131,8 @@ impl SeelenUI {
         } else {
             SeelenWeg::restore_native_taskbar()?;
         }
+        // 6.1.4: штатная панель и «Пуск» в стиле Подоконника 5 — док и «Пуск» включили/выключили, поменялось «Оформление»
+        crate::podokonnik::xstyle::refresh_with(state);
 
         // Re-emit user and session so streaming mode redaction takes effect immediately.
         reemit_user();

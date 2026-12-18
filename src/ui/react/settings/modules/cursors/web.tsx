@@ -14,6 +14,8 @@ const OPEN = ["Release to Public Domain", "Attribution Required (CC by)", "Free 
 
 let cache: { lic: string[]; items: Row[] } | null = null;
 
+/** быстрый поиск: курсоры как в старых Windows и Crystal Clear — о них чаще всего спрашивают */
+const QUICK = ["Windows 7", "Windows XP", "Vista", "Crystal Clear"];
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const img = (id: number) => (id ? `https://www.rw-designer.com/cursor-view/${id}.png` : null);
 
@@ -64,7 +66,12 @@ export function WebCursors({ wanted, busy, onPick }: { wanted: string; busy: str
     <>
       <p className={cs.note}>{t("podokonnik.cur.web_d")}</p>
       <div className={cs.webBar}>
-        <Input.Search allowClear placeholder={t("podokonnik.cur.web_find")} onChange={(e) => setQ((e.target as HTMLInputElement).value)} />
+        <Input.Search
+          allowClear
+          value={q}
+          placeholder={t("podokonnik.cur.web_find")}
+          onChange={(e) => setQ((e.target as HTMLInputElement).value)}
+        />
         <Select
           value={sort}
           onChange={setSort}
@@ -80,6 +87,15 @@ export function WebCursors({ wanted, busy, onPick }: { wanted: string; busy: str
         {["all", "full", "anim", "top", "open"].map((f) => (
           <button key={f} aria-pressed={f === filt} onClick={() => setFilt(f)}>
             {t(`podokonnik.cur.web_f_${f}`)}
+          </button>
+        ))}
+      </div>
+      {/* как в старых Windows — частые просьбы */}
+      <div className={cs.cats}>
+        <span className={cs.quick}>{t("podokonnik.cur.web_quick")}</span>
+        {QUICK.map((w) => (
+          <button key={w} aria-pressed={norm(q) === norm(w)} onClick={() => setQ(norm(q) === norm(w) ? "" : w)}>
+            {w}
           </button>
         ))}
       </div>

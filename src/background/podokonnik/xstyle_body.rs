@@ -229,6 +229,14 @@ pub fn taskbar_body(l: &Look) -> String {
     b.s
 }
 
+/// готовые темы сообщества для панели во всю ширину (выбор «Тема панели»)
+pub const CLASSIC: [&str; 3] = ["Windows7", "WinXP", "WinVista"];
+
+/// панель задач готовой темой сообщества (Windows 7, XP, Vista) — как есть, без наших стилей; None — тема не из списка
+pub fn classic_body(theme: &str) -> Option<String> {
+    CLASSIC.contains(&theme).then(|| format!("theme\t{theme}\n"))
+}
+
 /// «Пуск» (как myStartBody в 5.x)
 pub fn start_body(l: &Look) -> String {
     let r = l.radius.to_string();
@@ -326,6 +334,14 @@ mod tests {
         assert!(tb.starts_with("theme\t\n"));
         assert!(tb.contains("Rectangle#BackgroundFill\ncontrolStyles[0].styles[0]\tFill:=<SolidColorBrush Color=\"#FFF3F3F3\"/>"));
         assert!(start_body(&l).contains("Foreground=Black"));
+    }
+
+    #[test]
+    fn classic_themes() {
+        assert_eq!(classic_body("Windows7").as_deref(), Some("theme\tWindows7\n"));
+        assert_eq!(classic_body("WinXP").as_deref(), Some("theme\tWinXP\n"));
+        assert_eq!(classic_body(""), None);
+        assert_eq!(classic_body("theme\tx\nunload\t1"), None);
     }
 
     #[test]

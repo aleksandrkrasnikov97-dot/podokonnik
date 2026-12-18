@@ -36,7 +36,7 @@ use windows::core::{PCWSTR, PWSTR, s, w};
 use winreg::RegKey;
 use winreg::enums::HKEY_CURRENT_USER;
 
-use super::xstyle_body::{Inputs, Look, start_body, taskbar_body};
+use super::xstyle_body::{Inputs, Look, classic_body, start_body, taskbar_body};
 use crate::state::AppSettings;
 use crate::utils::constants::SEELEN_COMMON;
 use crate::utils::lock_free::TracedMutex;
@@ -137,8 +137,18 @@ pub fn refresh_with(state: &AppSettings) {
     if !STARTED.load(Ordering::SeqCst) {
         return;
     }
-    let (tb, sm, look) = wanted(state);
-    write_settings(&MODS[0], &if tb { taskbar_body(&look) } else { String::new() });
+    let (tb, sm, mut look) = wanted(state);
+    // готовая тема (Windows 7, XP, Vista) — панель во всю ширину, наши стили не нужны
+    let classic = classic_body(&super::glass::get().old_taskbar_theme);
+    if classic.is_some() {
+        look.dock = false;
+    }
+    let tb_body = match (tb, classic) {
+        (false, _) => String::new(),
+        (true, Some(c)) => c,
+        (true, None) => taskbar_body(&look),
+    };
+    write_settings(&MODS[0], &tb_body);
     write_settings(&MODS[1], &if sm { start_body(&look) } else { String::new() });
     if !tb {
         STATE.lock()[0].pid = 0;

@@ -498,6 +498,9 @@ pub struct PodokonnikWindows {
     pub sel_color: String,
     /// 6.1.4: док выключен — штатная панель задач Windows 11 доком со стеклом, как в Подоконнике 5 (вид из «Оформления»)
     pub old_taskbar: bool,
+    /// 6.1.4: тема этой панели: пусто — док в цветах «Оформления», «Windows7», «WinXP», «WinVista» — темы сообщества
+    /// Windows 11 Taskbar Styler
+    pub old_taskbar_theme: String,
     /// 6.1.4: «Пуск» Подоконника выключен — штатный «Пуск» Windows 11 в том же стиле, как в Подоконнике 5
     pub old_start: bool,
 }
@@ -514,6 +517,7 @@ impl Default for PodokonnikWindows {
             exclude: Vec::new(),
             sel_color: String::new(),
             old_taskbar: false,
+            old_taskbar_theme: String::new(),
             old_start: false,
         }
     }

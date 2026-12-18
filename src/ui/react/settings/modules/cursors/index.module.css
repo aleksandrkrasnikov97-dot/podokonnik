@@ -114,3 +114,10 @@
   justify-content: center;
   margin: 18px 0 8px;
 }
+
+/* «Быстрый поиск:» перед кнопками */
+.quick {
+  align-self: center;
+  font-size: 14px;
+  color: var(--pk-muted);
+}

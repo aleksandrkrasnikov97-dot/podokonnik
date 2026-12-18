@@ -78,7 +78,7 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     }
     let xs_changed = {
         let cur = get();
-        cur.old_taskbar != s.old_taskbar || cur.old_start != s.old_start
+        cur.old_taskbar != s.old_taskbar || cur.old_start != s.old_start || cur.old_taskbar_theme != s.old_taskbar_theme
     };
     restore_all();
     *SETTINGS.lock() = s;

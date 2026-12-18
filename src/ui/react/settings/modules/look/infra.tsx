@@ -246,6 +246,20 @@ export function LookView() {
             ]}
           />
         </PkRow>
+        {!w.enabled && xs && win?.oldTaskbar && (
+          <PkRow title={t("podokonnik.look.tb_theme")} desc={t("podokonnik.look.tb_theme_d")}>
+            <PkSeg
+              value={win.oldTaskbarTheme}
+              onChange={(oldTaskbarTheme) => saveWin({ oldTaskbarTheme })}
+              options={[
+                { value: "", label: t("podokonnik.look.tb_theme_pk") },
+                { value: "Windows7", label: "Windows 7" },
+                { value: "WinVista", label: "Vista" },
+                { value: "WinXP", label: "Windows XP" },
+              ]}
+            />
+          </PkRow>
+        )}
         <PkRow title={t("podokonnik.look.part_bar")} desc={t("podokonnik.look.part_bar_d")}>
           <PkSwitch value={b.enabled} onChange={(enabled) => setBar({ enabled })} />
         </PkRow>

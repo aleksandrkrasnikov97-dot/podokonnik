@@ -712,6 +712,9 @@ podokonnik:
     part_dock_d10: "«Podokonnik dock» — our own panel with app icons. «Like Windows» — the regular Windows taskbar"
     tb_pk: "Podokonnik dock"
     tb_old: "Like Podokonnik 5"
+    tb_theme: "Taskbar theme"
+    tb_theme_d: "«Podokonnik» — a glass dock in the «Look» colors. Windows 7, Vista and XP — ready-made themes from the Windows 11 Taskbar Styler community (the taskbar downloads their images from the internet)"
+    tb_theme_pk: "Podokonnik"
     tb_win: "Like Windows"
     part_bar: "Top bar"
     part_bar_d: "Clock, network, sound and notifications at the top of the screen"
@@ -1171,6 +1174,7 @@ podokonnik:
     t3: "Night"
     builtin_pick: Built-in
   cur:
+    web_quick: "Quick search:"
     mouse: Following the mouse
     trail: Cursor trail
     trail_d: Snowflakes, leaves, sparks or a rainbow follow the mouse

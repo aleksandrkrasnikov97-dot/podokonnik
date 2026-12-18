@@ -6,6 +6,7 @@ import App from "./App.svelte";
 
 import "@seelen-ui/lib/styles/reset.css";
 
-await Widget.self.init({ saveAndRestoreLastRect: false, useThemes: false });
+// темы включены: цвет, прозрачность, свечение и скругление — из «Оформления», как у всех плашек
+await Widget.self.init({ saveAndRestoreLastRect: false });
 mount(App, { target: document.getElementById("root")! });
 await Widget.self.ready({ show: false });

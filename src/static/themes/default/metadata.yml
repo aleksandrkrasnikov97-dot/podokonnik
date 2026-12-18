@@ -31,6 +31,7 @@ styles:
   "@seelen/flyouts": !include styles/flyouts.css
   "@seelen/tooltip": !include styles/tooltip.scss
   "@seelen/weg-preview": !include styles/weg-preview.scss
+  "@seelen/podokonnik-island": !include styles/podokonnik-island.scss
 
 # Подоконник: вид панелей — меняется в «Оформлении» (цвет, прозрачность, плашки, скругление)
 settings:

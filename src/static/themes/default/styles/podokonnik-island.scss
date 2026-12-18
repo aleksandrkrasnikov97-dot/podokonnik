@@ -1,0 +1,60 @@
+// Подоконник 6.1.4: «Музыкальный остров» — плашка как у всех окон Подоконника: фон из цвета панелей,
+// прозрачность, свечение и скругление из «Оформления» (общие правила плашек и текста — в shared/index.scss).
+// Здесь — только то, что своё у острова.
+
+body,
+#root {
+  background: transparent;
+}
+
+.pk-island {
+  // форма «капли»: при обычном скруглении — полностью круглые края, с ползунком скругления — меньше
+  &.pk-island {
+    border-radius: calc(18px * var(--pk-round, 1));
+  }
+
+  &.open.open {
+    border-radius: calc(var(--radius-l) * 2.5 * var(--pk-round, 1));
+  }
+
+  .art {
+    border-radius: calc(13px * var(--pk-round, 1));
+    background: var(--slu-std-bg-light-color);
+
+    svg {
+      stroke: var(--slu-std-fg-muted-color);
+    }
+  }
+
+  &.open .art {
+    border-radius: calc(var(--radius-l) * 1.2 * var(--pk-round, 1));
+  }
+
+  .sub,
+  .time {
+    color: var(--slu-std-fg-secondary-color);
+  }
+
+  // эквалайзер и заполнение полосы — цвет «включено» (акцент Windows или свечение в стиле «Стекло»)
+  .eq i {
+    background: var(--slu-std-ui-color);
+  }
+
+  // дорожка — из серой шкалы, пересчитанной по яркости плашки: видна и на тёмной, и на светлой
+  .bar {
+    background: var(--color-gray-200);
+  }
+
+  .fill {
+    background: var(--slu-std-ui-color);
+  }
+
+  .controls button {
+    color: var(--slu-std-fg-color);
+    border-radius: calc(var(--radius-m) * var(--pk-round, 1));
+
+    &:hover {
+      background: var(--slu-std-ui-hover-overlay);
+    }
+  }
+}

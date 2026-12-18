@@ -6,10 +6,11 @@
   import { barOffset, islandRect, mmss, pickNow, shouldShow } from "./island.ts";
   import { tr } from "./i18n.ts";
 
-  // размеры окна (логические пиксели): свёрнутый — плашка, раскрытый — плеер; вокруг 4 px под тень
-  const SMALL = { w: 236, h: 44 };
-  const BIG = { w: 380, h: 140 };
-  const GAP = 6;
+  // размеры окна (логические пиксели): свёрнутый — плашка 228×36, раскрытый — плеер 372×132;
+  // вокруг по 8 px под свечение и тень плашки (они из «Оформления», как у остальных окон)
+  const PAD = 8;
+  const SMALL = { w: 228 + PAD * 2, h: 36 + PAD * 2 };
+  const BIG = { w: 372 + PAD * 2, h: 132 + PAD * 2 };
 
   let sessions = $state<MediaPlayer[]>([]);
   let music = $state<PodokonnikMusicState | null>(null);
@@ -73,7 +74,7 @@
       return;
     }
     const s = open ? BIG : SMALL;
-    const rect = islandRect(m.rect, m.scaleFactor, bar + GAP, s.w, s.h);
+    const rect = islandRect(m.rect, m.scaleFactor, bar, s.w, s.h);
     Widget.self.setPosition(rect).then(async () => {
       await Widget.self.show();
       await invoke(SeelenCommand.SetSelfZOrder, { zOrder: ZOrder.Top }).catch(() => {});
@@ -116,7 +117,7 @@
 
 {#if np}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="island" class:open data-playing={np.playing} onmouseenter={enter} onmouseleave={leave}>
+  <div class="island pk-island" class:open data-playing={np.playing} onmouseenter={enter} onmouseleave={leave}>
     <div class="art">
       {#if cover}
         <img src={cover} alt="" draggable="false" />
@@ -159,12 +160,13 @@
 {/if}
 
 <style>
+  /* только раскладка; цвета, прозрачность, свечение и скругление — в теме (styles/podokonnik-island.scss),
+     из «Оформления», как у остальных плашек */
   :global(html),
   :global(body),
   :global(#root) {
     width: 100%;
     height: 100%;
-    background: transparent;
     overflow: hidden;
   }
 
@@ -172,12 +174,10 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 2px 4px 6px;
+    padding: 8px;
   }
 
-  /* как Dynamic Island: чёрная капля, белый текст; акцент — цвет Windows */
   .island {
-    --accent: var(--system-accent-light-color, #7db3ff);
     width: 100%;
     height: 36px;
     display: grid;
@@ -185,21 +185,15 @@
     align-items: center;
     gap: 10px;
     padding: 0 12px 0 5px;
-    border-radius: 999px;
-    background: #000;
-    color: #fff;
     font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
     user-select: none;
     cursor: default;
   }
 
   .island.open {
     height: 132px;
-    border-radius: 30px;
     grid-template-columns: 64px 1fr;
     grid-template-rows: 64px auto auto;
-    align-items: center;
     gap: 6px 14px;
     padding: 14px 18px 10px;
   }
@@ -207,9 +201,7 @@
   .art {
     width: 26px;
     height: 26px;
-    border-radius: 999px;
     overflow: hidden;
-    background: #1c1c1e;
     display: grid;
     place-items: center;
   }
@@ -217,7 +209,6 @@
   .open .art {
     width: 64px;
     height: 64px;
-    border-radius: 14px;
   }
 
   .art img {
@@ -230,7 +221,6 @@
     width: 58%;
     height: 58%;
     fill: none;
-    stroke: #8e8e93;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -261,10 +251,9 @@
     margin-top: 2px;
     font-size: 13px;
     font-weight: 500;
-    color: #a1a1a6;
   }
 
-  /* эквалайзер: 6 кадров в секунду, а не 60 — заметно, но почти не грузит видеокарту */
+  /* эквалайзер: 7 кадров за 1,2 с, а не 60 в секунду — заметно, но почти не грузит видеокарту */
   .eq {
     display: flex;
     align-items: flex-end;
@@ -276,7 +265,6 @@
     width: 3px;
     height: 100%;
     border-radius: 2px;
-    background: var(--accent);
     transform-origin: bottom;
     transform: scaleY(0.3);
   }
@@ -320,7 +308,6 @@
     gap: 10px;
     font-size: 11px;
     font-weight: 600;
-    color: #a1a1a6;
     font-variant-numeric: tabular-nums;
   }
 
@@ -328,14 +315,12 @@
     flex: 1;
     height: 5px;
     border-radius: 99px;
-    background: #3a3a3c;
     cursor: pointer;
     overflow: hidden;
   }
 
   .fill {
     height: 100%;
-    background: #fff;
     border-radius: inherit;
   }
 
@@ -354,13 +339,8 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: #fff;
+    color: inherit;
     cursor: pointer;
-    border-radius: 8px;
-  }
-
-  .controls button:hover {
-    background: #2c2c2e;
   }
 
   .controls svg {

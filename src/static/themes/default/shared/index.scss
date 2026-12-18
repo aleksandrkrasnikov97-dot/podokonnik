@@ -113,7 +113,7 @@ body:has(> div > .slu-std-popover) {
 
 /* ------------------------------------------------------------------------------------------------------------
    Подоконник: меню «Пуск», всплывающие окна (календарь, звук, сеть, трей, уведомления, контекстные меню,
-   подсказки) и превью окон — всегда в стиле дока «Стекло» (по мотивам SENTI-OLED): градиент из цвета панелей,
+   подсказки), превью окон и музыкальный остров — всегда в стиле дока «Стекло» (по мотивам SENTI-OLED): градиент из цвета панелей,
    светящаяся рамка, блик сверху. Цвет, свечение и скругление — из «Оформления».
    Значения со «странным» CSS (relative color, calc в oklch) завёрнуты в #{"…"}: компилятор тем их не понимает.
    ------------------------------------------------------------------------------------------------------------ */
@@ -130,7 +130,8 @@ body:has(> div > .slu-std-popover) {
 
 .slu-std-popover,
 .apps-menu,
-.weg-item-preview-container {
+.weg-item-preview-container,
+.pk-island {
   border-radius: calc(var(--radius-l) * var(--pk-round, 1));
   background: #{"linear-gradient(135deg, oklch(from var(--pk-base) calc(l + 0.03) c h / var(--pk-pop-alpha)), oklch(from var(--pk-base) calc(l + 0.13) c h / var(--pk-pop-alpha)))"};
   border: 1.5px solid #{"color-mix(in oklch, var(--pk-glow-color, #b48cff) calc(var(--pk-glow-a) * 45%), rgb(255 255 255 / 0.1))"};
@@ -183,7 +184,8 @@ body:has(> div > .slu-std-popover) {
 .apps-menu,
 .weg-item-preview-container,
 .ft-bar,
-.taskbar {
+.taskbar,
+.pk-island {
   @extend %pk-ink;
 }
 

@@ -4,12 +4,14 @@
 //! - снежок, мягко упавший на другой, встаёт сверху — так лепится снеговик (лицо, руки и шапка — свои);
 //! - на толстых сугробах снеговики появляются сами.
 
-use crate::caps::{CW, Cap, SEA_WINTER, hash2, max_depth};
+use crate::caps::{CW, Cap, SEA_WINTER, hash2, max_depth, snow_depth};
 use crate::draw::Canvas;
 use crate::engine::{Engine, P, T_CLUMP, World};
 
 const PI: f32 = std::f32::consts::PI;
 const MAX_BALLS: usize = 80;
+/// 6.1.4: снежок, скатанный по сугробу, вырастает до такого радиуса (был 30 — просили больше)
+const BALL_MAX_R: f32 = 60.0;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum BallState {
@@ -222,6 +224,7 @@ impl Engine {
     fn scoop_at(&mut self, x: f32, y: f32) -> f32 {
         let s = self.s;
         let season = self.season;
+        let height = self.set.caps_height;
         let Some((c, j)) = cap_at_x(self, x) else { return 0.0 };
         let (surf, edge) = (c.surf_y(j), c.edge_y(j));
         if y < surf - 4.0 * s || y > edge + 2.0 * s || c.d[j as usize] < 1.5 * s {
@@ -238,7 +241,7 @@ impl Engine {
             c.d[k as usize] -= take;
             area += take * CW as f32;
         }
-        let md = max_depth(season, c.taskbar, s);
+        let md = snow_depth(season, c.taskbar, s, height);
         c.relax(j, md);
         if area < 12.0 * s * s {
             return 0.0;
@@ -373,6 +376,7 @@ impl Engine {
         }
         let s = self.s;
         let season = self.season;
+        let height = self.set.caps_height;
         if season != SEA_WINTER {
             if !self.play.balls.is_empty() {
                 self.play.balls.clear();
@@ -421,7 +425,7 @@ impl Engine {
                     b.x = hx;
                     b.y = hy;
                     if grow > 0.0 {
-                        b.r = (30.0 * s).min((b.r * b.r + grow / PI * 0.9).sqrt());
+                        b.r = (BALL_MAX_R * s).min((b.r * b.r + grow / PI * 0.9).sqrt());
                     }
                 }
             }
@@ -447,7 +451,9 @@ impl Engine {
             }
             b.y = c.surf_y(j) - b.r * 0.8;
         }
-        for _ in 0..6 {
+        // 6.1.4: стопка любой высоты (снеговик выше трёх ярусов) — проходов столько, сколько нужно
+        for _ in 0..balls.len().max(1) {
+            let mut moved = false;
             for i in 0..balls.len() {
                 if balls[i].dead || balls[i].state != BallState::Rest || balls[i].below < 0 {
                     continue;
@@ -456,16 +462,24 @@ impl Engine {
                 match balls.iter().find(|d| d.id == below && !d.dead && d.state == BallState::Rest) {
                     Some(d) => {
                         let (dx, dy, dr) = (d.x, d.y, d.r);
-                        balls[i].x = dx + balls[i].rel_x;
-                        balls[i].y = dy - dr - balls[i].r * 0.78;
+                        let (nx, ny) = (dx + balls[i].rel_x, dy - dr - balls[i].r * 0.78);
+                        if nx != balls[i].x || ny != balls[i].y {
+                            moved = true;
+                        }
+                        balls[i].x = nx;
+                        balls[i].y = ny;
                     }
                     None => {
                         balls[i].state = BallState::Fly;
                         balls[i].below = -1;
                         balls[i].vx = 0.0;
                         balls[i].vy = 0.0;
+                        moved = true;
                     }
                 }
+            }
+            if !moved {
+                break;
             }
         }
 
@@ -571,7 +585,7 @@ impl Engine {
                         bm.vx = 0.0;
                         bm.vy = 0.0;
                     } else {
-                        let md = max_depth(season, c.taskbar, s);
+                        let md = snow_depth(season, c.taskbar, s, height);
                         c.deposit(j, PI * b.r * b.r * 0.35 / CW as f32, md);
                         bursts.push(b.clone());
                         balls[bi].dead = true;
@@ -711,8 +725,9 @@ impl Engine {
         self.draw_balls(cv, vx, vy);
     }
 
-    /// снеговики: стопка из 2–3 шаров, каждый следующий меньше → (низ, середина, голова)
-    fn find_men(&self) -> Vec<(usize, Option<usize>, usize)> {
+    /// снеговики: стопка из 2 и больше шаров, каждый следующий меньше → шары снизу вверх (последний — голова).
+    /// 6.1.4: ярусов сколько угодно (раньше — не больше трёх: четвёртый шар делал из снеговика просто стопку)
+    fn find_men(&self) -> Vec<Vec<usize>> {
         let balls = &self.play.balls;
         let above = |id: i32| balls.iter().position(|x| !x.dead && x.state == BallState::Rest && x.below == id);
         let mut men = Vec::new();
@@ -720,14 +735,17 @@ impl Engine {
             if b.dead || b.state != BallState::Rest || b.below >= 0 {
                 continue;
             }
-            let Some(a1) = above(b.id) else { continue };
-            if balls[a1].r >= b.r * 0.97 {
-                continue;
+            let mut chain = vec![i];
+            let mut ok = true;
+            while let Some(a) = above(balls[*chain.last().unwrap()].id) {
+                if balls[a].r >= balls[*chain.last().unwrap()].r * 0.97 || chain.len() > MAX_BALLS {
+                    ok = false;
+                    break;
+                }
+                chain.push(a);
             }
-            match above(balls[a1].id) {
-                Some(a2) if balls[a2].r < balls[a1].r * 0.97 && above(balls[a2].id).is_none() => men.push((i, Some(a1), a2)),
-                None => men.push((i, None, a1)),
-                _ => {}
+            if ok && chain.len() >= 2 {
+                men.push(chain);
             }
         }
         men
@@ -739,9 +757,10 @@ impl Engine {
         let men = self.find_men();
         let face_of = |base: usize| if balls[base].look & 1 == 0 { 1.0f32 } else { -1.0 };
 
-        // руки — за шарами
-        for &(base, mid, _) in &men {
-            let body = &balls[mid.unwrap_or(base)];
+        // руки — за шарами (у шара под головой)
+        for man in &men {
+            let base = man[0];
+            let body = &balls[man[man.len() - 2]];
             let (cx, cy, r) = (body.x - vx, body.y - vy, body.r);
             let arm = SNOW_ARM0 + snow_pick(balls[base].look, 0x51ed27, SNOW_ARM_N);
             if self.snow_spr(cv, arm, cx + r * 0.68, cy - r * 0.05, r * 1.4, false)
@@ -760,9 +779,9 @@ impl Engine {
         for i in order {
             let b = &balls[i];
             let (x, y) = (b.x - vx, b.y - vy);
-            let man = men.iter().find(|m| m.2 == i);
-            let ok = match man {
-                Some(&(base, _, _)) => {
+            let man = men.iter().find(|m| *m.last().unwrap() == i);
+            let ok = match man.map(|m| m[0]) {
+                Some(base) => {
                     let si = SNOW_HEAD0 + snow_pick(balls[base].look, 0x9e3779b9, SNOW_HEAD_N);
                     self.snow_spr(cv, si, x, y, b.r, face_of(base) < 0.0)
                 }
@@ -780,13 +799,18 @@ impl Engine {
         }
 
         // пуговицы и шапки (картинок нет — лицо и шапка рисуются, как раньше)
-        for &(base, mid, top) in &men {
+        for man in &men {
+            let (base, top) = (man[0], *man.last().unwrap());
             let f = face_of(base);
-            let body = &balls[mid.unwrap_or(base)];
-            let br = body.r;
-            let bs = (br * 0.11).max(0.45 * s);
-            cv.disc(body.x - vx, body.y - vy - br * 0.35, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
-            cv.disc(body.x - vx, body.y - vy + br * 0.15, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
+            // пуговицы — на шаре под головой и на всех средних ярусах высокого снеговика
+            let tiers = if man.len() > 2 { &man[1..man.len() - 1] } else { &man[..1] };
+            for &bi in tiers {
+                let body = &balls[bi];
+                let br = body.r;
+                let bs = (br * 0.11).max(0.45 * s);
+                cv.disc(body.x - vx, body.y - vy - br * 0.35, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
+                cv.disc(body.x - vx, body.y - vy + br * 0.15, bs, 40.0, 40.0, 50.0, 1.0, 1.0, 0.0);
+            }
             let sprite_head = head_ok.iter().any(|&(i, ok)| i == top && ok);
             if sprite_head {
                 let t = &balls[top];
@@ -799,7 +823,7 @@ impl Engine {
                     continue;
                 }
             }
-            let stack: Vec<&Ball> = [Some(base), mid, Some(top)].into_iter().flatten().map(|i| &balls[i]).collect();
+            let stack: Vec<&Ball> = man.iter().map(|&i| &balls[i]).collect();
             self.draw_snowman(cv, &stack, balls[base].look, vx, vy);
         }
     }
@@ -896,5 +920,86 @@ mod tests {
         p.held = Some(b);
         p.release();
         assert!(p.ball(b).is_some_and(|x| x.state == BallState::Fly));
+    }
+
+    #[test]
+    fn tall_snowmen_and_big_balls() {
+        let mut eng = Engine::new(1.0, 8.0, crate::FxSettings::default(), 5);
+        eng.apply_season(SEA_WINTER);
+        // пять ярусов, каждый меньше нижнего — один снеговик
+        let rs = [30.0, 24.0, 19.0, 15.0, 11.0];
+        let mut prev = -1;
+        let mut ids = Vec::new();
+        for r in rs {
+            let id = eng.play.new_ball(200.0, 300.0, r, BallState::Rest);
+            eng.play.ball_mut(id).unwrap().below = prev;
+            prev = id;
+            ids.push(id);
+        }
+        let men = eng.find_men();
+        assert_eq!(men.len(), 1);
+        assert_eq!(men[0].len(), 5);
+        // шар больше нижнего посередине — это уже не снеговик, а просто стопка
+        eng.play.ball_mut(ids[2]).unwrap().r = 40.0;
+        assert!(eng.find_men().is_empty());
+        // снежок можно скатать крупнее прежнего
+        assert!(BALL_MAX_R > 30.0);
+    }
+}
+
+#[cfg(test)]
+mod look {
+    use super::*;
+    use crate::caps::{Rect, Wi};
+    use crate::holidays::LocalTime;
+
+    /// картинка для глаз: высокий снеговик и большой снежок на окне (сырые пиксели в /tmp/pk_snowman.raw)
+    #[test]
+    #[ignore]
+    fn render_tall_snowman() {
+        let (w, h) = (520, 420);
+        let r = Rect { l: 0, t: 0, r: w, b: h };
+        let wd = World { vx: 0, vy: 0, w, h, mons: vec![r], cursor: (-500, -500), hour: 12,
+            now: LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 }, work: r, works: vec![r] };
+        let mut set = crate::FxSettings::default();
+        set.enabled = false;
+        set.pet = false;
+        set.caps_windows = true;
+        set.snowmen = false;
+        let mut eng = Engine::new(1.0, 8.0, set, 9);
+        eng.apply_season(SEA_WINTER);
+        let wins = vec![Wi { h: 7, r: Rect { l: 20, t: 360, r: 500, b: 420 }, radius: -1.0, ..Default::default() }];
+        eng.set_windows(wins, &wd);
+        if let Some(c) = eng.caps.get_mut(&7) {
+            let n = c.d.len();
+            for k in 0..n {
+                c.d[k] = ((k.min(n - 1 - k)) as f32 * 0.9).min(13.0);
+            }
+        }
+        let mut prev = -1;
+        for (i, r) in [34.0, 27.0, 21.0, 16.0, 12.0].into_iter().enumerate() {
+            let id = eng.play.new_ball(170.0, 200.0, r, BallState::Rest);
+            let b = eng.play.ball_mut(id).unwrap();
+            b.below = prev;
+            if i == 0 {
+                b.cap = 7;
+                b.rel_x = 150.0;
+            }
+            prev = id;
+        }
+        let big = eng.play.new_ball(380.0, 300.0, BALL_MAX_R, BallState::Rest);
+        let b = eng.play.ball_mut(big).unwrap();
+        b.cap = 7;
+        b.rel_x = 370.0;
+        eng.update_play(0.016, &wd);
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut cv = crate::draw::Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        eng.draw(&mut cv, &wd);
+        let bytes: Vec<u8> = buf.iter().flat_map(|p| p.to_le_bytes()).collect();
+        std::fs::write("/tmp/pk_snowman.raw", bytes).unwrap();
     }
 }

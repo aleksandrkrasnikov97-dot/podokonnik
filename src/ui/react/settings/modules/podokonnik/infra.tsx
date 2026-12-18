@@ -103,6 +103,17 @@ export function PodokonnikEffects() {
         <PkRow title={t("podokonnik.fx.caps_taskbar")} desc={t("podokonnik.fx.caps_taskbar_d")}>
           <PkSwitch value={s.capsTaskbar} onChange={(capsTaskbar) => patchFxSettings({ capsTaskbar })} />
         </PkRow>
+        <PkRow
+          title={t("podokonnik.fx.caps_height")}
+          desc={t("podokonnik.fx.caps_height_d")}
+          off={!s.capsWindows && !s.capsTaskbar}
+        >
+          <PkSeg
+            value={s.capsHeight}
+            options={[0, 1, 2].map((v) => ({ value: v, label: t(`podokonnik.fx.ch_${v}`) }))}
+            onChange={(capsHeight) => patchFxSettings({ capsHeight })}
+          />
+        </PkRow>
         <PkRow title={t("podokonnik.fx.interact")} desc={t("podokonnik.fx.interact_d")}>
           <PkSwitch value={s.interact} onChange={(interact) => patchFxSettings({ interact })} />
         </PkRow>
@@ -114,6 +125,9 @@ export function PodokonnikEffects() {
             {t("podokonnik.fx.dozer_btn")}
           </Button>
           <PkSwitch value={s.dozer} onChange={(dozer) => patchFxSettings({ dozer })} />
+        </PkRow>
+        <PkRow title={t("podokonnik.fx.dozer_windows")} desc={t("podokonnik.fx.dozer_windows_d")} off={!s.dozer}>
+          <PkSwitch value={s.dozerWindows} onChange={(dozerWindows) => patchFxSettings({ dozerWindows })} />
         </PkRow>
         <PkRow title={t("podokonnik.fx.dozer_every")} desc={t("podokonnik.fx.dozer_every_d")} off={!s.dozer}>
           <PkSeg

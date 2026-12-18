@@ -153,6 +153,98 @@ impl Canvas {
         *p = (bb.min(255) | (gg.min(255) << 8) | (rr.min(255) << 16) | (aa.min(255) << 24)) as u32;
     }
 
+    /// 6.1.4: столбик пикселей x, y0..y1 — то же, что blend() по каждому, но проверки (края, «дыра», окна для
+    /// «только по рабочему столу») и отметки плиток — один раз на столбик, а не на каждый пиксель.
+    /// Нужно высоким сугробам: сотни тысяч пикселей за кадр. `col(y)` даёт (r, g, b, alpha) пикселя.
+    #[inline]
+    pub fn vspan<F: FnMut(i32) -> (f32, f32, f32, f32)>(&mut self, x: i32, y0: i32, y1: i32, mut col: F) {
+        if x < 0 || x >= self.w || x < self.clip_x0 || x >= self.clip_x1 {
+            return;
+        }
+        let top = y0.max(0);
+        let bot = y1.min(self.h).min(self.clip_y);
+        if top >= bot {
+            return;
+        }
+        // куски столбика, где рисовать можно: вычитаем «дыру» и окна сверху
+        let mut segs: [(i32, i32); 8] = [(0, 0); 8];
+        let mut n = 1;
+        segs[0] = (top, bot);
+        let cut = |a: i32, b: i32, segs: &mut [(i32, i32); 8], n: &mut usize| {
+            let mut out: [(i32, i32); 8] = [(0, 0); 8];
+            let mut m = 0;
+            for &(s0, s1) in segs.iter().take(*n) {
+                if b <= s0 || a >= s1 {
+                    if m < 8 {
+                        out[m] = (s0, s1);
+                        m += 1;
+                    }
+                    continue;
+                }
+                if a > s0 && m < 8 {
+                    out[m] = (s0, a);
+                    m += 1;
+                }
+                if b < s1 && m < 8 {
+                    out[m] = (b, s1);
+                    m += 1;
+                }
+            }
+            *segs = out;
+            *n = m;
+        };
+        let (hx0, hy0, hx1, hy1) = self.hole;
+        if x >= hx0 && x < hx1 && hy1 > hy0 {
+            cut(hy0, hy1, &mut segs, &mut n);
+        }
+        if let Some(u) = &self.under {
+            for &(l, t, rr, bb) in u {
+                if x >= l && x < rr && bb > t {
+                    cut(t, bb, &mut segs, &mut n);
+                    if n == 0 {
+                        return;
+                    }
+                }
+            }
+        }
+        let lx = (x & ((1 << TILE_SHIFT) - 1)) as u8;
+        let tx = x >> TILE_SHIFT;
+        let w = self.w as usize;
+        for &(s0, s1) in segs.iter().take(n) {
+            // отметки плиток — по одной на плитку, через которую идёт кусок (а не на каждый пиксель):
+            // место для стирания в следующем кадре может выйти на пиксель-другой выше — это только стирание пустого
+            let mut y = s0;
+            while y < s1 {
+                let ty = y >> TILE_SHIFT;
+                let end = ((ty + 1) << TILE_SHIFT).min(s1);
+                let tk = (ty * self.tw + tx) as usize;
+                self.tile_now[tk] = 1;
+                let bx = &mut self.tile_box[tk];
+                bx.x0 = bx.x0.min(lx);
+                bx.x1 = bx.x1.max(lx);
+                bx.y0 = bx.y0.min((y & ((1 << TILE_SHIFT) - 1)) as u8);
+                bx.y1 = bx.y1.max(((end - 1) & ((1 << TILE_SHIFT) - 1)) as u8);
+                y = end;
+            }
+            let mut idx = s0 as usize * w + x as usize;
+            for y in s0..s1 {
+                let (r, g, b, a) = col(y);
+                let p = unsafe { &mut *self.pix.add(idx) };
+                idx += w;
+                if a <= 0.004 {
+                    continue;
+                }
+                let a = a.min(1.0);
+                let inv = 1.0 - a;
+                let bb = (b * a + (*p & 255) as f32 * inv + 0.5) as i32;
+                let gg = (g * a + ((*p >> 8) & 255) as f32 * inv + 0.5) as i32;
+                let rr = (r * a + ((*p >> 16) & 255) as f32 * inv + 0.5) as i32;
+                let aa = (255.0 * a + ((*p >> 24) & 255) as f32 * inv + 0.5) as i32;
+                *p = (bb.min(255) | (gg.min(255) << 8) | (rr.min(255) << 16) | (aa.min(255) << 24)) as u32;
+            }
+        }
+    }
+
     /// круг со сглаживанием; shade>0 — объёмная заливка (снежки, комья)
     #[allow(clippy::too_many_arguments)]
     pub fn disc(

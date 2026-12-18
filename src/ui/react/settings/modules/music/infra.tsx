@@ -38,6 +38,28 @@ function IslandRow() {
   );
 }
 
+/** 6.1.4: окно с песней (всплывашка при смене трека) висит, пока трек играет — настройка виджета @seelen/flyouts */
+const FLYOUTS = "@seelen/flyouts";
+function SongWindowRow() {
+  const { t } = useTranslation();
+  const byWidget = settings.value.byWidget as Record<string, Record<string, unknown> | undefined>;
+  const fl = byWidget[FLYOUTS] ?? {};
+  const on = fl.mediaWholeTrack === true && fl.showMediaPlayerChange !== false && fl.enabled !== false;
+  const set = (v: boolean) => {
+    const next = v ? { ...fl, mediaWholeTrack: true, showMediaPlayerChange: true, enabled: true } : { ...fl, mediaWholeTrack: false };
+    settings.value = {
+      ...settings.value,
+      byWidget: { ...settings.value.byWidget, [FLYOUTS]: next } as typeof settings.value.byWidget,
+    };
+    saveSettings().catch(() => {});
+  };
+  return (
+    <PkRow title={t("podokonnik.mus.song_window")} desc={t("podokonnik.mus.song_window_d")}>
+      <PkSwitch value={on} onChange={set} />
+    </PkRow>
+  );
+}
+
 /** 6.1.4: полоса перемотки своей мелодии — позицию спрашиваем раз в секунду, пока страница открыта */
 function SeekBar() {
   const [time, setTime] = useState<[number, number]>([0, 0]);
@@ -169,7 +191,13 @@ export function MusicPage() {
             <PkSwitch value={s.pauseFullscreen} onChange={(pauseFullscreen) => patch({ pauseFullscreen })} />
           </PkRow>
         )}
+        {!s.alwaysPlay && (
+          <PkRow title={t("podokonnik.mus.desktop_only")} desc={t("podokonnik.mus.desktop_only_d")}>
+            <PkSwitch value={s.desktopOnly} onChange={(desktopOnly) => patch({ desktopOnly })} />
+          </PkRow>
+        )}
         <IslandRow />
+        <SongWindowRow />
       </PkGroup>
 
       <PkH2>{t("podokonnik.mus.radio")}</PkH2>

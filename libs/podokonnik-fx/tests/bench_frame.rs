@@ -111,3 +111,93 @@ fn bench() {
         run("+ снег 100 и сугробы", heavy, w, h, 300);
     }
 }
+
+/// 6.1.4: сколько стоит нарисовать сугробы разной высоты (панель задач во всю ширину + три окна)
+#[test]
+#[ignore]
+fn bench_tall_drifts() {
+    use podokonnik_fx::caps::{CW, Wi};
+    let (w, h) = (1920, 1080);
+    let wd = world(w, h);
+    let mut buf = vec![0u32; (w * h) as usize];
+    let mut cv = Canvas::empty();
+    cv.pix = buf.as_mut_ptr();
+    cv.w = w;
+    cv.h = h;
+    cv.reset_tiles();
+    let mut set: FxSettings = serde_json::from_str(include_str!("typical_fx.json")).unwrap();
+    set.enabled = false;
+    set.pet = false;
+    set.season_mode = 0;
+    set.caps_windows = true;
+    set.caps_taskbar = true;
+    let wins = vec![
+        Wi { h: 1, r: Rect { l: 0, t: 1032, r: 1920, b: 1080 }, tb: true, radius: -1.0, ..Default::default() },
+        Wi { h: 2, r: Rect { l: 100, t: 300, r: 900, b: 900 }, radius: -1.0, ..Default::default() },
+        Wi { h: 3, r: Rect { l: 1000, t: 200, r: 1800, b: 800 }, radius: -1.0, ..Default::default() },
+    ];
+    for (label, top) in [("обычные (13–16 px)", 16.0f32), ("высокие (до 48 px)", 48.0), ("без ограничения (холм)", 1e9)] {
+        let mut eng = Engine::new(1.0, 8.0, set.clone(), 1);
+        eng.apply_season(0);
+        eng.set_windows(wins.clone(), &wd);
+        for c in eng.caps.values_mut() {
+            let n = c.d.len();
+            for k in 0..n {
+                // холм с углом откоса, срезанный потолком
+                let hill = (k.min(n - 1 - k) as f32 + 0.6) * CW as f32 * 0.45;
+                c.d[k] = hill.min(top);
+            }
+        }
+        let frames = 200;
+        let (mut tc, mut td) = (0f64, 0f64);
+        for _ in 0..frames {
+            let a = Instant::now();
+            cv.clear_dirty();
+            let b = Instant::now();
+            eng.draw(&mut cv, &wd);
+            td += b.elapsed().as_secs_f64();
+            tc += (b - a).as_secs_f64();
+            std::mem::swap(&mut cv.tile_prev, &mut cv.tile_now);
+        }
+        let ms = td / frames as f64 * 1e3;
+        println!("   стирание {:.3} мс", tc / frames as f64 * 1e3);
+        let tallest = eng.caps.values().flat_map(|c| c.d.iter().cloned()).fold(0.0, f32::max);
+        println!("сугробы {label:<26} самый высокий {tallest:>5.0} px: рисование {ms:.3} мс на кадр");
+    }
+}
+
+/// 6.1.4: как быстро растут сугробы при сильном снегопаде (минуты → высота)
+#[test]
+#[ignore]
+fn drift_growth() {
+    use podokonnik_fx::caps::Wi;
+    let (w, h) = (1920, 1080);
+    let wd = world(w, h);
+    let mut set: FxSettings = serde_json::from_str(include_str!("typical_fx.json")).unwrap();
+    set.enabled = true;
+    set.intensity = std::env::var("INT").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
+    set.pet = false;
+    set.season_mode = 0;
+    set.caps_windows = true;
+    set.caps_taskbar = true;
+    set.dozer = false;
+    set.caps_height = 2;
+    let wins = vec![
+        Wi { h: 1, r: Rect { l: 0, t: 1032, r: 1920, b: 1080 }, tb: true, radius: -1.0, ..Default::default() },
+        Wi { h: 2, r: Rect { l: 100, t: 300, r: 900, b: 900 }, radius: -1.0, ..Default::default() },
+    ];
+    let mut eng = Engine::new(1.0, 8.0, set, 7);
+    eng.apply_season(0);
+    let dt = 1.0 / 30.0;
+    for min in 1..=60 {
+        for _ in 0..(30 * 60) {
+            eng.set_windows(wins.clone(), &wd);
+            eng.update(dt, &wd);
+        }
+        if min % 5 == 0 {
+            let top = |hh: isize| eng.caps.get(&hh).map(|c| c.d.iter().cloned().fold(0.0, f32::max)).unwrap_or(0.0);
+            println!("{min:>3} мин: панель задач {:>5.0} px, окно {:>5.0} px", top(1), top(2));
+        }
+    }
+}
+

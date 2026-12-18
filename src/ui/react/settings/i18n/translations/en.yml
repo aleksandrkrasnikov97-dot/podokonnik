@@ -554,6 +554,10 @@ podokonnik:
     uninstall_d: "Opens Windows “Installed apps” — find Podokonnik there and click Uninstall"
     uninstall_btn: Open
     date_d: "How the top bar shows the date, e.g. ddd D MMM, HH:mm"
+    clock: Clock format
+    clock_d: How time and date look on the top bar and the dock clock (two lines on the dock). «Custom» is a MomentJS format, e.g. ddd D MMM, HH:mm
+    clock_factory: default
+    clock_custom: Custom…
     perf: "Performance"
     plugged: "Saving when plugged in"
     plugged_d: "When the laptop is charging or this is a desktop PC: “Off” — everything at full power"
@@ -596,6 +600,11 @@ podokonnik:
     bg_only_d: Snow does not fly over windows
     caps_taskbar: Snowdrift on the taskbar
     caps_taskbar_d: Snow settles on the taskbar too
+    caps_height: Snowdrift height
+    caps_height_d: In winter. High — three times the usual; unlimited — snow piles up as long as the slope holds it (an hour of heavy snow grows a drift of a few hundred pixels on the taskbar)
+    ch_0: Usual
+    ch_1: High
+    ch_2: Unlimited
     caps_title: Snowdrifts on windows
     caps_windows: Snowdrifts on windows
     caps_windows_d: Snow piles on top edges of windows; grass and flowers in spring and summer, leaves in autumn
@@ -630,6 +639,8 @@ podokonnik:
     city_btn: "Find"
     dozer_every: How often it comes
     dozer_every_d: You can pick an exact interval
+    dozer_windows: Cleans windows too
+    dozer_windows_d: In winter and autumn it also drives along the top of the window with the most snow or leaves (if the window is fully visible). Doesn't break snowmen and snowballs — pushes them ahead
     de_0: When it piles up
     de_30: 30 sec
     de_60: 1 min
@@ -1001,6 +1012,11 @@ podokonnik:
     speed_d: "How long the opening takes"
     ms: " ms"
     more: "Exceptions"
+    sel_h: Selection
+    sel: Selection color
+    sel_d: The box you drag with the mouse on the desktop and in Explorer, and selected text in regular windows — in your own color instead of blue. Explorer fully picks it up after it restarts or you sign in again. Uninstalling the app brings the color back
+    sel_win: As in Windows
+    sel_own: Custom
     exclude: "Don't touch apps"
     exclude_d: ".exe names separated by spaces or commas — games for example"
     credits: "How it works"
@@ -1214,8 +1230,12 @@ podokonnik:
     always_d: Music and radio keep playing when a game or a fullscreen window is open
     pause_fs: Pause in fullscreen
     pause_fs_d: Music and radio pause and continue from the same place
+    desktop_only: Only on the desktop
+    desktop_only_d: Plays while you're on the desktop (or in the dock, Start, widgets) and pauses when you open a program
     island: Music island
-    island_d: A small black pill at the top of the screen with what's playing (Spotify, a browser or Podokonnik music). Hover it to open a player with the cover and buttons. Not shown over fullscreen games and videos
+    island_d: A small pill (styled by «Look») at the top of the screen with what's playing (Spotify, a browser or Podokonnik music). Hover it to open a player with the cover and buttons. Not shown over fullscreen games and videos
+    song_window: Song window for the whole track
+    song_window_d: The little window with the song name and buttons (shown when the track changes) stays while the track plays. Hides on pause and over fullscreen games
     radio: Internet radio
     radio_off: Radio is off
     radio_off_d: Pick a station — music plays without downloading
@@ -1247,6 +1267,7 @@ podokonnik:
     credit: Music by Kevin MacLeod (incompetech.com), CC BY 4.0. Downloaded once.
     st_playing: Playing
     st_paused: Paused — a window is fullscreen
+    st_paused_desk: Paused — a program is open
     st_downloading: Downloading…
     st_download_failed: Download failed — check your internet
     st_radio: Radio

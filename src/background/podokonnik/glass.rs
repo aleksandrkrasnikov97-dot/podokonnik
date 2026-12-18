@@ -71,6 +71,11 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     std::fs::write(&p, serde_json::to_string_pretty(&s)?)?;
     let old_look = explorer_look(&get());
     let new_look = explorer_look(&s);
+    if get().sel_color != s.sel_color
+        && let Err(e) = super::selcolor::apply(&s.sel_color)
+    {
+        log::error!("Подоконник: цвет выделения: {e:?}");
+    }
     restore_all();
     *SETTINGS.lock() = s;
     apply_all();
@@ -121,6 +126,15 @@ fn migrate_glass_v2() {
 pub fn start() {
     recover_hidden();
     migrate_glass_v2();
+    // 6.1.4: свой цвет выделения (например, после «Вернуть» из резервной копии на другом компьютере)
+    let sel = get().sel_color;
+    if !sel.is_empty() {
+        std::thread::spawn(move || {
+            if let Err(e) = super::selcolor::apply(&sel) {
+                log::error!("Подоконник: цвет выделения: {e:?}");
+            }
+        });
+    }
     let look = explorer_look(&get());
     std::thread::spawn(move || super::ebm::set(look, false));
     std::thread::spawn(apply_all);

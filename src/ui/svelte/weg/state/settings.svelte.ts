@@ -6,6 +6,8 @@ import { declareDocumentAsLayeredHitbox } from "libs/ui/react/utils/layered.ts";
 import { systemState } from "./system.svelte.ts";
 import { settings as _settings } from "./getters.svelte.ts";
 import { dateState } from "libs/ui/svelte/runes/date.svelte.ts";
+// Подоконник 6.1.4: часы на доке пишут дату по формату из настроек — дни и месяцы на языке программы
+import "moment/min/locales";
 import { rootEffectAsync } from "libs/ui/svelte/utils/RootEffect.svelte.ts";
 
 let isWidgetReady = $state(false);

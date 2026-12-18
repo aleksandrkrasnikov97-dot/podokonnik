@@ -71,6 +71,11 @@ async fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(1);
     }
 
+    // Подоконник 6.1.4: удаление программы — вернуть цвет выделения Windows
+    if let Some(code) = podokonnik::selcolor::restore_main() {
+        return code;
+    }
+
     // Подоконник: запущены с правами администратора, чтобы поменять значки общих ярлыков
     if let Some(code) = podokonnik::icons::admin_main() {
         return code;

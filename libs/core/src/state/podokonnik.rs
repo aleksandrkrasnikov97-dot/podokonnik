@@ -26,6 +26,8 @@ pub struct PodokonnikFxSettings {
     pub caps_windows: bool,
     /// сугробы на панели задач
     pub caps_taskbar: bool,
+    /// 6.1.4: высота сугробов зимой: 0 — обычные, 1 — высокие (втрое), 2 — без ограничения (держит только склон)
+    pub caps_height: i32,
     /// прятать в играх и видео на весь экран
     pub hide_fullscreen: bool,
     /// прятать над развёрнутым активным окном
@@ -46,6 +48,8 @@ pub struct PodokonnikFxSettings {
     pub dozer: bool,
     /// как часто приезжает, секунд; 0 — когда снега накопится
     pub dozer_every: i32,
+    /// 6.1.4: снегоуборщик чистит и верх окон (где снега больше всего), а не только панель задач
+    pub dozer_windows: bool,
     /// праздники: 0 — выкл, 1 — по датам, 2…10 — праздник (номер + 1)
     pub holiday_mode: i32,
     /// отсчёт до Нового года и поздравления над часами
@@ -115,6 +119,7 @@ impl Default for PodokonnikFxSettings {
             fireflies: 0,
             caps_windows: false,
             caps_taskbar: false,
+            caps_height: 0,
             hide_fullscreen: true,
             hide_maximized: false,
             bg_only: false,
@@ -125,6 +130,7 @@ impl Default for PodokonnikFxSettings {
             snowmen: true,
             dozer: true,
             dozer_every: 0,
+            dozer_windows: false,
             holiday_mode: 0,
             countdown: true,
             cust_day: 0,
@@ -335,6 +341,8 @@ pub struct PodokonnikMusicSettings {
     pub repeat_one: bool,
     /// пауза, пока окно на весь экран
     pub pause_fullscreen: bool,
+    /// 6.1.4: играть только на рабочем столе — пауза, пока открыта программа (в фокусе её окно)
+    pub desktop_only: bool,
     /// играть всегда — и когда открыта игра (не ставить на паузу и не выключать в игровом режиме)
     pub always_play: bool,
     /// радио играет
@@ -360,6 +368,7 @@ impl Default for PodokonnikMusicSettings {
             repeat: true,
             repeat_one: false,
             pause_fullscreen: true,
+            desktop_only: false,
             always_play: false,
             radio_on: false,
             radio_station: 0,
@@ -484,6 +493,9 @@ pub struct PodokonnikWindows {
     pub anim_ms: u32,
     /// программы, которые не трогаем (имя .exe)
     pub exclude: Vec<String>,
+    /// 6.1.4: свой цвет выделения Windows (рамка выделения на рабочем столе и в Проводнике, выделенный текст),
+    /// «#rrggbb»; пусто — как в Windows
+    pub sel_color: String,
 }
 
 impl Default for PodokonnikWindows {
@@ -496,6 +508,7 @@ impl Default for PodokonnikWindows {
             anim: 0,
             anim_ms: 260,
             exclude: Vec::new(),
+            sel_color: String::new(),
         }
     }
 }

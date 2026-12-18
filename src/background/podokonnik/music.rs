@@ -90,6 +90,8 @@ struct Music {
     status: String,
     /// стоит на паузе из-за полноэкранного окна
     hold_fs: bool,
+    /// 6.1.4: пауза потому, что открыта программа («Только на рабочем столе»), а не игра на весь экран
+    hold_desk: bool,
     /// когда сработает таймер сна
     sleep_at: Option<Instant>,
     /// мелодия, которую ждём из скачивания
@@ -112,6 +114,7 @@ impl Music {
             title: String::new(),
             status: String::new(),
             hold_fs: false,
+            hold_desk: false,
             sleep_at: None,
             waiting: false,
             fails: 0,
@@ -172,7 +175,7 @@ impl Music {
         self.waiting = false;
         if self.hold_fs {
             cmd.action = "pause".into();
-            self.status = "paused".into();
+            self.status = if self.hold_desk { "paused_desk".into() } else { "paused".into() };
             return cmd;
         }
         if self.s.radio_on {
@@ -280,8 +283,13 @@ fn tick(minute: bool) {
         let mut m = MUSIC.lock();
         let active = m.s.on || m.s.radio_on;
         let fs = active && m.s.pause_fullscreen && !m.s.always_play && win::fullscreen_app();
-        if fs != m.hold_fs {
-            m.hold_fs = fs;
+        // 6.1.4: «Только на рабочем столе» — пауза, пока в фокусе окно программы
+        let desk = active && m.s.desktop_only && !m.s.always_play && !win::desktop_focused();
+        let hold = fs || desk;
+        let by_desk = desk && !fs;
+        if hold != m.hold_fs || by_desk != m.hold_desk {
+            m.hold_fs = hold;
+            m.hold_desk = by_desk;
             resend = true;
         }
         if m.sleep_at.is_some_and(|t| Instant::now() >= t) {
@@ -726,10 +734,36 @@ fn import_5x() -> PodokonnikMusicSettings {
     s
 }
 
+/// окна самого рабочего стола и панели задач Windows
+fn is_desktop_class(class: &str) -> bool {
+    matches!(class, "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd")
+}
+
 mod win {
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
     use windows::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect};
+
+    /// 6.1.4: сейчас «на рабочем столе»: в фокусе сам рабочий стол, панель задач или окно Подоконника
+    /// (док, верхняя панель, «Пуск», настройки) — а не программа
+    pub fn desktop_focused() -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        unsafe {
+            let hwnd: HWND = GetForegroundWindow();
+            if hwnd.0.is_null() {
+                return true;
+            }
+            let mut buf = [0u16; 64];
+            let n = GetClassNameW(hwnd, &mut buf) as usize;
+            let class = String::from_utf16_lossy(&buf[..n.min(buf.len())]);
+            if super::is_desktop_class(&class) {
+                return true;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            pid == std::process::id()
+        }
+    }
 
     /// активное окно занимает весь свой монитор (игра, видео на весь экран)
     pub fn fullscreen_app() -> bool {
@@ -769,5 +803,12 @@ mod tests {
             assert!(playlist(sea).len() >= 6, "season {sea}");
         }
         assert_eq!(TRACKS.len(), 39);
+    }
+
+    #[test]
+    fn desktop_windows() {
+        assert!(is_desktop_class("Progman"));
+        assert!(is_desktop_class("WorkerW"));
+        assert!(!is_desktop_class("Chrome_WidgetWin_1"));
     }
 }

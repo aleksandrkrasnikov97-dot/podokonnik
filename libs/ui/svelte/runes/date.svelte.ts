@@ -1,4 +1,5 @@
 import moment from "moment";
+import { splitClockFormat } from "../utils/clockFormat.ts";
 
 const momentJsLangMap: Record<string, string> = { no: "nb" };
 
@@ -40,6 +41,14 @@ const _formatedDate = $derived.by(() => {
   return moment(_date).locale(lang).format(_dateFormat);
 });
 
+// Подоконник 6.1.4: часы на доке — тот же формат, в две строки (время сверху, дата снизу)
+const _clock = $derived.by(() => {
+  const lang = momentJsLangMap[_dateLang] || _dateLang.toLowerCase();
+  const { time, date } = splitClockFormat(_dateFormat);
+  const m = moment(_date).locale(lang);
+  return { time: time ? m.format(time) : "", date: date ? m.format(date) : "" };
+});
+
 class DateState {
   get date() {
     return _date;
@@ -47,6 +56,11 @@ class DateState {
 
   get formatedDate() {
     return _formatedDate;
+  }
+
+  /** время и дата отдельно — для часов на доке */
+  get clock() {
+    return _clock;
   }
 
   setFormat(format: string) {

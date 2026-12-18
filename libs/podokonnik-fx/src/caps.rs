@@ -136,10 +136,12 @@ impl Cap {
         if n == 0 {
             return;
         }
-        let lo = (j - 18).max(0);
-        let hi = (j + 18).min(n - 1);
+        // высокие сугробы (настройка «Высота сугробов») осыпаются дальше и дольше, иначе на склонах остаются ступеньки
+        let (reach, sweeps) = if md > 60.0 { (40, 20) } else { (18, 6) };
+        let lo = (j - reach).max(0);
+        let hi = (j + reach).min(n - 1);
         let repose = CW as f32 * 0.45;
-        for _ in 0..6 {
+        for _ in 0..sweeps {
             for k in lo..hi {
                 let (k0, k1) = (k as usize, k as usize + 1);
                 let diff = self.d[k0] - self.d[k1];
@@ -158,8 +160,9 @@ impl Cap {
             let edge = ((k.min(n - 1 - k)) as f32 + 0.6) * CW as f32 * 0.9 + 0.6;
             let mut lim = md.min(edge);
             if self.round_r > 0.0 && (k as usize) < self.base.len() && self.base[k as usize] > 0.0 {
-                lim =
-                    lim.min(md * (1.0 - self.base[k as usize] / self.round_r).max(0.0) * 0.8 + 0.4);
+                // на скруглённом углу снег не держится и у высоких сугробов: потолок — от радиуса угла
+                let corner = md.min(self.round_r * 3.0);
+                lim = lim.min(corner * (1.0 - self.base[k as usize] / self.round_r).max(0.0) * 0.8 + 0.4);
             }
             if self.d[k as usize] > lim {
                 self.d[k as usize] = lim;
@@ -231,6 +234,20 @@ pub fn max_depth(season: i32, taskbar: bool, s: f32) -> f32 {
     }
 }
 
+/// 6.1.4: потолок сугроба с учётом настройки «Высота сугробов» (только зимой: трава и листва — как были).
+/// «Без ограничения» — потолка нет, форму держит только склон (угол откоса) и края окна.
+pub fn snow_depth(season: i32, taskbar: bool, s: f32, height: i32) -> f32 {
+    let md = max_depth(season, taskbar, s);
+    if season != SEA_WINTER {
+        return md;
+    }
+    match height {
+        1 => md * 3.0,
+        2 => 100_000.0 * s,
+        _ => md,
+    }
+}
+
 #[inline]
 pub fn hash2(x: i32, y: i32) -> u32 {
     let mut h = (x as u32)
@@ -271,6 +288,41 @@ mod tests {
         for k in 0..c.d.len() - 1 {
             assert!((c.d[k] - c.d[k + 1]).abs() <= CW as f32 * 0.45 + 1e-3);
         }
+    }
+
+    /// засыпаем окно снегом по всей ширине и смотрим, какой вышел сугроб
+    fn heap(height: i32, round: f32) -> Cap {
+        let mut c = cap(400);
+        c.round_r = round;
+        c.compute_base();
+        let md = snow_depth(SEA_WINTER, false, 1.0, height);
+        for i in 0..40_000 {
+            c.deposit((i * 37 % c.n()) as i32, 2.0, md);
+        }
+        c
+    }
+
+    #[test]
+    fn drift_height_setting() {
+        let top = |c: &Cap| c.d.iter().cloned().fold(0.0, f32::max);
+        let normal = top(&heap(0, 0.0));
+        let high = top(&heap(1, 0.0));
+        let free = top(&heap(2, 0.0));
+        assert!(normal <= 13.0 + 1e-3);
+        assert!(high > 13.0 && high <= 39.0 + 1e-3, "{high}");
+        assert!(free > 39.0, "{free}");
+        let c = heap(2, 0.0);
+        let n = c.d.len();
+        let slope = (0..n - 1).map(|k| (c.d[k] - c.d[k + 1]).abs()).fold(0.0, f32::max);
+        let bump = (1..n - 1).map(|k| (c.d[k - 1] - 2.0 * c.d[k] + c.d[k + 1]).abs()).fold(0.0, f32::max);
+        // ровный холм без ступенек: не круче, чем у краёв обычных сугробов, и без резких изломов
+        assert!(slope <= CW as f32 * 0.9 + 1e-3, "{slope}");
+        assert!(bump <= 1.2, "{bump}");
+        // трава и листва — как были
+        assert_eq!(snow_depth(SEA_SUMMER, false, 1.0, 2), max_depth(SEA_SUMMER, false, 1.0));
+        // на скруглённых углах снег не держится и у высоких сугробов
+        let r = heap(2, 8.0);
+        assert!(r.d[0] <= 8.0 * 3.0 * 0.8 + 0.4 + 1e-3 && r.d[0] < 3.0, "{}", r.d[0]);
     }
 
     #[test]

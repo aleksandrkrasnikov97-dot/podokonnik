@@ -1,7 +1,7 @@
 // Подоконник: окна других программ — стекло, прозрачность и анимация появления (как на Mac).
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import type { PodokonnikWindows } from "@seelen-ui/lib/types";
-import { Select } from "antd";
+import { ColorPicker, Select } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -54,6 +54,27 @@ export function WindowsFxPage() {
         </PkRow>
         <PkRow title={t("podokonnik.win.dark")} desc={t("podokonnik.win.dark_d")} off={!s.glass}>
           <PkSwitch value={s.darkTitles} onChange={(darkTitles) => save({ darkTitles })} />
+        </PkRow>
+      </PkGroup>
+
+      <PkH2>{t("podokonnik.win.sel_h")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.win.sel")} desc={t("podokonnik.win.sel_d")}>
+          <PkSeg
+            value={s.selColor ? 1 : 0}
+            onChange={(v) => save({ selColor: v ? (s.selColor || "#ff6aa8") : "" })}
+            options={[
+              { value: 0, label: t("podokonnik.win.sel_win") },
+              { value: 1, label: t("podokonnik.win.sel_own") },
+            ]}
+          />
+          {s.selColor && (
+            <ColorPicker
+              value={s.selColor}
+              disabledAlpha
+              onChangeComplete={(c) => save({ selColor: c.toHexString().slice(0, 7) })}
+            />
+          )}
         </PkRow>
       </PkGroup>
 

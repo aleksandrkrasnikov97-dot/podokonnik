@@ -286,7 +286,7 @@ impl Engine {
                         for k in n.saturating_sub(10)..n {
                             c.d[k] = 0.0;
                         }
-                        let md = max_depth(self.season, c.taskbar, s);
+                        let md = snow_depth(self.season, c.taskbar, s, self.set.caps_height);
                         if n > 0 {
                             c.relax(n as i32 - 1, md);
                         }
@@ -702,6 +702,7 @@ impl Engine {
     fn collide_snow(&mut self, p: &P, y_prev: f32) -> bool {
         let s = self.s;
         let season = self.season;
+        let height = self.set.caps_height;
         for wi in &self.wins {
             let Some(c) = self.caps.get_mut(&wi.h) else {
                 continue;
@@ -723,7 +724,7 @@ impl Engine {
                     p.r * 0.85
                 };
                 let k = self.rng.range(0.7, 1.3);
-                let md = max_depth(season, c.taskbar, s);
+                let md = snow_depth(season, c.taskbar, s, height);
                 c.deposit(j, amt * k, md);
                 return true;
             }
@@ -1262,6 +1263,9 @@ impl Engine {
         }
     }
 
+    /// сугроб: белый сверху, голубоватый к низу, с мягкой тенью у края окна.
+    /// 6.1.4: каждый столбик — одним вызовом vspan (проверки и отметки плиток один раз на столбик): высокие сугробы
+    /// (настройка «Высота сугробов») — это сотни тысяч пикселей за кадр. Картинка та же, что раньше.
     fn draw_snow_cap(&self, cv: &mut Canvas, c: &Cap, w: &World) {
         let n = c.n();
         let left = c.r.l - w.vx;
@@ -1270,20 +1274,12 @@ impl Engine {
                 continue;
             }
             let d0 = c.smooth_d(j);
-            let d1 = if j + 1 < n && c.vis[(j + 1) as usize] != 0 {
-                c.smooth_d(j + 1)
-            } else {
-                d0
-            };
+            let d1 = if j + 1 < n && c.vis[(j + 1) as usize] != 0 { c.smooth_d(j + 1) } else { d0 };
             if d0 < 0.2 && d1 < 0.2 {
                 continue;
             }
             let e0 = c.edge_y(j) - w.vy as f32;
-            let e1 = if j + 1 < n {
-                c.edge_y(j + 1) - w.vy as f32
-            } else {
-                e0
-            };
+            let e1 = if j + 1 < n { c.edge_y(j + 1) - w.vy as f32 } else { e0 };
             for px in 0..CW {
                 let x = left + j * CW + px;
                 if x < 0 || x >= cv.w {
@@ -1298,31 +1294,21 @@ impl Engine {
                 let y_top = edge - h;
                 let ys = y_top.floor() as i32;
                 let ye = edge.ceil() as i32;
-                for y in ys..ye {
-                    if y < 0 || y >= cv.h {
-                        continue;
-                    }
-                    let mut a = 1.0;
-                    if y == ys {
-                        a = 1.0 - (y_top - ys as f32);
-                    }
+                let inv_h = 1.0 / h.max(1.0);
+                let a_top = 1.0 - (y_top - ys as f32);
+                cv.vspan(x, ys, ye, |y| {
+                    let mut a = if y == ys { a_top } else { 1.0 };
                     if y == ye - 1 {
                         a = f32::min(a, edge - y as f32);
                     }
                     if a <= 0.0 {
-                        continue;
+                        return (0.0, 0.0, 0.0, 0.0);
                     }
-                    let f = ((y as f32 - y_top) / h.max(1.0)).clamp(0.0, 1.0);
+                    let f = ((y as f32 - y_top) * inv_h).clamp(0.0, 1.0);
                     let k = f * f;
-                    cv.blend(
-                        x,
-                        y,
-                        253.0 - 32.0 * k,
-                        254.0 - 24.0 * k,
-                        255.0 - 10.0 * k,
-                        a * 0.98,
-                    );
-                }
+                    (253.0 - 32.0 * k, 254.0 - 24.0 * k, 255.0 - 10.0 * k, a * 0.98)
+                });
+                // тень по краю окна — поверх снега этого столбика, как раньше
                 let sy = edge.floor() as i32;
                 if h > 1.0 && sy >= 0 && sy < cv.h {
                     cv.blend(x, sy, 20.0, 30.0, 50.0, 0.12);
@@ -1840,5 +1826,180 @@ pub fn auto_season(month: i32) -> i32 {
         3..=5 => SEA_SPRING,
         6..=8 => SEA_SUMMER,
         _ => SEA_AUTUMN,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::draw::Canvas;
+    use crate::holidays::LocalTime;
+
+    /// как сугроб рисовался до 6.1.4 — по пикселю, столбиками
+    fn old_snow_cap(cv: &mut Canvas, c: &Cap, w: &World) {
+        let n = c.n();
+        let left = c.r.l - w.vx;
+        for j in 0..n {
+            if c.vis[j as usize] == 0 {
+                continue;
+            }
+            let d0 = c.smooth_d(j);
+            let d1 = if j + 1 < n && c.vis[(j + 1) as usize] != 0 { c.smooth_d(j + 1) } else { d0 };
+            if d0 < 0.2 && d1 < 0.2 {
+                continue;
+            }
+            let e0 = c.edge_y(j) - w.vy as f32;
+            let e1 = if j + 1 < n { c.edge_y(j + 1) - w.vy as f32 } else { e0 };
+            for px in 0..CW {
+                let x = left + j * CW + px;
+                if x < 0 || x >= cv.w {
+                    continue;
+                }
+                let t = (px as f32 + 0.5) / CW as f32;
+                let h = d0 * (1.0 - t) + d1 * t;
+                if h < 0.2 {
+                    continue;
+                }
+                let edge = e0 * (1.0 - t) + e1 * t;
+                let y_top = edge - h;
+                let ys = y_top.floor() as i32;
+                let ye = edge.ceil() as i32;
+                for y in ys..ye {
+                    if y < 0 || y >= cv.h {
+                        continue;
+                    }
+                    let mut a = 1.0;
+                    if y == ys {
+                        a = 1.0 - (y_top - ys as f32);
+                    }
+                    if y == ye - 1 {
+                        a = f32::min(a, edge - y as f32);
+                    }
+                    if a <= 0.0 {
+                        continue;
+                    }
+                    let f = ((y as f32 - y_top) / h.max(1.0)).clamp(0.0, 1.0);
+                    let k = f * f;
+                    cv.blend(x, y, 253.0 - 32.0 * k, 254.0 - 24.0 * k, 255.0 - 10.0 * k, a * 0.98);
+                }
+                let sy = edge.floor() as i32;
+                if h > 1.0 && sy >= 0 && sy < cv.h {
+                    cv.blend(x, sy, 20.0, 30.0, 50.0, 0.12);
+                }
+            }
+        }
+    }
+
+    fn canvas(buf: &mut Vec<u32>, w: i32, h: i32) -> Canvas {
+        let mut cv = Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        cv
+    }
+
+    #[test]
+    fn row_wise_drifts_look_the_same() {
+        let (w, h) = (640, 480);
+        let r = Rect { l: 0, t: 0, r: w, b: h };
+        let wd = World {
+            vx: 0,
+            vy: 0,
+            w,
+            h,
+            mons: vec![r],
+            cursor: (0, 0),
+            hour: 12,
+            now: LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 },
+            work: r,
+            works: vec![r],
+        };
+        let eng = Engine::new(1.0, 8.0, crate::FxSettings::default(), 3);
+        let mut rng = 12345u32;
+        let mut rnd = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            (rng % 10_000) as f32 / 10_000.0
+        };
+        for case in 0..6 {
+            // окно частично за краем кадра, со скруглёнными углами, местами закрыто (vis = 0), с высоким холмом
+            let mut c = Cap {
+                h: 1,
+                r: Rect { l: -40 + case * 30, t: 300 - case * 20, r: 560 + case * 20, b: 470 },
+                round_r: if case % 2 == 0 { 8.0 } else { 0.0 },
+                ..Default::default()
+            };
+            let n = (c.r.w() / CW) as usize;
+            c.d = (0..n).map(|k| ((k.min(n - 1 - k)) as f32 * 0.9).min(30.0 + case as f32 * 60.0) + rnd() * 3.0).collect();
+            c.vis = (0..n).map(|k| if (k / 37) % 5 == 3 { 0 } else { 1 }).collect();
+            c.compute_base();
+            let (mut a, mut b) = (vec![0u32; (w * h) as usize], vec![0u32; (w * h) as usize]);
+            for (i, p) in a.iter_mut().enumerate() {
+                *p = if i % 7 == 0 { 0x4020_3040 } else { 0 };
+            }
+            b.copy_from_slice(&a);
+            let mut ca = canvas(&mut a, w, h);
+            let mut cb = canvas(&mut b, w, h);
+            if case >= 3 {
+                // «только по рабочему столу» и «дыра» под игру
+                for cv in [&mut ca, &mut cb] {
+                    cv.under = Some(vec![(100, 0, 220, 400), (400, 250, 640, 300)]);
+                    cv.hole = (500, 0, 560, 480);
+                }
+            }
+            old_snow_cap(&mut ca, &c, &wd);
+            eng.draw_snow_cap(&mut cb, &c, &wd);
+            let diff = a.iter().zip(b.iter()).filter(|(x, y)| x != y).count();
+            assert_eq!(diff, 0, "case {case}: {diff} pixels differ");
+            // всё нарисованное попадает в отмеченные места (их стирают в следующем кадре); лишнего — не больше
+            // пары пикселей по краю, где снег почти прозрачный
+            for k in 0..ca.tile_now.len() {
+                let (o, nw) = (ca.tile_box[k], cb.tile_box[k]);
+                if o.x0 > o.x1 {
+                    continue;
+                }
+                assert_eq!(cb.tile_now[k], 1, "case {case}: tile {k} not marked");
+                assert!(nw.x0 <= o.x0 && nw.x1 >= o.x1 && nw.y0 <= o.y0 && nw.y1 >= o.y1, "case {case}: tile {k}");
+                assert!(o.x0 - nw.x0 <= 2 && nw.x1 - o.x1 <= 2 && o.y0 - nw.y0 <= 2 && nw.y1 - o.y1 <= 2, "case {case}: tile {k} too wide");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod perf {
+    use super::*;
+    use crate::draw::Canvas;
+    use crate::holidays::LocalTime;
+
+    #[test]
+    #[ignore]
+    fn time_snow_cap_only() {
+        let (w, h) = (1920, 1080);
+        let r = Rect { l: 0, t: 0, r: w, b: h };
+        let wd = World { vx: 0, vy: 0, w, h, mons: vec![r], cursor: (0, 0), hour: 12,
+            now: LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 }, work: r, works: vec![r] };
+        let eng = Engine::new(1.0, 8.0, crate::FxSettings::default(), 3);
+        let mut c = Cap { h: 1, r: Rect { l: 0, t: 1032, r: 1920, b: 1080 }, ..Default::default() };
+        let n = (c.r.w() / CW) as usize;
+        c.d = (0..n).map(|k| (k.min(n - 1 - k)) as f32 * 0.9 + 1.2).collect();
+        c.vis = vec![1; n];
+        c.compute_base();
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut cv = Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        let t = std::time::Instant::now();
+        for _ in 0..50 {
+            cv.clear_dirty();
+            eng.draw_snow_cap(&mut cv, &c, &wd);
+        }
+        let px: f32 = c.d.iter().sum::<f32>() * CW as f32;
+        let ms = t.elapsed().as_secs_f64() / 50.0 * 1e3;
+        println!("только сугроб панели: {ms:.3} мс, {:.0} тыс. пикселей, {:.2} нс/пиксель", px / 1000.0, ms * 1e6 / px as f64);
     }
 }

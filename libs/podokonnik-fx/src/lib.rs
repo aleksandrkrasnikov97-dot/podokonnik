@@ -46,6 +46,8 @@ pub struct FxSettings {
     pub caps_windows: bool,
     /// сугробы на панели задач
     pub caps_taskbar: bool,
+    /// 6.1.4: высота сугробов зимой: 0 — обычные, 1 — высокие (втрое), 2 — без ограничения (держит только склон)
+    pub caps_height: i32,
     /// прятать в играх и видео на весь экран
     pub hide_fullscreen: bool,
     /// прятать над развёрнутым активным окном
@@ -66,6 +68,8 @@ pub struct FxSettings {
     pub dozer: bool,
     /// как часто приезжает, секунд; 0 — когда снега накопится
     pub dozer_every: i32,
+    /// 6.1.4: снегоуборщик чистит и верх окон (где снега больше всего), а не только панель задач
+    pub dozer_windows: bool,
     /// праздники: 0 — выкл, 1 — по датам, 2…10 — праздник (номер + 1)
     pub holiday_mode: i32,
     /// отсчёт до Нового года и поздравления над часами
@@ -130,6 +134,7 @@ impl Default for FxSettings {
             fireflies: 1,
             caps_windows: true,
             caps_taskbar: true,
+            caps_height: 0,
             hide_fullscreen: true,
             hide_maximized: false,
             bg_only: false,
@@ -140,6 +145,7 @@ impl Default for FxSettings {
             snowmen: true,
             dozer: false,
             dozer_every: 0,
+            dozer_windows: false,
             holiday_mode: 1,
             countdown: true,
             cust_day: 0,

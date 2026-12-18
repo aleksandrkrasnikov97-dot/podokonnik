@@ -20,6 +20,8 @@ const WidgetConfigSchema = z.object({
   showVolumeChange: z.boolean(),
   showBrightnessChange: z.boolean(),
   showMediaPlayerChange: z.boolean(),
+  /** Подоконник 6.1.4: окно с песней висит, пока трек играет */
+  mediaWholeTrack: z.boolean().optional(),
   showWorkspaceChange: z.boolean(),
   showNotifications: z.boolean(),
 });

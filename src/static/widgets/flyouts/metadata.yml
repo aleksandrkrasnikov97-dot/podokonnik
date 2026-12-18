@@ -74,6 +74,12 @@ settings:
           label: !extend i18n/settings/show-media-player-change.yml
           defaultValue: true
 
+        # Подоконник 6.1.4: окно с песней не прячется, пока трек играет
+        - type: switch
+          key: mediaWholeTrack
+          label: !extend i18n/settings/media-whole-track.yml
+          defaultValue: false
+
         - type: switch
           key: showWorkspaceChange
           label: !extend i18n/settings/show-workspace-change.yml

@@ -74,6 +74,9 @@
   nsExec::Exec "taskkill.exe /F /T /IM seelen-ui.exe"
   Pop $0
   Sleep 1500
+  ; Подоконник 6.1.4: вернуть цвет выделения Windows (если меняли в «Окнах»)
+  IfFileExists "$INSTDIR\seelen-ui.exe" 0 +2
+    ExecWait '"$INSTDIR\seelen-ui.exe" --pk-restore-colors'
   ; Подоконник: при удалении вернуть Windows как было — курсоры, тему панели задач и «Пуска», значки
   IfFileExists "$INSTDIR\podokonnik-restore.exe" 0 podokonnik_restore_done
     DetailPrint 'Podokonnik: restoring cursors, taskbar theme and icons'

@@ -4,7 +4,7 @@
 import { invoke, SeelenCommand, SupportedLanguages } from "@seelen-ui/lib";
 import { PerformanceMode } from "@seelen-ui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
-import { Button, Input, InputNumber, Modal, Select } from "antd";
+import { Button, InputNumber, Modal, Select } from "antd";
 import { useEffect, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -14,7 +14,6 @@ import { PkGroup, PkH2, PkRow, PkSeg, PkSwitch } from "../../components/pk/index
 import { startup } from "../shared/tauri/infra.ts";
 import { autostart } from "../../state/system.ts";
 import {
-  getDateFormat,
   getHardwareAcceleration,
   getLanguage,
   getPerformanceMode,
@@ -22,7 +21,6 @@ import {
   getStartOfWeek,
   getSuspendOnGameMode,
   patchPerformanceMode,
-  setDateFormat,
   setHardwareAcceleration,
   setLanguage,
   setPollingInterval,
@@ -32,6 +30,7 @@ import {
 import { Colors } from "../general/infra/Colors.tsx";
 import { SaverRows } from "./infra.tsx";
 import { BackupRow, VersionsRow } from "./data.tsx";
+import { ClockFormatRow } from "./clock.tsx";
 import { FxPerformanceRows } from "../podokonnik/infra.tsx";
 import { fxSettings, loadFxSettings, patchFxSettings } from "../podokonnik/application.ts";
 import { getUnstableOptimizations, setUnstableOptimizations } from "../developer/application.ts";
@@ -90,14 +89,7 @@ export function SettingsPage() {
             onSelect={(v) => setLanguage(v)}
           />
         </PkRow>
-        <PkRow title={t("general.date_format")} desc={t("podokonnik.set.date_d")}>
-          <Input
-            style={{ width: 200 }}
-            placeholder="YYYY-MM-DD"
-            value={getDateFormat()}
-            onChange={(e) => setDateFormat(e.currentTarget.value)}
-          />
-        </PkRow>
+        <ClockFormatRow />
         <PkRow title={t("general.start_of_week")}>
           <Select
             style={{ width: 200 }}

@@ -25,6 +25,7 @@ mod video_lite;
 mod vpn;
 pub mod update;
 pub mod saver;
+pub mod selcolor;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;

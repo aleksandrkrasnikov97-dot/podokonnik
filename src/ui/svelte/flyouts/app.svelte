@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Widget } from "@seelen-ui/lib";
+  import { invoke, SeelenCommand, SeelenEvent, subscribe, Widget } from "@seelen-ui/lib";
   import { NotificationsMode } from "@seelen-ui/lib/types";
 
   import { state as gState } from "./state/mod.svelte";
@@ -29,6 +29,17 @@
   let recomendedPlayer = $derived.by(() => {
     return gState.mediaPlaying.find((p) => p.default);
   });
+
+  // Подоконник 6.1.4: «Окно с песней — пока играет трек». Не прячем его по таймеру, пока песня играет;
+  // прячем на паузе и над игрой/видео на весь экран (а потом показываем снова).
+  let wholeTrack = $derived(ConfigState.config.mediaWholeTrack === true && ConfigState.config.showMediaPlayerChange);
+  let songPlaying = $derived(!!recomendedPlayer?.playing);
+  let focusedFullscreen = $state(false);
+  const desktopClasses = ["WorkerW", "Progman", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+  const onFocus = (f: { isFullscreened: boolean; class: string } | null) =>
+    (focusedFullscreen = !!f?.isFullscreened && !desktopClasses.includes(f.class));
+  invoke(SeelenCommand.GetFocusedApp).then(onFocus).catch(() => {});
+  subscribe(SeelenEvent.GlobalFocusChanged, (e) => onFocus(e.payload));
 
   let vd = $derived.by(() => {
     if (RendererState.primary) {
@@ -76,10 +87,17 @@
     activeWorkspace,
     notificationId,
     shortcutsPaused,
+    songPlaying,
+    focusedFullscreen,
   };
 
   const hideWithDelay = $derived(
     debounce(() => {
+      // песня всё ещё играет — после громкости/яркости возвращаемся к ней, а не прячемся
+      if (wholeTrack && songPlaying && !focusedFullscreen && recomendedPlayer && !isDnd) {
+        lastChanged = "mediaPlaying";
+        return;
+      }
       RendererState.showing = false;
     }, ConfigState.config.timeToShow * 1000),
   );
@@ -147,7 +165,32 @@
 
     if (somethingChanged) {
       RendererState.showing = true;
-      hideWithDelay();
+      if (wholeTrack && lastChanged === "mediaPlaying" && songPlaying && !focusedFullscreen) {
+        hideWithDelay.cancel();
+      } else {
+        hideWithDelay();
+      }
+    }
+
+    // песню снова включили — окно снова с ней
+    if (wholeTrack && !prev.songPlaying && songPlaying && recomendedPlayer && !focusedFullscreen && !isDnd) {
+      lastChanged = "mediaPlaying";
+      RendererState.showing = true;
+      hideWithDelay.cancel();
+    }
+
+    if (wholeTrack && lastChanged === "mediaPlaying") {
+      if (prev.songPlaying && !songPlaying) {
+        // пауза или стоп — спрячется через обычное время
+        hideWithDelay();
+      }
+      if (focusedFullscreen && !prev.focusedFullscreen && RendererState.showing) {
+        hideWithDelay.cancel();
+        RendererState.showing = false;
+      } else if (!focusedFullscreen && prev.focusedFullscreen && songPlaying && recomendedPlayer && !isDnd) {
+        RendererState.showing = true;
+        hideWithDelay.cancel();
+      }
     }
 
     // Hide immediately when the currently displayed flyout loses its data source.
@@ -166,6 +209,8 @@
     prev.activeWorkspace = activeWorkspace;
     prev.notificationId = notificationId;
     prev.shortcutsPaused = shortcutsPaused;
+    prev.songPlaying = songPlaying;
+    prev.focusedFullscreen = focusedFullscreen;
   });
 </script>
 

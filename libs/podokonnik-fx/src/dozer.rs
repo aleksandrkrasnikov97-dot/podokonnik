@@ -5,7 +5,7 @@
 use crate::caps::{CW, Cap, SEA_AUTUMN, SEA_SPRING, SEA_SUMMER, max_depth};
 use crate::draw::Canvas;
 use crate::engine::{Engine, P, T_BIT, T_CLUMP, T_LEAF, World};
-use crate::play::BallState;
+use crate::play::{Ball, BallState};
 
 const PI: f32 = std::f32::consts::PI;
 
@@ -70,6 +70,46 @@ const LEAVES: [(f32, f32, f32); 5] =
 impl Engine {
     fn mows(&self) -> bool {
         self.season == SEA_SPRING || self.season == SEA_SUMMER
+    }
+
+    /// насколько завален край: средняя толщина снега на видной части / обычный предел (0 — чисто)
+    fn fullness(&self, c: &Cap) -> f32 {
+        let (mut sum, mut v) = (0.0, 0);
+        for j in 0..c.n() as usize {
+            if c.vis[j] != 0 {
+                sum += c.d[j];
+                v += 1;
+            }
+        }
+        if v == 0 {
+            return 0.0;
+        }
+        sum / v as f32 / max_depth(self.season, c.taskbar, self.s)
+    }
+
+    /// 6.1.4: куда ехать — панель задач или (если включено «Чистит и окна») верх окна, где снега больше всего.
+    /// Окно — только целиком видное сверху, горизонтально широкое и не развёрнутое на весь экран.
+    fn dozer_target(&self, w: &World) -> Option<isize> {
+        let tb = self.dozer_cap(w);
+        if !self.set.dozer_windows || self.mows() {
+            return tb;
+        }
+        let s = self.s;
+        let mut best = tb.and_then(|h| self.caps.get(&h)).map(|c| (c.h, self.fullness(c)));
+        for wi in &self.wins {
+            let Some(c) = self.caps.get(&wi.h) else { continue };
+            if c.taskbar || c.no_snow || c.zoomed || c.n() == 0 {
+                continue;
+            }
+            if ((c.r.w()) as f32) < 200.0 * s || c.vis.iter().any(|&v| v == 0) {
+                continue;
+            }
+            let f = self.fullness(c);
+            if best.is_none_or(|(_, bf)| f > bf + 0.05) {
+                best = Some((c.h, f));
+            }
+        }
+        best.map(|(h, _)| h)
     }
 
     /// панель задач для поездки: сначала главного монитора (если её знаем), горизонтальная и видная
@@ -168,7 +208,7 @@ impl Engine {
         if !self.dozer.active {
             self.dozer.cooldown -= dt;
             self.dozer.timer += dt;
-            let Some(h) = self.dozer_cap(w) else {
+            let Some(h) = self.dozer_target(w) else {
                 self.dozer.requested = false;
                 return;
             };
@@ -179,16 +219,8 @@ impl Engine {
                 go = true;
             }
             if !go && on && every == 0 && self.dozer.cooldown <= 0.0 {
-                let c = &self.caps[&h];
-                let (mut sum, mut v) = (0.0, 0);
-                for j in 0..c.n() as usize {
-                    if c.vis[j] != 0 {
-                        sum += c.d[j];
-                        v += 1;
-                    }
-                }
-                let md = max_depth(self.season, true, s);
-                if v > 0 && sum / v as f32 > (if self.mows() { 0.8 } else { 0.5 }) * md {
+                let full = self.fullness(&self.caps[&h]);
+                if full > if self.mows() { 0.8 } else { 0.5 } {
                     go = true;
                 }
             }
@@ -300,22 +332,8 @@ impl Engine {
                 x < lo || x > hi
             });
         }
-        // снеговики и снежки на пути — в сторону
-        let h = c.h;
-        for i in 0..self.play.balls.len() {
-            let b = &self.play.balls[i];
-            if b.dead || b.state != BallState::Rest || b.below >= 0 || b.cap != h {
-                continue;
-            }
-            if b.x > front - b.r && b.x < front + b.r {
-                let (vx, vy) = (dirf * self.rng.range(250.0, 420.0) * s, self.rng.range(-380.0, -220.0) * s);
-                let b = &mut self.play.balls[i];
-                b.state = BallState::Fly;
-                b.cap = 0;
-                b.vx = vx;
-                b.vy = vy;
-            }
-        }
+        // 6.1.4: снеговики и снежки на пути едут перед ковшом (раньше разлетались и разбивались) и остаются у края
+        push_balls(&mut self.play.balls, c, rear, front, dirf);
         let max_pile = PI * (15.0 * s) * (15.0 * s);
         if self.dozer.pile > max_pile {
             // куча слишком большая — сыплется через край
@@ -465,6 +483,30 @@ impl Engine {
 
 /// прямоугольник со сглаженными краями (углы могут идти в любом порядке)
 #[allow(clippy::too_many_arguments)]
+/// снеговики и снежки, лежащие на этом краю перед ковшом (или под машиной), сдвигаются вперёд — один толкает
+/// другой; дальше края не уезжают. Шары, что стоят на других шарах, едут вместе с нижним.
+pub fn push_balls(balls: &mut [Ball], c: &Cap, rear: f32, front: f32, dirf: f32) {
+    let (left, right) = (c.r.l as f32, c.r.r as f32);
+    let mut order: Vec<usize> = (0..balls.len())
+        .filter(|&i| {
+            let b = &balls[i];
+            !b.dead && b.state == BallState::Rest && b.below < 0 && b.cap == c.h && (b.x - rear) * dirf > 0.0
+        })
+        .collect();
+    order.sort_by(|&a, &b| ((balls[a].x - front) * dirf).total_cmp(&((balls[b].x - front) * dirf)));
+    let mut wall = front;
+    for i in order {
+        let b = &mut balls[i];
+        let back = b.x - dirf * b.r * 0.9;
+        if (back - wall) * dirf < 0.0 {
+            let x = (wall + dirf * b.r * 0.9).clamp(left + b.r, (right - b.r).max(left + b.r));
+            b.x = x;
+            b.rel_x = x - left;
+        }
+        wall = b.x + dirf * b.r * 0.9;
+    }
+}
+
 pub fn fill_rect(cv: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, r: f32, g: f32, b: f32) {
     let (l, rr) = (x0.min(x1), x0.max(x1));
     let (t, bt) = (y0.min(y1), y0.max(y1));
@@ -487,6 +529,56 @@ pub fn fill_rect(cv: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, r: f32, g:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ball(id: i32, x: f32, r: f32, cap: isize) -> Ball {
+        Ball { id, x, y: 0.0, vx: 0.0, vy: 0.0, r, state: BallState::Rest, cap, rel_x: x, below: -1, auto_man: false, dead: false, look: 0 }
+    }
+
+    #[test]
+    fn dozer_pushes_balls_instead_of_breaking_them() {
+        let c = Cap { h: 5, r: crate::caps::Rect { l: 0, t: 500, r: 1000, b: 548 }, ..Default::default() };
+        let mut balls = vec![ball(1, 300.0, 20.0, 5), ball(2, 330.0, 15.0, 5), ball(3, 900.0, 30.0, 5), ball(4, 100.0, 10.0, 5)];
+        push_balls(&mut balls, &c, 250.0, 290.0, 1.0);
+        assert!((balls[0].x - 308.0).abs() < 1e-3);
+        assert!((balls[1].x - 339.5).abs() < 1e-3);
+        assert_eq!(balls[2].x, 900.0);
+        assert_eq!(balls[3].x, 100.0, "позади ковша — не трогаем");
+        // доехал до конца: все целы и у края, за край не выпали
+        for front in (300..1000).step_by(10) {
+            push_balls(&mut balls, &c, front as f32 - 40.0, front as f32, 1.0);
+        }
+        for b in &balls {
+            assert!(!b.dead && b.state == BallState::Rest);
+            assert!(b.x >= b.r && b.x <= 1000.0 - b.r + 1e-3, "{} {}", b.id, b.x);
+        }
+        assert!(balls[2].x > 960.0);
+    }
+
+    #[test]
+    fn dozer_cleans_the_snowiest_window_when_asked() {
+        use crate::caps::{Rect, Wi};
+        let r = Rect { l: 0, t: 0, r: 1920, b: 1080 };
+        let wd = World { vx: 0, vy: 0, w: 1920, h: 1080, mons: vec![r], cursor: (0, 0), hour: 12,
+            now: crate::holidays::LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 },
+            work: Rect { b: 1032, ..r }, works: vec![Rect { b: 1032, ..r }] };
+        let mut set = crate::FxSettings::default();
+        set.caps_windows = true;
+        set.caps_taskbar = true;
+        let mut eng = Engine::new(1.0, 8.0, set, 2);
+        eng.apply_season(crate::caps::SEA_WINTER);
+        eng.set_windows(vec![
+            Wi { h: 1, r: Rect { l: 0, t: 1032, r: 1920, b: 1080 }, tb: true, radius: -1.0, ..Default::default() },
+            Wi { h: 2, r: Rect { l: 200, t: 300, r: 900, b: 800 }, radius: -1.0, ..Default::default() },
+        ], &wd);
+        for (h, depth) in [(1, 2.0), (2, 10.0)] {
+            eng.caps.get_mut(&h).unwrap().d.iter_mut().for_each(|d| *d = depth);
+        }
+        assert_eq!(eng.dozer_target(&wd), Some(1), "выключено — только панель задач");
+        eng.set.dozer_windows = true;
+        assert_eq!(eng.dozer_target(&wd), Some(2), "окно завалено сильнее");
+        eng.caps.get_mut(&2).unwrap().vis[3] = 0;
+        assert_eq!(eng.dozer_target(&wd), Some(1), "окно закрыто другим — туда не едем");
+    }
 
     #[test]
     fn dozer_starts_idle() {

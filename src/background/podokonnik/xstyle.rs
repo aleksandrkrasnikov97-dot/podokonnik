@@ -47,15 +47,18 @@ const LICENSE: &[u8] = include_bytes!("third_party/xstyle/COPYING");
 const SOURCE: &[u8] = include_bytes!("third_party/xstyle/SOURCE.txt");
 const BACKUP_KEY: &str = r"Software\Podokonnik\XStyle";
 
-const MODS: [Mod; 2] = [
+const MODS: [Mod; 3] = [
     Mod { id: "windows-11-taskbar-styler", base: "xstyle-taskbar", exe: "explorer.exe", data: TASKBAR_DLL },
     Mod { id: "windows-11-start-menu-styler", base: "xstyle-start", exe: "startmenuexperiencehost.exe", data: START_DLL },
+    // 6.1.4: поиск в «Пуске» (то, что открывается, когда начинаешь печатать) живёт в своём процессе — тот же мод
+    // и те же настройки, иначе панель поиска оставалась непрозрачной
+    Mod { id: "windows-11-start-menu-styler", base: "xstyle-start", exe: "searchhost.exe", data: START_DLL },
 ];
 
 /// что знаем о внедрении в каждый процесс
-static STATE: LazyLock<TracedMutex<[ModState; 2]>> = LazyLock::new(|| TracedMutex::new(Default::default()));
+static STATE: LazyLock<TracedMutex<[ModState; 3]>> = LazyLock::new(|| TracedMutex::new(Default::default()));
 /// выложенные DLL этой версии
-static DLLS: LazyLock<[Option<PathBuf>; 2]> = LazyLock::new(prepare);
+static DLLS: LazyLock<[Option<PathBuf>; 3]> = LazyLock::new(prepare);
 /// когда Подоконник сам перезапускал Проводник (мс от старта программы) — это не падение
 static OWN_RESTART: AtomicU64 = AtomicU64::new(0);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -155,6 +158,7 @@ pub fn refresh_with(state: &AppSettings) {
     }
     if !sm {
         STATE.lock()[1].pid = 0;
+        STATE.lock()[2].pid = 0;
     }
     // на доке поиск — значком (широкое поле не помещается); без дока — как было
     search_fix(tb && look.dock);
@@ -218,19 +222,19 @@ fn dir() -> PathBuf {
 }
 
 /// выложить DLL (с хешем в имени) и дать «Пуску» (он работает в AppContainer) право их читать — один раз за запуск
-fn prepare() -> [Option<PathBuf>; 2] {
+fn prepare() -> [Option<PathBuf>; 3] {
     let d = dir();
     let storage = d.join("storage");
     if let Err(e) = std::fs::create_dir_all(&storage) {
         log::error!("оформление панели: папка {d:?}: {e}");
-        return [None, None];
+        return [None, None, None];
     }
     let _ = std::fs::write(d.join("COPYING.txt"), LICENSE);
     let _ = std::fs::write(d.join("SOURCE.txt"), SOURCE);
     // ALL APPLICATION PACKAGES и ALL RESTRICTED APPLICATION PACKAGES: папка — чтение, storage — ещё и запись
     grant(&d, "RX");
     grant(&storage, "M");
-    let mut out: [Option<PathBuf>; 2] = [None, None];
+    let mut out: [Option<PathBuf>; 3] = [None, None, None];
     for (i, m) in MODS.iter().enumerate() {
         let p = d.join(format!("{}-{:08x}.dll", m.base, fnv(m.data)));
         let same = std::fs::metadata(&p).map(|md| md.len() == m.data.len() as u64).unwrap_or(false);

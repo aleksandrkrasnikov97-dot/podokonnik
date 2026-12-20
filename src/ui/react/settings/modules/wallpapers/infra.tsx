@@ -148,6 +148,8 @@ export function WallpapersPage() {
   const pool = (favInstalled.length ? favInstalled : allInstalled).map((x) => x.installed!.id as string);
 
   const curSettings = current ? getWallpaperSettings(current.id) : undefined;
+  // 6.1.4: картинка текущих обоев для экрана блокировки: сама картинка или обложка видео и живых обоев
+  const lockPic = current ? lockScreenPicture(current) : null;
   const ws = wallSeasons.value;
 
   return (
@@ -412,6 +414,18 @@ export function WallpapersPage() {
             onChange={(mouseFollow) => patchWall({ mouseFollow })}
           />
         </PkRow>
+        <PkRow title={t("podokonnik.wp.lock")} desc={t("podokonnik.wp.lock_d")} off={!lockPic}>
+          <Button
+            disabled={!lockPic}
+            onClick={() =>
+              lockPic &&
+              invoke(SeelenCommand.PodokonnikSetLockScreen, { path: lockPic })
+                .then(() => message.success(t("podokonnik.wp.lock_ok")))
+                .catch((e) => message.error(t("podokonnik.wp.lock_fail") + " " + String(e)))}
+          >
+            {t("podokonnik.wp.lock_btn")}
+          </Button>
+        </PkRow>
         <PkRow title={t("podokonnik.wp.accent")} desc={t("podokonnik.wp.accent_d")}>
           <PkSwitch value={!!cfg?.useAccentColor} onChange={(useAccentColor) => patchWall({ useAccentColor })} />
         </PkRow>
@@ -527,4 +541,12 @@ function Card({ item, isCurrent, onReport }: { item: WpItem; isCurrent: boolean;
       <small>{sub || " "}</small>
     </div>
   );
+}
+
+/** 6.1.4: картинка для экрана блокировки — картинка обоев или обложка видео и живых обоев (null — нет) */
+function lockScreenPicture(w: Wallpaper): string | null {
+  const dir = w.metadata.path;
+  if (!dir) return null;
+  const file = w.type === WallpaperKind.Image ? w.filename : w.thumbnailFilename;
+  return file ? `${dir}\\${file}` : null;
 }

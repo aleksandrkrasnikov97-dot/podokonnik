@@ -369,6 +369,7 @@ fn load() -> PodokonnikCursorSettings {
         season: key.as_ref().and_then(|k| k.get_value::<u32, _>("CursorSeason").ok()).unwrap_or(0) != 0,
         pack: key.as_ref().and_then(|k| k.get_value::<String, _>("CursorPack").ok()).unwrap_or_default(),
         pack_name: String::new(),
+        shake: false,
     };
     save(&s).log_error();
     s

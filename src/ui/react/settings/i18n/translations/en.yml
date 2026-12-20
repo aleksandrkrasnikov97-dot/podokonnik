@@ -1161,6 +1161,11 @@ podokonnik:
     sound_d: For videos with sound
     mouse: Mouse tracking
     mouse_d: "How strongly Wallpaper Engine scenes and Studio wallpapers move after the cursor: 0 — they stay still, 100% — as the author made them, 200% — twice as strong"
+    lock: Lock screen
+    lock_d: "Put the picture of this wallpaper (the cover for videos and live wallpapers) on the Windows lock screen"
+    lock_btn: Set
+    lock_ok: The picture is on the lock screen
+    lock_fail: "Did not work:"
     accent: Accent color from wallpaper
     accent_d: Windows and panels follow the wallpaper colors
     pause: Pause behind windows

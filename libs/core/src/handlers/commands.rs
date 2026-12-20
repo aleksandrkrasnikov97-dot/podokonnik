@@ -838,6 +838,8 @@ slu_commands_declaration! {
     PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),
     // Подоконник 6.1.4: кнопка «Поиск» на верхней панели
     PodokonnikSearchApps = @fallible() podokonnik_search_apps(),
+    // Подоконник 6.1.4: картинка — на экран блокировки Windows
+    PodokonnikSetLockScreen = @async() @fallible() podokonnik_set_lock_screen(path: String),
     PodokonnikVpnOpen = @fallible() podokonnik_vpn_open(),
     PodokonnikVpnButton = @fallible() podokonnik_vpn_button(on: bool),
     PodokonnikStudioOpen = @async() @fallible() podokonnik_studio_open(),

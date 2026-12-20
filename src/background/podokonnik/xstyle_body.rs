@@ -255,6 +255,11 @@ pub fn start_body(l: &Look) -> String {
     );
     b.style("Border#AppBorder, Border#AccentAppBorder", &[format!("CornerRadius={r}")]);
     b.style("Border#StartDropShadow", &[format!("CornerRadius={r}")]);
+    // 6.1.4: панель поиска (начали печатать в «Пуске») — тем же стеклом
+    b.style(
+        "Border#TaskbarSearchBackground",
+        &[format!("Background:={}", brush(l.color, l.alpha, l.blur)), "BorderThickness=0".into(), format!("CornerRadius={r}")],
+    );
     b.style("Border#dropshadow", &[format!("CornerRadius={}", l.radius + 1)]);
     b.style("TextBlock#Text", &[format!("Foreground={}", if l.light_bg() { "Black" } else { "White" })]);
     b.s
@@ -317,6 +322,8 @@ mod tests {
         assert!(tb.contains("xsSmoothIcons\t1\n"));
         let sm = start_body(&l);
         assert!(sm.starts_with("theme\tTranslucentStartMenu\n"));
+        assert!(sm.contains("Border#TaskbarSearchBackground\n"));
+        assert!(sm.contains("Background:=<WindhawkBlur BlurAmount=\"10\" TintColor=\"#66FF8800\"/>"));
         assert!(sm.contains("Foreground=White"));
     }
 

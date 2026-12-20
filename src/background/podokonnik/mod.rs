@@ -17,6 +17,7 @@ mod icons_win;
 pub mod music;
 #[cfg(windows)]
 pub mod launch_front;
+mod lockscreen;
 mod backup;
 mod desk_icons;
 mod legacy_windows;
@@ -467,6 +468,13 @@ impl crate::tauri_handlers::Handlers {
     /// 6.1.4: есть ли настоящее размытие под окнами (на новых Windows 11 — нет, стекло рисует страница)
     pub fn podokonnik_blur_ok() -> bool {
         glass::dwm_blur_ok()
+    }
+
+    /// 6.1.4: картинка обоев — на экран блокировки Windows
+    pub async fn podokonnik_set_lock_screen(path: String) -> Result<()> {
+        tokio::task::spawn_blocking(move || lockscreen::set(&path))
+            .await
+            .map_err(|e| format!("экран блокировки: {e}"))?
     }
 
     /// 6.1.4: кнопка «Поиск» на верхней панели: «Пуск» Подоконника (в нём сразу можно печатать), а если

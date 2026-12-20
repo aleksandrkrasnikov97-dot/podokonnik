@@ -377,6 +377,214 @@ impl Canvas {
         }
     }
 
+    /// строка готовых пикселей (BGRA, цвет уже умножен на прозрачность) с общей прозрачностью k (0..=256):
+    /// быстрый вывод заранее нарисованных картинок (спрайтов) — целочисленно, проверки и плитки раз на строку
+    pub fn row_premul(&mut self, y: i32, x0: i32, src: &[u32], k: u32) {
+        if k == 0 || src.is_empty() || y < 0 || y >= self.h || y >= self.clip_y {
+            return;
+        }
+        let a = x0.max(0).max(self.clip_x0);
+        let b = (x0 + src.len() as i32).min(self.w).min(self.clip_x1);
+        if a >= b {
+            return;
+        }
+        // куски строки, где рисовать можно: вычитаем «дыру» и окна сверху
+        let mut segs: [(i32, i32); 8] = [(0, 0); 8];
+        let mut n = 1;
+        segs[0] = (a, b);
+        let cut = |c0: i32, c1: i32, segs: &mut [(i32, i32); 8], n: &mut usize| {
+            let mut out: [(i32, i32); 8] = [(0, 0); 8];
+            let mut m = 0;
+            for &(s0, s1) in segs.iter().take(*n) {
+                if c1 <= s0 || c0 >= s1 {
+                    if m < 8 {
+                        out[m] = (s0, s1);
+                        m += 1;
+                    }
+                    continue;
+                }
+                if c0 > s0 && m < 8 {
+                    out[m] = (s0, c0);
+                    m += 1;
+                }
+                if c1 < s1 && m < 8 {
+                    out[m] = (c1, s1);
+                    m += 1;
+                }
+            }
+            *segs = out;
+            *n = m;
+        };
+        let (hx0, hy0, hx1, hy1) = self.hole;
+        if y >= hy0 && y < hy1 && hx1 > hx0 {
+            cut(hx0, hx1, &mut segs, &mut n);
+        }
+        if let Some(u) = &self.under {
+            for &(l, t, rr, bb) in u {
+                if y >= t && y < bb && rr > l {
+                    cut(l, rr, &mut segs, &mut n);
+                    if n == 0 {
+                        return;
+                    }
+                }
+            }
+        }
+        let k = k.min(256);
+        let ly = (y & ((1 << TILE_SHIFT) - 1)) as u8;
+        let ty = y >> TILE_SHIFT;
+        let row = (y * self.w) as usize;
+        #[inline(always)]
+        fn div255(x: u32) -> u32 {
+            (x + 128 + ((x + 128) >> 8)) >> 8
+        }
+        for &(s0, s1) in segs.iter().take(n) {
+            // только непрозрачная часть куска — меньше места на экран в следующем кадре
+            let (mut f0, mut f1) = (s1, s0);
+            for x in s0..s1 {
+                if src[(x - x0) as usize] != 0 {
+                    f0 = x;
+                    break;
+                }
+            }
+            if f0 >= s1 {
+                continue;
+            }
+            for x in (f0..s1).rev() {
+                if src[(x - x0) as usize] != 0 {
+                    f1 = x + 1;
+                    break;
+                }
+            }
+            let mut x = f0;
+            while x < f1 {
+                let tx = x >> TILE_SHIFT;
+                let end = ((tx + 1) << TILE_SHIFT).min(f1);
+                let tk = (ty * self.tw + tx) as usize;
+                self.tile_now[tk] = 1;
+                let bx = &mut self.tile_box[tk];
+                bx.x0 = bx.x0.min((x & ((1 << TILE_SHIFT) - 1)) as u8);
+                bx.x1 = bx.x1.max(((end - 1) & ((1 << TILE_SHIFT) - 1)) as u8);
+                bx.y0 = bx.y0.min(ly);
+                bx.y1 = bx.y1.max(ly);
+                x = end;
+            }
+            let dst = unsafe { std::slice::from_raw_parts_mut(self.pix.add(row + f0 as usize), (f1 - f0) as usize) };
+            let src = &src[(f0 - x0) as usize..(f1 - x0) as usize];
+            for (d, &sp) in dst.iter_mut().zip(src) {
+                if sp == 0 {
+                    continue;
+                }
+                let sa = ((sp >> 24) * k) >> 8;
+                let inv = 255 - sa.min(255);
+                let dv = *d;
+                let ch = |sh: u32| -> u32 { ((((sp >> sh) & 255) * k) >> 8) + div255(((dv >> sh) & 255) * inv) };
+                let (b0, g0, r0, a0) = (ch(0).min(255), ch(8).min(255), ch(16).min(255), ch(24).min(255));
+                *d = b0 | (g0 << 8) | (r0 << 16) | (a0 << 24);
+            }
+        }
+    }
+
+    /// мягкий круг (как `disc` без тени): прозрачность по таблице от квадрата расстояния и вывод строками —
+    /// для больших свечений (сотни тысяч точек) во много раз быстрее
+    #[allow(clippy::too_many_arguments)]
+    pub fn radial(&mut self, cx: f32, cy: f32, r: f32, soft: f32, c: (f32, f32, f32), alpha: f32) {
+        if alpha <= 0.004 || r + soft <= 0.0 {
+            return;
+        }
+        const N: usize = 2048;
+        let soft = soft.max(0.5);
+        let ro = r + soft * 0.5 + 1.0;
+        let ro2 = ro * ro;
+        let mut lut = [0u32; N + 1];
+        for (i, v) in lut.iter_mut().enumerate() {
+            let d = (i as f32 / N as f32 * ro2).sqrt();
+            let a = (((r - d) / soft + 0.5).clamp(0.0, 1.0) * alpha).min(1.0);
+            let ch = |x: f32| ((x * a + 0.5) as u32).min(255);
+            *v = ch(c.2) | (ch(c.1) << 8) | (ch(c.0) << 16) | (((a * 255.0 + 0.5) as u32).min(255) << 24);
+        }
+        let scale = N as f32 / ro2;
+        let y0 = ((cy - ro).floor() as i32).max(0);
+        let y1 = ((cy + ro).ceil() as i32).min(self.h);
+        let mut row: Vec<u32> = Vec::new();
+        for y in y0..y1 {
+            let dy = y as f32 + 0.5 - cy;
+            let rem = ro2 - dy * dy;
+            if rem <= 0.0 {
+                continue;
+            }
+            let hw = rem.sqrt();
+            let x0 = ((cx - hw).floor() as i32).max(0);
+            let x1 = ((cx + hw).ceil() as i32).min(self.w);
+            if x0 >= x1 {
+                continue;
+            }
+            row.clear();
+            let dy2 = dy * dy;
+            for x in x0..x1 {
+                let dx = x as f32 + 0.5 - cx;
+                row.push(lut[(((dx * dx + dy2) * scale) as usize).min(N)]);
+            }
+            self.row_premul(y, x0, &row, 256);
+        }
+    }
+
+    /// кольцо радиуса r, полутолщина half, край мягкий на soft (> 1 — свечение: покрытие в квадрате), как `ring`
+    /// у праздников, но по таблице от квадрата расстояния и строками — для больших волн во много раз быстрее
+    #[allow(clippy::too_many_arguments)]
+    pub fn annulus(&mut self, cx: f32, cy: f32, r: f32, half: f32, soft: f32, c: (f32, f32, f32), alpha: f32) {
+        if alpha <= 0.004 || r <= 0.0 {
+            return;
+        }
+        const N: usize = 4096;
+        let soft = soft.max(1.0);
+        let ro = r + half + soft;
+        let ri = (r - half - soft).max(0.0);
+        let (ro2, ri2) = (ro * ro, ri * ri);
+        let span = (ro2 - ri2).max(1e-3);
+        let mut lut = [0u32; N + 1];
+        for (i, v) in lut.iter_mut().enumerate() {
+            let d = (ri2 + i as f32 / N as f32 * span).sqrt();
+            let mut cov = ((half - (d - r).abs()) / soft + 0.5).clamp(0.0, 1.0);
+            if soft > 1.0 {
+                cov *= cov;
+            }
+            let a = (cov * alpha).min(1.0);
+            let ch = |x: f32| ((x * a + 0.5) as u32).min(255);
+            *v = ch(c.2) | (ch(c.1) << 8) | (ch(c.0) << 16) | (((a * 255.0 + 0.5) as u32).min(255) << 24);
+        }
+        let scale = N as f32 / span;
+        let y0 = ((cy - ro).floor() as i32).max(0);
+        let y1 = ((cy + ro).ceil() as i32).min(self.h);
+        let mut row: Vec<u32> = Vec::new();
+        for y in y0..y1 {
+            let dy = y as f32 + 0.5 - cy;
+            let dy2 = dy * dy;
+            if dy2 >= ro2 {
+                continue;
+            }
+            let xo = (ro2 - dy2).sqrt();
+            let xi = if dy2 < ri2 { (ri2 - dy2).sqrt() } else { -1.0 };
+            let spans: [(f32, f32); 2] = if xi > 0.0 { [(cx - xo, cx - xi), (cx + xi, cx + xo)] } else { [(cx - xo, cx + xo), (1.0, 0.0)] };
+            for (s0, s1) in spans {
+                if s1 < s0 {
+                    continue;
+                }
+                let x0 = (s0.floor() as i32).max(0);
+                let x1 = (s1.ceil() as i32 + 1).min(self.w);
+                if x0 >= x1 {
+                    continue;
+                }
+                row.clear();
+                for x in x0..x1 {
+                    let dx = x as f32 + 0.5 - cx;
+                    let q = dx * dx + dy2 - ri2;
+                    row.push(if q < 0.0 || q > span { 0 } else { lut[((q * scale) as usize).min(N)] });
+                }
+                self.row_premul(y, x0, &row, 256);
+            }
+        }
+    }
+
     /// эллипс по осям (крылья бабочек, тюльпаны)
     #[allow(clippy::too_many_arguments)]
     pub fn ellipse(&mut self, cx: f32, cy: f32, rx: f32, ry: f32, r: f32, g: f32, b: f32, a: f32) {
@@ -397,5 +605,219 @@ impl Canvas {
                 }
             }
         }
+    }
+}
+
+/// заранее нарисованная картинка (цвет умножен на прозрачность) и где в ней «середина» — чтобы тяжёлое
+/// (мягкие круги, буквы с обводкой) рисовать один раз, а в кадре только быстро выводить
+pub struct Sprite {
+    pub w: i32,
+    pub h: i32,
+    pub px: Vec<u32>,
+    /// у каждой строки — где непрозрачное: [l, r)
+    rows: Vec<(i32, i32)>,
+    pub ox: f32,
+    pub oy: f32,
+}
+
+impl Sprite {
+    /// нарисовать картинку w×h обычными средствами холста; (ox, oy) — её «середина»
+    pub fn render(w: i32, h: i32, ox: f32, oy: f32, f: impl FnOnce(&mut Canvas)) -> Sprite {
+        let (w, h) = (w.max(1), h.max(1));
+        let mut px = vec![0u32; (w * h) as usize];
+        {
+            let mut cv = Canvas::empty();
+            cv.pix = px.as_mut_ptr();
+            cv.w = w;
+            cv.h = h;
+            cv.reset_tiles();
+            f(&mut cv);
+        }
+        let rows = (0..h)
+            .map(|y| {
+                let r = &px[(y * w) as usize..((y + 1) * w) as usize];
+                match r.iter().position(|&p| p != 0) {
+                    Some(l) => (l as i32, r.iter().rposition(|&p| p != 0).unwrap_or(l) as i32 + 1),
+                    None => (0, 0),
+                }
+            })
+            .collect();
+        Sprite { w, h, px, rows, ox, oy }
+    }
+
+    /// вывести так, чтобы «середина» попала в (cx, cy); a — прозрачность 0..1
+    pub fn blit(&self, cv: &mut Canvas, cx: f32, cy: f32, a: f32) {
+        let k = (a.clamp(0.0, 1.0) * 256.0 + 0.5) as u32;
+        if k == 0 {
+            return;
+        }
+        let (x0, y0) = ((cx - self.ox).round() as i32, (cy - self.oy).round() as i32);
+        for (j, &(l, r)) in self.rows.iter().enumerate() {
+            if r > l {
+                let off = j * self.w as usize;
+                cv.row_premul(y0 + j as i32, x0 + l, &self.px[off + l as usize..off + r as usize], k);
+            }
+        }
+    }
+
+    /// вывести с масштабом sc (сглаженно, по четырём соседним точкам); почти 1 — как есть
+    pub fn blit_scaled(&self, cv: &mut Canvas, cx: f32, cy: f32, sc: f32, a: f32) {
+        if (sc - 1.0).abs() < 0.002 {
+            return self.blit(cv, cx, cy, a);
+        }
+        let k = (a.clamp(0.0, 1.0) * 256.0 + 0.5) as u32;
+        if k == 0 || sc <= 0.01 {
+            return;
+        }
+        let inv = 1.0 / sc;
+        let x0 = ((cx - self.ox * sc).floor() as i32).max(0);
+        let x1 = ((cx + (self.w as f32 - self.ox) * sc).ceil() as i32).min(cv.w);
+        let y0 = ((cy - self.oy * sc).floor() as i32).max(0);
+        let y1 = ((cy + (self.h as f32 - self.oy) * sc).ceil() as i32).min(cv.h);
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        // для каждого столбца — один раз: из какой точки картинки и с каким весом
+        let cols: Vec<(i32, u32)> = (x0..x1)
+            .map(|x| {
+                let u = (x as f32 + 0.5 - cx) * inv + self.ox - 0.5;
+                let ux = u.floor();
+                (ux as i32, ((u - ux) * 256.0) as u32)
+            })
+            .collect();
+        // две точки упакованы: красный и синий — в одном числе, альфа и зелёный — в другом
+        #[inline(always)]
+        fn lerp(p: u32, q: u32, f: u32) -> u32 {
+            let g = 256 - f;
+            let rb = (((p & 0x00FF_00FF) * g + (q & 0x00FF_00FF) * f) >> 8) & 0x00FF_00FF;
+            let ag = (((p >> 8) & 0x00FF_00FF) * g + ((q >> 8) & 0x00FF_00FF) * f) & 0xFF00_FF00;
+            rb | ag
+        }
+        let mut row = vec![0u32; (x1 - x0) as usize];
+        let w = self.w;
+        let src_row = |sy: i32| -> Option<(&[u32], i32, i32)> {
+            if sy < 0 || sy >= self.h {
+                return None;
+            }
+            let (l, r) = self.rows[sy as usize];
+            if r <= l {
+                return None;
+            }
+            Some((&self.px[(sy * w) as usize..((sy + 1) * w) as usize], l, r))
+        };
+        for y in y0..y1 {
+            let v = (y as f32 + 0.5 - cy) * inv + self.oy - 0.5;
+            let vy = v.floor();
+            let fy = ((v - vy) * 256.0) as u32;
+            let sy = vy as i32;
+            let (ra, rb) = (src_row(sy), src_row(sy + 1));
+            if ra.is_none() && rb.is_none() {
+                continue;
+            }
+            // где в строках картинки есть точки — только там и считаем
+            let (lo, hi) = match (ra, rb) {
+                (Some((_, l0, r0)), Some((_, l1, r1))) => (l0.min(l1), r0.max(r1)),
+                (Some((_, l, r)), None) | (None, Some((_, l, r))) => (l, r),
+                _ => continue,
+            };
+            let get = |rw: Option<(&[u32], i32, i32)>, x: i32| -> u32 {
+                match rw {
+                    Some((px, l, r)) if x >= l && x < r => px[x as usize],
+                    _ => 0,
+                }
+            };
+            let mut first = usize::MAX;
+            let mut last = 0usize;
+            for (i, &(sx, fx)) in cols.iter().enumerate() {
+                if sx + 1 < lo || sx >= hi {
+                    row[i] = 0;
+                    continue;
+                }
+                let (p00, p10, p01, p11) = (get(ra, sx), get(ra, sx + 1), get(rb, sx), get(rb, sx + 1));
+                let px = if (p00 | p10 | p01 | p11) == 0 { 0 } else { lerp(lerp(p00, p10, fx), lerp(p01, p11, fx), fy) };
+                row[i] = px;
+                if px != 0 {
+                    first = first.min(i);
+                    last = i;
+                }
+            }
+            if first != usize::MAX {
+                cv.row_premul(y, x0 + first as i32, &row[first..=last], k);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn canvas(buf: &mut [u32], w: i32, h: i32) -> Canvas {
+        let mut cv = Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        cv
+    }
+
+    /// картинка через спрайт — та же, что нарисованная прямо (до округления), и с «дырой», и под окнами
+    #[test]
+    fn sprite_blit_matches_direct_drawing() {
+        let (w, h) = (160, 120);
+        let draw = |cv: &mut Canvas, dx: f32, dy: f32| {
+            cv.disc(40.0 + dx, 40.0 + dy, 25.0, 250., 180., 60., 0.8, 10.0, 0.0);
+            cv.disc(55.0 + dx, 45.0 + dy, 12.0, 30., 60., 220., 0.6, 2.0, 0.0);
+        };
+        for clip in 0..3 {
+            let setup = |cv: &mut Canvas| {
+                if clip == 1 {
+                    cv.hole = (50, 0, 70, 120);
+                }
+                if clip == 2 {
+                    cv.under = Some(vec![(30, 30, 90, 50)]);
+                }
+                // фон под картинкой
+                for y in 0..120 {
+                    for x in 0..160 {
+                        if (x + y) % 3 == 0 {
+                            cv.blend(x, y, 90., 120., 140., 0.5);
+                        }
+                    }
+                }
+            };
+            let mut a = vec![0u32; (w * h) as usize];
+            let mut ca = canvas(&mut a, w, h);
+            setup(&mut ca);
+            draw(&mut ca, 20.0, 10.0);
+            drop(ca);
+            let sp = Sprite::render(100, 100, 0.0, 0.0, |c| draw(c, 0.0, 0.0));
+            let mut b = vec![0u32; (w * h) as usize];
+            let mut cb = canvas(&mut b, w, h);
+            setup(&mut cb);
+            sp.blit(&mut cb, 20.0, 10.0, 1.0);
+            drop(cb);
+            let worst = a
+                .iter()
+                .zip(&b)
+                .map(|(p, q)| (0..4).map(|i| (((p >> (i * 8)) & 255) as i32 - ((q >> (i * 8)) & 255) as i32).abs()).max().unwrap())
+                .max()
+                .unwrap();
+            assert!(worst <= 3, "вариант {clip}: расхождение {worst}");
+        }
+    }
+
+    #[test]
+    fn sprite_scaled_blit_stays_in_bounds_and_covers() {
+        let sp = Sprite::render(40, 40, 20.0, 20.0, |c| c.disc(20.0, 20.0, 15.0, 255., 255., 255., 1.0, 1.0, 0.0));
+        let (w, h) = (50, 50);
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut cv = canvas(&mut buf, w, h);
+        // у самого края и с увеличением — без выхода за буфер
+        sp.blit_scaled(&mut cv, 2.0, 48.0, 1.7, 1.0);
+        sp.blit_scaled(&mut cv, 25.0, 25.0, 0.5, 1.0);
+        drop(cv);
+        // середина маленького круга закрашена полностью
+        assert_eq!(buf[(25 * w + 25) as usize] >> 24, 255);
     }
 }

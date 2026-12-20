@@ -141,6 +141,11 @@ const SCENE_PLAYER: &str = include_str!("scene.html");
 const WWGL_PAGE: &str = include_str!("wwgl.html");
 const WWGL_JS: &str = include_str!("third_party/webwallgl/webwallgl.global.min.js");
 const WWGL_LICENSE: &str = include_str!("third_party/webwallgl/LICENSE");
+/// большой scene.pkg (от 20 МБ) распаковываем рядом, в эту папку (без точки в начале: такие папки
+/// защищённый протокол файлов мог бы и не отдать): WebWallGL берёт файлы по одному и не держит
+/// в памяти весь пакет (у сцен с видео это сотни МБ) — как в 5.x
+const SCENE_UNPACKED: &str = "pk-unpacked";
+const SCENE_UNPACK_MIN: u64 = 20 * 1024 * 1024;
 /// метка: в этой папке — сцена, страницу для неё делаем мы
 const SCENE_MARK: &str = ".pk-scene";
 
@@ -175,28 +180,123 @@ fn scene_fit() -> &'static str {
 /// проигрыватели (wwgl.html — основной, scene.html — запасной) и index.html, который открывает основной с нужными
 /// настройками. 6.1.4: 60 кадров/с, как в 5.x (было 30 — сцены дёргались).
 fn write_scene_page(root: &Path) -> Result<()> {
+    if scene_big_pkg(root).is_some() && !scene_unpacked(root) {
+        if let Err(e) = unpack_scene(root) {
+            // не вышло (место на диске, битый пакет) — сцена играет из пакета, как раньше
+            log::warn!("Подоконник: не получилось распаковать сцену {}: {e}", root.display());
+            let _ = std::fs::remove_dir_all(root.join(SCENE_UNPACKED));
+        }
+    }
     std::fs::write(root.join("scene.html"), SCENE_PLAYER)?;
     std::fs::write(root.join("wwgl.html"), WWGL_PAGE)?;
     std::fs::write(root.join("webwallgl.global.min.js"), WWGL_JS)?;
     std::fs::write(root.join("webwallgl-LICENSE.txt"), WWGL_LICENSE)?;
-    std::fs::write(root.join("index.html"), scene_index())?;
+    std::fs::write(root.join("index.html"), scene_index(root))?;
     std::fs::write(root.join(SCENE_MARK), "")?;
     Ok(())
 }
 
-fn scene_index() -> String {
+fn scene_index(root: &Path) -> String {
+    let udir = if scene_unpacked(root) { format!("&udir={SCENE_UNPACKED}") } else { String::new() };
     format!(
         "<!doctype html><meta charset=\"utf-8\"><title>Подоконник — сцена</title>\
-         <script>location.replace(\"wwgl.html?dir=.&muted=1&fps=60&text=1&fit={}\");</script>",
+         <script>location.replace(\"wwgl.html?dir=.&muted=1&fps=60&text=1&fit={}{udir}\");</script>",
         scene_fit()
     )
 }
 
-/// страница сцены устарела: другой проигрыватель или его нет (сцены, добавленные до 6.1.4)
+/// страница сцены устарела: другой проигрыватель или его нет (сцены, добавленные до 6.1.4), большой пакет ещё
+/// не распакован
 fn scene_page_stale(root: &Path) -> bool {
     let same = |name: &str, want: &str| std::fs::read_to_string(root.join(name)).ok().as_deref() == Some(want);
-    !(same("scene.html", SCENE_PLAYER) && same("wwgl.html", WWGL_PAGE) && same("index.html", &scene_index()))
+    !(same("scene.html", SCENE_PLAYER) && same("wwgl.html", WWGL_PAGE) && same("index.html", &scene_index(root)))
         || std::fs::metadata(root.join("webwallgl.global.min.js")).map(|m| m.len()).ok() != Some(WWGL_JS.len() as u64)
+        || (scene_big_pkg(root).is_some() && !scene_unpacked(root))
+}
+
+/// пакет сцены (имя — из project.json, как у Wallpaper Engine), если он большой
+fn scene_big_pkg(root: &Path) -> Option<PathBuf> {
+    let base = std::fs::read_to_string(root.join("project.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(t.trim_start_matches('\u{feff}')).ok())
+        .and_then(|v| v["file"].as_str().map(|f| f.to_string()))
+        .and_then(|f| f.strip_suffix(".json").map(str::to_string))
+        .filter(|b| !b.is_empty() && !b.contains(['/', '\\', ':']))
+        .unwrap_or_else(|| "scene".into());
+    let mut pkg = root.join(format!("{base}.pkg"));
+    if !pkg.is_file() {
+        pkg = root.join("scene.pkg");
+    }
+    let size = std::fs::metadata(&pkg).ok()?.len();
+    (size >= SCENE_UNPACK_MIN).then_some(pkg)
+}
+
+fn scene_unpacked(root: &Path) -> bool {
+    root.join(SCENE_UNPACKED).join(".done").is_file()
+}
+
+/// распаковать пакет сцены в `pk-unpacked` (формат Wallpaper Engine: версия, оглавление, данные)
+fn unpack_scene(root: &Path) -> Result<()> {
+    use std::io::{Read, Seek, SeekFrom};
+    let pkg = scene_big_pkg(root).ok_or("нет пакета")?;
+    let (base, entries) = scene_pkg_entries(&mut std::io::BufReader::new(std::fs::File::open(&pkg)?))?;
+    let dir = root.join(SCENE_UNPACKED);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir)?;
+    let mut f = std::fs::File::open(&pkg)?;
+    for (name, off, size) in &entries {
+        let out = dir.join(name);
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        f.seek(SeekFrom::Start(base + *off as u64))?;
+        let mut o = std::fs::File::create(&out)?;
+        let copied = std::io::copy(&mut (&mut f).take(*size as u64), &mut o)?;
+        if copied != *size as u64 {
+            return Err("пакет обрезан".into());
+        }
+    }
+    std::fs::write(dir.join(".done"), "")?;
+    log::info!("Подоконник: сцена распакована ({} файлов), так меньше памяти: {}", entries.len(), root.display());
+    Ok(())
+}
+
+/// оглавление пакета: где начинаются данные и файлы (имя, смещение, размер). Пакет чужой: никаких «..»,
+/// дисков и абсолютных путей
+fn scene_pkg_entries(r: &mut impl std::io::Read) -> Result<(u64, Vec<(String, u32, u32)>)> {
+    fn u32_(r: &mut impl std::io::Read) -> Result<u32> {
+        let mut b = [0u8; 4];
+        r.read_exact(&mut b)?;
+        Ok(u32::from_le_bytes(b))
+    }
+    let n = u32_(r)?;
+    if n >= 64 {
+        return Err("не пакет сцены".into());
+    }
+    let mut ver = vec![0u8; n as usize];
+    r.read_exact(&mut ver)?;
+    let cnt = u32_(r)?;
+    if cnt >= 100_000 {
+        return Err("не пакет сцены".into());
+    }
+    let mut pos = 8 + n as u64;
+    let mut out = Vec::with_capacity(cnt as usize);
+    for _ in 0..cnt {
+        let ln = u32_(r)?;
+        if ln == 0 || ln > 1024 {
+            return Err("битое оглавление".into());
+        }
+        let mut nb = vec![0u8; ln as usize];
+        r.read_exact(&mut nb)?;
+        let name = String::from_utf8_lossy(&nb).replace('\\', "/");
+        if name.starts_with('/') || name.contains("..") || name.contains(':') {
+            return Err("недопустимое имя в пакете".into());
+        }
+        let (off, size) = (u32_(r)?, u32_(r)?);
+        pos += 12 + ln as u64;
+        out.push((name, off, size));
+    }
+    Ok((pos, out))
 }
 
 /// поменяли масштаб сцен или вышел новый проигрыватель — переписать страницы всех сцен

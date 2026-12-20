@@ -2,6 +2,8 @@
 //! панели задач. Зверёк гуляет, сидит, спит (в домике, если он есть), бежит за курсором и радуется, если его
 //! погладить мышкой; птичка прыгает по краю, клюёт, улетает от курсора и возвращается.
 //! Части нарисованы картинками (assets/petatlas.png) и перекрашиваются в цвета питомца.
+//! 6.1.4: питомца можно взять мышкой (зажать на нём левую кнопку) и перенести: зверёк болтает лапками, а если
+//! отпустить — падает (можно и подбросить) и приземляется на окно или панель; птичка вырывается и улетает.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -86,6 +88,8 @@ pub enum St {
     FlyIn,
     Home,
     HomeFly,
+    /// 6.1.4: держат мышкой
+    Held,
 }
 
 /// на чём стоит: окно (id сугроба) или нижний край рабочей области монитора
@@ -137,6 +141,8 @@ pub struct Pet {
     last_c: (f32, f32),
     cursor_move_t: f32,
     home_bound: bool,
+    /// 6.1.4: где держат — от курсора до лап
+    held_off: (f32, f32),
     hearts: Vec<Heart>,
     baked: RefCell<HashMap<u64, Baked>>,
     baked_colors: RefCell<u64>,
@@ -171,6 +177,7 @@ impl Default for Pet {
             last_c: (0.0, 0.0),
             cursor_move_t: 99.0,
             home_bound: false,
+            held_off: (0.0, 0.0),
             hearts: Vec::new(),
             baked: RefCell::new(HashMap::new()),
             baked_colors: RefCell::new(0),
@@ -467,6 +474,60 @@ impl Engine {
         }
     }
 
+    /// 6.1.4: где питомца можно взять мышкой: (x, y, радиус) в экранных координатах — для хука мыши
+    pub fn pet_spot(&self) -> Option<(f32, f32, f32)> {
+        if !self.set.pet || !self.pet.alive || matches!(self.pet.st, St::Away | St::Home | St::HomeFly | St::FlyIn) {
+            return None;
+        }
+        let sz = 15.0 * self.s * self.pet_scale();
+        if self.pet_bird() {
+            Some((self.pet.x, self.pet.y - sz * 0.6, sz * 0.95))
+        } else if self.pet.st == St::Sleep {
+            Some((self.pet.x, self.pet.y - sz * 0.6, sz * 1.5))
+        } else {
+            Some((self.pet.x, self.pet.y - sz * 1.0, sz * 1.5))
+        }
+    }
+
+    /// нажали левую кнопку: попали в питомца — берём его в «руку»
+    pub fn pet_grab(&mut self, x: i32, y: i32) -> bool {
+        let Some((px, py, r)) = self.pet_spot() else { return false };
+        let (dx, dy) = (x as f32 - px, y as f32 - py);
+        if dx * dx + dy * dy > r * r {
+            return false;
+        }
+        let p = &mut self.pet;
+        p.st = St::Held;
+        p.held_off = (p.x - x as f32, p.y - y as f32);
+        p.vx = 0.0;
+        p.vy = 0.0;
+        p.idle = 0.0;
+        p.love = 0.0;
+        p.home_bound = false;
+        true
+    }
+
+    /// отпустили: зверёк падает (с той скоростью, с какой его несли), птичка улетает и потом возвращается
+    pub fn pet_release(&mut self) -> bool {
+        if self.pet.st != St::Held {
+            return false;
+        }
+        let s = self.s;
+        let bird = self.pet_bird();
+        let p = &mut self.pet;
+        if bird {
+            p.st = St::Away;
+            p.timer = 2.5;
+            p.vx = p.dir as f32 * 380.0 * s;
+            p.vy = -260.0 * s;
+        } else {
+            p.st = St::Fall;
+            p.vx = p.vx.clamp(-1800.0 * s, 1800.0 * s);
+            p.vy = p.vy.clamp(-1400.0 * s, 1400.0 * s);
+        }
+        true
+    }
+
     fn heart(&mut self, x: f32, y: f32, z: bool) {
         if self.pet.hearts.len() < 30 {
             self.pet.hearts.push(Heart { x, y, age: 0.0, z });
@@ -530,6 +591,22 @@ impl Engine {
             p.anim += dt;
             p.idle += dt;
             p.look = ((cx - p.x) / (200.0 * s)).clamp(-1.0, 1.0);
+        }
+        // 6.1.4: держат мышкой — едет за курсором, скорость запоминаем для броска
+        if self.pet.st == St::Held {
+            let p = &mut self.pet;
+            let (tx, ty) = (cx + p.held_off.0, cy + p.held_off.1);
+            if dt > 0.0 {
+                let (vx, vy) = ((tx - p.x) / dt, (ty - p.y) / dt);
+                p.vx = p.vx * 0.6 + vx * 0.4;
+                p.vy = p.vy * 0.6 + vy * 0.4;
+            }
+            p.x = tx;
+            p.y = ty;
+            if p.vx.abs() > 40.0 * s {
+                p.dir = if p.vx > 0.0 { 1 } else { -1 };
+            }
+            return;
         }
         let (dxc, dyc) = (cx - self.pet.x, cy - self.pet.y);
         let dc = dxc.hypot(dyc);
@@ -638,6 +715,19 @@ impl Engine {
             let y0 = self.pet.y;
             self.pet.vy += 900.0 * s * dt;
             self.pet.y += self.pet.vy * dt;
+            // 6.1.4: подбросили мышкой — летит и вбок, от краёв экрана отскакивает
+            if self.pet.vx != 0.0 {
+                self.pet.x += self.pet.vx * dt;
+                self.pet.vx *= (-1.2 * dt).exp();
+                let (l, r) = (w.vx as f32 + 16.0 * s, (w.vx + w.w) as f32 - 16.0 * s);
+                if self.pet.x < l || self.pet.x > r {
+                    self.pet.x = self.pet.x.clamp(l, r);
+                    self.pet.vx = -self.pet.vx * 0.4;
+                }
+                if self.pet.vx.abs() < 5.0 * s {
+                    self.pet.vx = 0.0;
+                }
+            }
             let (px, py) = (self.pet.x, self.pet.y);
             for wi in &self.wins {
                 let Some(c) = self.caps.get(&wi.h) else { continue };
@@ -1447,6 +1537,47 @@ mod tests {
             assert!(eng.pet.alive);
             assert!(buf.iter().any(|&p| p != 0), "что-то нарисовано");
         }
+    }
+
+    #[test]
+    fn pet_can_be_grabbed_and_thrown() {
+        let r = Rect { l: 0, t: 0, r: 1920, b: 1080 };
+        let wd = World {
+            vx: 0,
+            vy: 0,
+            w: 1920,
+            h: 1080,
+            mons: vec![r],
+            cursor: (300, 540),
+            hour: 12,
+            now: crate::holidays::LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 },
+            work: Rect { b: 1040, ..r },
+            works: vec![Rect { b: 1040, ..r }],
+        };
+        let set = crate::FxSettings { pet: true, ..Default::default() };
+        let mut eng = Engine::new(1.0, 8.0, set, 5);
+        for _ in 0..240 {
+            eng.update_pet(1.0 / 60.0, &wd);
+        }
+        assert!(eng.pet.alive);
+        let (px, py, _) = eng.pet_spot().expect("питомца видно");
+        assert!(!eng.pet_grab(px as i32 + 400, py as i32), "мимо — не берём");
+        assert!(eng.pet_grab(px as i32, py as i32));
+        // несём вправо-вверх и отпускаем
+        let mut ww = wd.clone();
+        for i in 0..20 {
+            ww.cursor = (px as i32 + i * 20, py as i32 - 300 - i * 4);
+            eng.update_pet(1.0 / 60.0, &ww);
+        }
+        assert_eq!(eng.pet.st, St::Held);
+        assert!(eng.pet.vx > 100.0, "скорость для броска: {}", eng.pet.vx);
+        assert!(eng.pet_release());
+        assert_eq!(eng.pet.st, St::Fall);
+        for _ in 0..600 {
+            eng.update_pet(1.0 / 60.0, &ww);
+        }
+        assert!(eng.pet.alive && eng.pet.st != St::Fall && eng.pet.st != St::Held, "приземлился: {:?}", eng.pet.st);
+        assert!((eng.pet.y - 1040.0).abs() < 1.0, "на панели: {}", eng.pet.y);
     }
 
     #[test]

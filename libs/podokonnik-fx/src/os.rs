@@ -47,6 +47,8 @@ static MOUSE_Q: std::sync::Mutex<Vec<(Btn, i32, i32)>> = std::sync::Mutex::new(V
 static GRAB: std::sync::Mutex<Vec<(f32, f32, f32)>> = std::sync::Mutex::new(Vec::new());
 /// 6.1.4: где лежит снег, из которого можно слепить снежок (лево, верх, право, низ) — снова без Alt
 static SNOW_SPOTS: std::sync::Mutex<Vec<(f32, f32, f32, f32)>> = std::sync::Mutex::new(Vec::new());
+/// 6.1.4: где питомец (x, y, радиус) — его можно взять мышкой
+static PET_SPOT: std::sync::Mutex<Option<(f32, f32, f32)>> = std::sync::Mutex::new(None);
 /// в руке снежок — правая кнопка бросает его в экран
 static HOLDING: AtomicBool = AtomicBool::new(false);
 static SWALLOW_L: AtomicBool = AtomicBool::new(false);
@@ -106,7 +108,16 @@ unsafe extern "system" fn mouse_hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESU
                         .unwrap_or(false);
                     // 6.1.4: Alt+клик больше не забираем — он ломал Alt+клик во всех программах (выбор клипов
                     // в Premiere и т. п.): снег и снежки и так берутся обычным кликом
-                    if on_ball || on_snow {
+                    let on_pet = PET_SPOT
+                        .try_lock()
+                        .map(|g| {
+                            g.is_some_and(|(px, py, r)| {
+                                let (dx, dy) = (x as f32 - px, y as f32 - py);
+                                dx * dx + dy * dy <= r * r
+                            })
+                        })
+                        .unwrap_or(false);
+                    if on_ball || on_snow || on_pet {
                         SWALLOW_L.store(true, Ordering::Relaxed);
                         push_mouse(Btn::LDown, x, y);
                         true
@@ -1072,7 +1083,8 @@ pub fn run(shared: Arc<Shared>) {
                     h.l <= sf.vx && h.t <= sf.vy && h.r >= sf.vx + sf.w && h.b >= sf.vy + sf.h - 1
                 });
             // игра мышкой: зимой снежки, весной-летом цветы и трава, осенью листва
-            let want_play = set.interact && (set.enabled || eng.any_snow() || eng.play.any());
+            // 6.1.4: питомца можно взять мышкой — хук нужен и ради него
+            let want_play = (set.interact && (set.enabled || eng.any_snow() || eng.play.any())) || (set.pet && eng.pet.alive);
             if want_play {
                 ensure_mouse_hook_thread();
             } else if PLAY_ON.load(Ordering::Relaxed) {
@@ -1115,8 +1127,14 @@ pub fn run(shared: Arc<Shared>) {
                     *g = spots;
                 }
                 HOLDING.store(eng.play.holding(), Ordering::Relaxed);
+                if let Ok(mut g) = PET_SPOT.lock() {
+                    *g = eng.pet_spot();
+                }
             } else {
                 HOLDING.store(false, Ordering::Relaxed);
+                if let Ok(mut g) = PET_SPOT.lock() {
+                    *g = None;
+                }
                 if let Ok(mut g) = SNOW_SPOTS.lock() {
                     g.clear();
                 }

@@ -1373,7 +1373,7 @@ podokonnik:
     dress_d: Gifts in the taskbar snowdrifts and a hat for the pet
   pet:
     'on': Pet lives on the windowsill
-    on_d: Walks along window edges and the taskbar, sleeps and chases the cursor. Stroke it with the mouse — it will be happy
+    on_d: "Walks along window edges and the taskbar, jumps from window to window, sleeps and chases the cursor. Pet it with the mouse and it gets happy; hold the mouse button on it to pick it up and carry it (you can toss it too)"
     pose_walk: Walks
     pose_sit: Sits
     pose_sleep: Sleeps
@@ -1395,10 +1395,16 @@ podokonnik:
     preset_fox: Fox
     preset_rabbit: Rabbit
     preset_bear: Bear
+    preset_hamster: Hamster
+    preset_siamese: Siamese cat
+    preset_raccoon: Raccoon
+    preset_shiba: Shiba Inu
     preset_bullfinch: Bullfinch
     preset_tit: Tit
     preset_sparrow: Sparrow
     preset_budgie: Budgie
+    preset_canary: Canary
+    preset_robin: Robin
     look: Looks
     kind: Kind
     kind_0: Animal

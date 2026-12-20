@@ -265,6 +265,11 @@ impl Engine {
 
     /// левая кнопка нажата (экранные координаты); true — нажатие наше, дальше не пускать
     pub fn mouse_down(&mut self, x: i32, y: i32) -> bool {
+        // 6.1.4: питомца можно взять мышкой (и без «Играть мышкой»)
+        if self.play.held.is_none() && self.pet_grab(x, y) {
+            self.play.swallow_l = true;
+            return true;
+        }
         if !self.set.interact || self.play.held.is_some() {
             return false;
         }
@@ -312,6 +317,9 @@ impl Engine {
         }
         self.play.swallow_l = false;
         self.nature.raking = false;
+        if self.pet_release() {
+            return true;
+        }
         let s = self.s;
         let v = self.play.held_v;
         if let Some(id) = self.play.held.take()

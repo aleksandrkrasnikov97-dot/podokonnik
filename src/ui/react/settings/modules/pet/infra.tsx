@@ -32,10 +32,17 @@ const PRESETS: Preset[] = [
   ["fox", { kind: 0, body: 2, face: 2, ears: 2, tail: 1, eyes: 0, pattern: 4, c1: 0xe6702a, c2: 0xfbf6ee, c3: 0x2a2020 }],
   ["rabbit", { kind: 0, body: 3, face: 0, ears: 3, tail: 2, eyes: 1, pattern: 4, c1: 0xe1d7cd, c2: 0xfbf8f4, c3: 0x3a2a2a }],
   ["bear", { kind: 0, body: 3, face: 3, ears: 4, tail: 4, eyes: 3, pattern: 4, c1: 0x8c5f3c, c2: 0xd2a878, c3: 0x222222 }],
+  // 6.1.4: ещё питомцы
+  ["hamster", { kind: 0, body: 3, face: 3, ears: 4, tail: 4, eyes: 3, pattern: 4, c1: 0xd9a35c, c2: 0xfbf3e4, c3: 0x222222 }],
+  ["siamese", { kind: 0, body: 2, face: 0, ears: 2, tail: 0, eyes: 1, pattern: 3, c1: 0xefe2cc, c2: 0x5a4032, c3: 0x4a90d8 }],
+  ["raccoon", { kind: 0, body: 0, face: 2, ears: 4, tail: 1, eyes: 0, pattern: 1, c1: 0x8a8c92, c2: 0x3a3a40, c3: 0x222222 }],
+  ["shiba", { kind: 0, body: 0, face: 1, ears: 0, tail: 3, eyes: 0, pattern: 4, c1: 0xd8893c, c2: 0xfbf2e2, c3: 0x2a2018 }],
   ["bullfinch", { kind: 1, c1: 0x696e80, c2: 0xe4523a, c3: 0x1e1e24 }],
   ["tit", { kind: 1, c1: 0x6e8250, c2: 0xf5d23c, c3: 0x1e1e24 }],
   ["sparrow", { kind: 1, c1: 0x8c6946, c2: 0xd2c3aa, c3: 0x785a3c }],
   ["budgie", { kind: 1, c1: 0x6ec85a, c2: 0xc8e65a, c3: 0xf5e150 }],
+  ["canary", { kind: 1, c1: 0xf2d23c, c2: 0xf8e67a, c3: 0xe89a3a }],
+  ["robin", { kind: 1, c1: 0x7a6a58, c2: 0xe8763a, c3: 0x2a2420 }],
 ];
 
 const OPTS: { k: keyof PodokonnikPetCfg; n: number; beast?: boolean; bird?: number[] }[] = [

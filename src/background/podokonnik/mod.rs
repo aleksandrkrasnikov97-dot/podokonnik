@@ -29,6 +29,8 @@ pub mod selcolor;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;
+mod wobbly;
+mod wobbly_model;
 pub mod xstyle;
 mod xstyle_body;
 

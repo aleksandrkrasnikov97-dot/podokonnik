@@ -1021,6 +1021,12 @@ podokonnik:
     speed_d: "How long the opening takes"
     ms: " ms"
     more: "Exceptions"
+    motion_h: Window motion
+    wobbly: "Wobbly windows"
+    wobbly_d: "A window dragged by its title bar gently wobbles like jelly and settles when released. Drawn by the GPU — almost no CPU load"
+    wobbly_0: "Off"
+    wobbly_1: "Slightly"
+    wobbly_2: "Strongly"
     sel_h: Selection
     sel: Selection color
     sel_d: The box you drag with the mouse on the desktop and in Explorer, and selected text in regular windows — in your own color instead of blue. Explorer fully picks it up after it restarts or you sign in again. Uninstalling the app brings the color back
@@ -1029,7 +1035,7 @@ podokonnik:
     exclude: "Don't touch apps"
     exclude_d: ".exe names separated by spaces or commas — games for example"
     credits: "How it works"
-    credits_d: "With standard Windows APIs, like the open-source Mica For Everyone (MIT), DWMBlurGlass and ExplorerBlurMica (LGPL-3.0); opening — like WobblyWindows: a picture of the window in our own transparent window on top."
+    credits_d: "With standard Windows APIs, like the open-source Mica For Everyone (MIT), DWMBlurGlass and ExplorerBlurMica (LGPL-3.0); wobbly windows — like Wobbly Windows on Linux: the window picture on a spring mesh, drawn by the GPU (Direct3D 11) in a transparent layer on top."
   vpn:
     main: "VPN"
     st_none: "Happ not found — install it from happ.su"

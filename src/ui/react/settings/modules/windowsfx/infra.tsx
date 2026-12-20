@@ -66,6 +66,21 @@ export function WindowsFxPage() {
         </PkRow>
       </PkGroup>
 
+      <PkH2>{t("podokonnik.win.motion_h")}</PkH2>
+      <PkGroup>
+        <PkRow title={t("podokonnik.win.wobbly")} desc={t("podokonnik.win.wobbly_d")}>
+          <PkSeg
+            value={s.wobbly}
+            onChange={(wobbly) => save({ wobbly })}
+            options={[
+              { value: 0, label: t("podokonnik.win.wobbly_0") },
+              { value: 1, label: t("podokonnik.win.wobbly_1") },
+              { value: 2, label: t("podokonnik.win.wobbly_2") },
+            ]}
+          />
+        </PkRow>
+      </PkGroup>
+
       <PkH2>{t("podokonnik.win.more")}</PkH2>
       <PkGroup>
         <PkRow title={t("podokonnik.win.exclude")} desc={t("podokonnik.win.exclude_d")}>

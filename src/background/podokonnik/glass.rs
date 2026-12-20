@@ -76,6 +76,7 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     {
         log::error!("Подоконник: цвет выделения: {e:?}");
     }
+    super::wobbly::set(s.wobbly);
     let xs_changed = {
         let cur = get();
         cur.old_taskbar != s.old_taskbar || cur.old_start != s.old_start || cur.old_taskbar_theme != s.old_taskbar_theme
@@ -132,6 +133,7 @@ fn migrate_glass_v2() {
 /// при запуске: вернуть окна, оставшиеся невидимыми после сбоя, и применить стекло к открытым окнам
 pub fn start() {
     recover_hidden();
+    super::wobbly::set(get().wobbly);
     migrate_glass_v2();
     // 6.1.4: свой цвет выделения (например, после «Вернуть» из резервной копии на другом компьютере)
     let sel = get().sel_color;
@@ -276,14 +278,14 @@ fn eligible(h: isize, s: &PodokonnikWindows) -> Option<Elig> {
 }
 
 /// окно отвечает (не зависло) — тогда можно слать ему сообщения
-fn responsive(h: isize) -> bool {
+pub(super) fn responsive(h: isize) -> bool {
     unsafe {
         let mut res = 0usize;
         SendMessageTimeoutW(hwnd(h), WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 150, Some(&mut res)).0 != 0
     }
 }
 
-fn exe_name(pid: u32) -> String {
+pub(super) fn exe_name(pid: u32) -> String {
     if let Some(n) = EXE_CACHE.lock().get(&pid) {
         return n.clone();
     }
@@ -513,6 +515,24 @@ pub(crate) fn set_accent(w: HWND, state: u32, tint: u32) -> bool {
 /// список окон, которые прятала анимация появления из 6.0.20–6.0.23 (если программа упала — вернём при запуске)
 fn hidden_file() -> PathBuf {
     std::env::temp_dir().join("podokonnik-anim-hidden.txt")
+}
+
+/// 6.1.4: «желейные» окна прячут настоящее окно, пока колышется его картинка; при сбое программы окно вернёт
+/// recover_hidden при следующем запуске
+pub(super) fn mark_hidden(h: isize, on: bool) {
+    static LOCK: TracedMutex<()> = TracedMutex::new(());
+    let _g = LOCK.lock();
+    let p = hidden_file();
+    let mut list: Vec<String> = std::fs::read_to_string(&p).unwrap_or_default().lines().map(|l| l.trim().to_string()).collect();
+    list.retain(|l| !l.is_empty() && *l != h.to_string());
+    if on {
+        list.push(h.to_string());
+    }
+    if list.is_empty() {
+        let _ = std::fs::remove_file(&p);
+    } else {
+        let _ = std::fs::write(&p, list.join("\n"));
+    }
 }
 
 fn recover_hidden() {

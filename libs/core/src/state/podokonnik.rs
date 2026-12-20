@@ -503,6 +503,8 @@ pub struct PodokonnikWindows {
     pub old_taskbar_theme: String,
     /// 6.1.4: «Пуск» Подоконника выключен — штатный «Пуск» Windows 11 в том же стиле, как в Подоконнике 5
     pub old_start: bool,
+    /// 6.1.4: «желейные» окна — окно колышется, когда его тащат: 0 — выключено, 1 — слегка, 2 — сильно
+    pub wobbly: u32,
 }
 
 impl Default for PodokonnikWindows {
@@ -519,6 +521,7 @@ impl Default for PodokonnikWindows {
             old_taskbar: false,
             old_taskbar_theme: String::new(),
             old_start: false,
+            wobbly: 0,
         }
     }
 }

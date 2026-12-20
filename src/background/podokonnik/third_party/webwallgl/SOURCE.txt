@@ -1,0 +1,3 @@
+WebWallGL — движок сцен Wallpaper Engine для браузера (WebGL2).
+Лицензия: MIT (файл LICENSE рядом), Copyright (c) 2026 oneincase.
+Сборка webwallgl.global.min.js взята без изменений из Подоконника 5.x (third_party/webwallgl).

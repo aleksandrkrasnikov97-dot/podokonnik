@@ -1,4 +1,4 @@
-/*pk-we-shim*/(function () {
+/*pk-we-shim*//*v2*/(function () {
   // Подоконник 6.1.4: обои Wallpaper Engine типа «web» ждут от программы её JS-API: настройки из project.json
   // (wallpaperPropertyListener), звук компьютера (wallpaperRegisterAudioListener), сведения о музыке и мышь.
   // Без них такие обои часто не запускаются вовсе (вызов неизвестной функции роняет скрипт) или стоят
@@ -29,7 +29,7 @@
     var l = window.wallpaperPropertyListener;
     if (!l || applied) return applied;
     applied = true;
-    try { l.applyGeneralProperties && l.applyGeneralProperties({ fps: 30 }); } catch (e) { console.error(e); }
+    try { l.applyGeneralProperties && l.applyGeneralProperties({ fps: 60 }); } catch (e) { console.error(e); }
     try { l.applyUserProperties && l.applyUserProperties(PROPS); } catch (e) { console.error(e); }
     return true;
   };
@@ -48,12 +48,31 @@
     el.dispatchEvent(new MouseEvent(type, o));
   };
   var down = 0;
+  // как в 5.x: наведение — кнопки и картинки на обоях подсвечиваются под курсором (mouseover/mouseenter…)
+  var hover = null;
+  var hoverTo = function (x, y) {
+    var t = document.elementFromPoint(x, y) || document.body || document.documentElement;
+    if (t === hover) return;
+    var o = { clientX: x, clientY: y, screenX: x, screenY: y, pageX: x, pageY: y, view: window, button: 0, buttons: down };
+    var ev = function (el, type, bubbles) {
+      try {
+        if (type.indexOf("pointer") === 0) el.dispatchEvent(new PointerEvent(type, Object.assign({ pointerId: 1, pointerType: "mouse", isPrimary: true, bubbles: bubbles }, o)));
+        else el.dispatchEvent(new MouseEvent(type, Object.assign({ bubbles: bubbles, cancelable: true }, o)));
+      } catch (e) {}
+    };
+    if (hover && hover.isConnected) { ev(hover, "pointerout", true); ev(hover, "mouseout", true); ev(hover, "pointerleave", false); ev(hover, "mouseleave", false); }
+    ev(t, "pointerover", true); ev(t, "mouseover", true); ev(t, "pointerenter", false); ev(t, "mouseenter", false);
+    hover = t;
+  };
+  // пауза (обои закрыты окнами) — останавливаем и видео со звуком страницы, потом запускаем те же самые
+  var stopped = [];
+  var media = function () { return Array.prototype.slice.call(document.querySelectorAll("video,audio")); };
   addEventListener("message", function (e) {
     var m = e.data;
     if (!m || typeof m !== "object" || e.source !== parent) return;
     var x = (+m.x || 0) * innerWidth, y = (+m.y || 0) * innerHeight;
     switch (m.cmd) {
-      case "mouse": fire("mousemove", x, y, down); break;
+      case "mouse": hoverTo(x, y); fire("mousemove", x, y, down); break;
       case "click":
         if (m.down) { down = 1; fire("mousedown", x, y, 1); }
         else { down = 0; fire("mouseup", x, y, 0); fire("click", x, y, 0); }
@@ -66,8 +85,16 @@
         call(L.playback, { state: m.title ? (m.playing ? 1 : 2) : 0 });
         call(L.timeline, { position: +m.position || 0, duration: +m.duration || 0 });
         break;
-      case "pause": try { window.wallpaperPropertyListener && window.wallpaperPropertyListener.setPaused && window.wallpaperPropertyListener.setPaused(true); } catch (e) {} break;
-      case "play": try { window.wallpaperPropertyListener && window.wallpaperPropertyListener.setPaused && window.wallpaperPropertyListener.setPaused(false); } catch (e) {} break;
+      case "pause":
+        try { window.wallpaperPropertyListener && window.wallpaperPropertyListener.setPaused && window.wallpaperPropertyListener.setPaused(true); } catch (e) {}
+        media().forEach(function (v) { if (!v.paused) { stopped.push(v); try { v.pause(); } catch (e) {} } });
+        break;
+      case "play":
+        try { window.wallpaperPropertyListener && window.wallpaperPropertyListener.setPaused && window.wallpaperPropertyListener.setPaused(false); } catch (e) {}
+        stopped.forEach(function (v) { try { var p = v.play(); p && p.catch && p.catch(function () {}); } catch (e) {} });
+        stopped = [];
+        break;
+      case "mute": media().forEach(function (v) { v.muted = !!m.value; }); break;
     }
   });
 })();

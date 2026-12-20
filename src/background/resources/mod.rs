@@ -269,6 +269,11 @@ impl ResourceManager {
             let mut rd = tokio::fs::read_dir(dir).await?;
             let mut entries = Vec::new();
             while let Some(entry) = rd.next_entry().await? {
+                // Подоконник: служебные метки вида `.podokonnik-imported` — не ресурсы (иначе при каждой
+                // перезагрузке обоев в журнале «Wallpaper has no extension»)
+                if entry.file_name().to_string_lossy().starts_with('.') {
+                    continue;
+                }
                 entries.push(entry.path());
             }
             Ok(entries)

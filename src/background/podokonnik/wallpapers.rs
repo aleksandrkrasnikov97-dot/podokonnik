@@ -133,8 +133,14 @@ fn detect(dir: &Path) -> Option<(WallpaperKind, String)> {
 
 // ------------------------------------------------------------------ сцены Wallpaper Engine
 
-/// проигрыватель сцен Подоконника 5.x (WebGL: слои, параллакс от мыши, эффекты, частицы, текст)
+/// проигрыватель сцен Подоконника 5.x (WebGL: слои, параллакс от мыши, эффекты, частицы, текст) — запасной
 const SCENE_PLAYER: &str = include_str!("scene.html");
+/// 6.1.4: основной проигрыватель сцен, как в 5.x, — WebWallGL (MIT): эффекты и шейдеры Wallpaper Engine,
+/// частицы, SceneScript, анимации, «куклы», встроенные файлы Wallpaper Engine (util/white, solidlayer…).
+/// Не справился со сценой — сам переходит на запасной scene.html.
+const WWGL_PAGE: &str = include_str!("wwgl.html");
+const WWGL_JS: &str = include_str!("third_party/webwallgl/webwallgl.global.min.js");
+const WWGL_LICENSE: &str = include_str!("third_party/webwallgl/LICENSE");
 /// метка: в этой папке — сцена, страницу для неё делаем мы
 const SCENE_MARK: &str = ".pk-scene";
 
@@ -166,17 +172,31 @@ fn scene_fit() -> &'static str {
     }
 }
 
-/// scene.html (проигрыватель) и index.html, который открывает его с нужными настройками
+/// проигрыватели (wwgl.html — основной, scene.html — запасной) и index.html, который открывает основной с нужными
+/// настройками. 6.1.4: 60 кадров/с, как в 5.x (было 30 — сцены дёргались).
 fn write_scene_page(root: &Path) -> Result<()> {
     std::fs::write(root.join("scene.html"), SCENE_PLAYER)?;
-    let index = format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>Подоконник — сцена</title>\
-         <script>location.replace(\"scene.html?dir=.&muted=1&fps=30&text=1&fit={}\");</script>",
-        scene_fit()
-    );
-    std::fs::write(root.join("index.html"), index)?;
+    std::fs::write(root.join("wwgl.html"), WWGL_PAGE)?;
+    std::fs::write(root.join("webwallgl.global.min.js"), WWGL_JS)?;
+    std::fs::write(root.join("webwallgl-LICENSE.txt"), WWGL_LICENSE)?;
+    std::fs::write(root.join("index.html"), scene_index())?;
     std::fs::write(root.join(SCENE_MARK), "")?;
     Ok(())
+}
+
+fn scene_index() -> String {
+    format!(
+        "<!doctype html><meta charset=\"utf-8\"><title>Подоконник — сцена</title>\
+         <script>location.replace(\"wwgl.html?dir=.&muted=1&fps=60&text=1&fit={}\");</script>",
+        scene_fit()
+    )
+}
+
+/// страница сцены устарела: другой проигрыватель или его нет (сцены, добавленные до 6.1.4)
+fn scene_page_stale(root: &Path) -> bool {
+    let same = |name: &str, want: &str| std::fs::read_to_string(root.join(name)).ok().as_deref() == Some(want);
+    !(same("scene.html", SCENE_PLAYER) && same("wwgl.html", WWGL_PAGE) && same("index.html", &scene_index()))
+        || std::fs::metadata(root.join("webwallgl.global.min.js")).map(|m| m.len()).ok() != Some(WWGL_JS.len() as u64)
 }
 
 /// поменяли масштаб сцен или вышел новый проигрыватель — переписать страницы всех сцен
@@ -196,7 +216,7 @@ pub fn refresh_stale_scenes() {
     for e in walkdir::WalkDir::new(SEELEN_COMMON.user_wallpapers_path()).max_depth(5).into_iter().flatten() {
         if e.file_name() == SCENE_MARK
             && let Some(root) = e.path().parent()
-            && std::fs::read_to_string(root.join("scene.html")).ok().as_deref() != Some(SCENE_PLAYER)
+            && scene_page_stale(root)
         {
             let _ = write_scene_page(root);
         }
@@ -522,12 +542,20 @@ fn we_web_insert_at(html: &str) -> Option<usize> {
 fn we_web_shim(page: &Path) {
     let Some(dir) = page.parent() else { return };
     let Some(props) = we_web_props(dir) else { return };
-    let Ok(html) = std::fs::read_to_string(page) else { return };
-    if html.contains(WE_WEB_MARK) {
-        return;
-    }
+    let Ok(mut html) = std::fs::read_to_string(page) else { return };
     let json = serde_json::to_string(&props).unwrap_or_else(|_| "{}".into()).replace("</", "<\\/");
     let tag = format!("<script>{}</script>", WE_WEB_SHIM.replace("__PK_PROPS__", &json));
+    if html.contains(&tag) {
+        return;
+    }
+    // 6.1.4: API прошлой версии (без наведения, паузы и звука видео) — заменяем новым
+    if let Some(start) = html.find(&format!("<script>/*{WE_WEB_MARK}"))
+        && let Some(len) = html[start..].find("</script>")
+    {
+        html.replace_range(start..start + len + "</script>".len(), "");
+    } else if html.contains(WE_WEB_MARK) {
+        return;
+    }
     let out = match we_web_insert_at(&html) {
         Some(i) => format!("{}{tag}{}", &html[..i], &html[i..]),
         None => format!("{tag}{html}"),

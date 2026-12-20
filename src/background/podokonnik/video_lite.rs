@@ -1,6 +1,7 @@
 //! Облегчённые видео-обои: видео больше экрана (например, 4K/60 на экране 1080p) один раз пережимается
 //! штатным перекодировщиком Windows (`Windows.Media.Transcoding.MediaTranscoder`, на видеокарте) в размер
-//! экрана и 30 кадров/с. Обои играют облегчённую копию — декодер WebView2 держит в памяти кадры в 4 раза
+//! экрана — с той же частотой кадров, что у оригинала (6.1.4; раньше всегда было 30 кадров/с — в 5.x такого
+//! не было, плавность терялась). Обои играют облегчённую копию — декодер WebView2 держит в памяти кадры в 4 раза
 //! меньше, а файл, который проигрыватель кэширует в памяти, — в разы легче. Оригинал остаётся рядом:
 //! выключили настройку — обои снова играют оригинал.
 
@@ -21,10 +22,14 @@ use crate::resources::RESOURCES;
 use crate::state::FULL_STATE;
 use crate::utils::constants::SEELEN_COMMON;
 
-/// облегчённая копия: `<имя>.lite2.mp4`. Копии 6.0 (`.lite.mp4`) пережимались со слишком низким битрейтом —
-/// их переделываем заново из оригинала.
-const LITE: &str = ".lite2.mp4";
-const LITE_OLD: &str = ".lite.mp4";
+/// облегчённая копия: `<имя>.lite3.mp4`. Старые копии переделываем заново из оригинала: 6.0 (`.lite.mp4`) —
+/// слишком низкий битрейт, 6.0.x–6.1.3 (`.lite2.mp4`) — 30 кадров/с вместо родных 60.
+const LITE: &str = ".lite3.mp4";
+const LITE_OLDS: [&str; 2] = [".lite2.mp4", ".lite.mp4"];
+
+fn old_lite_stem(name: &str) -> Option<&str> {
+    LITE_OLDS.iter().find_map(|s| name.strip_suffix(s))
+}
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 
@@ -77,7 +82,7 @@ fn current() -> Option<Wallpaper> {
 
 /// имя оригинала по имени облегчённой копии (любой версии)
 fn original_name(name: &str, folder: &Path) -> Option<String> {
-    let stem = name.strip_suffix(LITE).or_else(|| name.strip_suffix(LITE_OLD))?;
+    let stem = name.strip_suffix(LITE).or_else(|| old_lite_stem(name))?;
     // оригинал мог быть .mp4, .webm, .mkv… — ищем файл с тем же именем
     for ext in ["mp4", "webm", "mkv", "mov", "avi", "m4v", "wmv"] {
         let cand = format!("{stem}.{ext}");
@@ -100,14 +105,15 @@ async fn run() -> Result<()> {
     let Some(mut name) = wp.filename.clone() else { return Ok(()) };
 
     // обои смотрят на облегчённую копию, которой нет (удалили, не докопировали) — иначе они просто
-    // пропадают со стола; старая копия 6.0 — плохого качества. В обоих случаях начинаем с оригинала
-    // и, что бы ни случилось дальше, сохраняем обоям рабочий файл.
+    // пропадают со стола; старая копия — хуже качеством (битрейт, 30 кадров/с). В обоих случаях начинаем
+    // с оригинала и, что бы ни случилось дальше, сохраняем обоям рабочий файл.
     let mut old_lite: Option<PathBuf> = None;
-    let is_lite = name.ends_with(LITE) || name.ends_with(LITE_OLD);
-    if is_lite && (!folder.join(&name).exists() || name.ends_with(LITE_OLD)) {
+    let is_old = old_lite_stem(&name).is_some();
+    let is_lite = name.ends_with(LITE) || is_old;
+    if is_lite && (!folder.join(&name).exists() || is_old) {
         match original_name(&name, &folder) {
             Some(orig) => {
-                if name.ends_with(LITE_OLD) {
+                if is_old {
                     old_lite = Some(folder.join(&name));
                 }
                 name = orig;
@@ -148,7 +154,7 @@ async fn run() -> Result<()> {
     RESOURCES.emit_wallpapers();
     log::info!("облегчение обоев: {} теперь играет {target}", wp.id);
     if let Some(p) = old_lite {
-        // старая копия 6.0 больше не нужна (обои уже смотрят на другой файл)
+        // старая копия больше не нужна (обои уже смотрят на другой файл)
         let _ = std::fs::remove_file(p);
     }
     Ok(())
@@ -218,6 +224,16 @@ fn make_lite(src: &Path, dst: &Path) -> Result<bool> {
 
     let file = StorageFile::GetFileFromPathAsync(&hs(src))?.join()?;
     let props = file.Properties()?.GetVideoPropertiesAsync()?.join()?;
+    // частота кадров оригинала — копия играет так же плавно (не узнали — 30, как было)
+    let (fr_n, fr_d) = MediaEncodingProfile::CreateFromFileAsync(&file)
+        .and_then(|op| op.join())
+        .and_then(|p| p.Video())
+        .and_then(|v| v.FrameRate())
+        .and_then(|r| Ok((r.Numerator()?, r.Denominator()?)))
+        .ok()
+        .filter(|&(n, d)| n > 0 && d > 0 && n / d <= 240)
+        .unwrap_or((30, 1));
+    let fps = fr_n as f64 / fr_d as f64;
     let (w, h, bitrate) = (props.Width()?, props.Height()?, props.Bitrate()?);
     if w == 0 || h == 0 {
         return Ok(false);
@@ -231,11 +247,11 @@ fn make_lite(src: &Path, dst: &Path) -> Result<bool> {
     // чётные размеры — так любят кодеки
     let th = screen & !1;
     let tw = ((w as u64 * th as u64 / h as u64) as u32) & !1;
-    // битрейт с запасом (≈0,25 бита на пиксель: 1080p — ~15 Мбит/с, 1440p — ~28): аппаратные кодировщики
+    // битрейт с запасом (≈0,25 бита на пиксель: 1080p/30 — ~15 Мбит/с, 1080p/60 — ~31): аппаратные кодировщики
     // на низком битрейте дают «мыло» и квадраты; но не больше, чем было у оригинала
-    let rate = ((tw as f64 * th as f64 * 30.0 * 0.25) as u32).clamp(8_000_000, 45_000_000);
+    let rate = ((tw as f64 * th as f64 * fps * 0.25) as u32).clamp(8_000_000, 60_000_000);
     let rate = if bitrate > 0 { rate.min(bitrate) } else { rate };
-    log::info!("облегчение обоев: {w}×{h} {bitrate} бит/с → {tw}×{th} 30 к/с {rate} бит/с");
+    log::info!("облегчение обоев: {w}×{h} {fps:.2} к/с {bitrate} бит/с → {tw}×{th} {fps:.2} к/с {rate} бит/с");
 
     let folder = StorageFolder::GetFolderFromPathAsync(&hs(dst.parent().ok_or("bad path")?))?.join()?;
     let tmp_name = format!(
@@ -253,8 +269,8 @@ fn make_lite(src: &Path, dst: &Path) -> Result<bool> {
             video.SetHeight(th)?;
             video.SetBitrate(rate)?;
             let fr = video.FrameRate()?;
-            fr.SetNumerator(30)?;
-            fr.SetDenominator(1)?;
+            fr.SetNumerator(fr_n)?;
+            fr.SetDenominator(fr_d)?;
             if !with_audio {
                 profile.SetAudio(None::<&AudioEncodingProperties>)?;
             }

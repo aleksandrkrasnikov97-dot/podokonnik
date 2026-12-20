@@ -102,8 +102,11 @@ struct Spark {
     max: f32,
     sz: f32,
     c: Rgb,
-    /// 0 искра, 1 ракета, 2 вспышка, 3 ива
+    /// 0 искра, 1 ракета, 2 вспышка, 3 ива, 4 конфетти, 5 блёстка
     kind: u8,
+    /// поворот и скорость вращения (конфетти, блёстки)
+    rot: f32,
+    vr: f32,
 }
 
 #[derive(Default)]
@@ -304,6 +307,7 @@ impl Engine {
             max: 9.0,
             c,
             sz: 2.2 * s,
+            ..Default::default()
         });
     }
 
@@ -371,6 +375,7 @@ impl Engine {
                 c,
                 sz,
                 kind: if kind == 2 { 3 } else { 0 },
+                ..Default::default()
             });
         }
         self.hol.sparks.push(Spark { kind: 2, x: r.x, y: r.y, life: 0.25, max: 0.25, sz: sp * 0.45, c: c1, ..Default::default() });
@@ -385,7 +390,48 @@ impl Engine {
             let life = self.rng.range(0.8, 1.3);
             let c = if i & 1 == 1 { c1 } else { FESTIVE[((i / 2) % 8) as usize] };
             let sz = self.rng.range(1.3, 2.0) * s;
-            self.hol.sparks.push(Spark { x, y, vx: a.cos() * v, vy: a.sin() * v, life, max: life, c, sz, kind: 0 });
+            self.hol.sparks.push(Spark { x, y, vx: a.cos() * v, vy: a.sin() * v, life, max: life, c, sz, kind: 0, ..Default::default() });
+        }
+    }
+
+    /// искры золота и белого — от погасшего огонька на кольце отсчёта
+    fn gold_burst(&mut self, x: f32, y: f32, sp: f32, n: i32) {
+        let s = self.s;
+        for i in 0..n {
+            let a = i as f32 / n as f32 * 2.0 * PI + self.rng.range(-0.2, 0.2);
+            let v = sp * self.rng.range(0.5, 1.0);
+            let life = self.rng.range(0.5, 0.9);
+            let c = if i % 3 == 0 { (255., 255., 255.) } else { (255., 205., 110.) };
+            self.hol.sparks.push(Spark { x, y, vx: a.cos() * v, vy: a.sin() * v, life, max: life, c, sz: self.rng.range(1.0, 1.6) * s, kind: 0, ..Default::default() });
+        }
+    }
+
+    /// одна бумажка конфетти
+    fn confetti_piece(&mut self, x: f32, y: f32, vx: f32, vy: f32) {
+        let s = self.s;
+        const CONF: [Rgb; 7] = [(255., 70., 90.), (255., 200., 60.), (80., 210., 130.), (80., 170., 255.), (200., 120., 255.), (255., 140., 200.), (255., 225., 150.)];
+        let life = self.rng.range(7.0, 10.0);
+        self.hol.sparks.push(Spark {
+            x,
+            y,
+            vx,
+            vy,
+            life,
+            max: life,
+            sz: self.rng.range(3.2, 5.0) * s,
+            c: CONF[(self.rng.next() % 7) as usize],
+            kind: 4,
+            rot: self.rng.f() * 2.0 * PI,
+            vr: self.rng.range(3.0, 8.0) * if self.rng.f() < 0.5 { -1.0 } else { 1.0 },
+        });
+    }
+
+    /// залп конфетти из центра экрана: веером вверх и в стороны
+    fn confetti_cannon(&mut self, cx: f32, cy: f32, u: f32, n: i32) {
+        for _ in 0..n {
+            let a = -PI / 2.0 + self.rng.range(-1.35, 1.35);
+            let v = u * self.rng.range(0.55, 1.35);
+            self.confetti_piece(cx, cy, a.cos() * v, a.sin() * v);
         }
     }
 
@@ -428,11 +474,54 @@ impl Engine {
             let l = self.sec_left(&t);
             let dg = if l > 0.0 && l <= 10.0 { l.ceil() as i32 } else if l <= 0.0 { 0 } else { -1 };
             if dg != self.hol.last_digit {
+                let was = self.hol.last_digit;
                 self.hol.last_digit = dg;
-                if dg >= 0 {
-                    for m in w.mons.clone() {
-                        let (cx, cy) = ((m.l + m.r) as f32 * 0.5, m.t as f32 + m.h() as f32 * 0.46);
-                        self.spark_burst(cx, cy, if dg == 0 { 380.0 } else { 230.0 } * s, if dg == 0 { 90 } else { 36 });
+                for m in w.mons.clone() {
+                    let (cx, cy, u) = ny_geom(&m);
+                    if dg == 0 {
+                        // полночь: вспышка искр из центра и залп конфетти
+                        self.spark_burst(cx, cy, 420.0 * s, 110);
+                        self.confetti_cannon(cx, cy, u, 150);
+                    } else if dg > 0 && was > dg {
+                        // секунда прошла: погасший огонёк на кольце рассыпается искрами
+                        let i = (10 - was).clamp(0, 9) as f32;
+                        let ang = -PI / 2.0 + i * 2.0 * PI / 10.0;
+                        let rr = NY_RING * u + NY_DOTS * u;
+                        self.gold_burst(cx + ang.cos() * rr, cy + ang.sin() * rr, 120.0 * s, 14);
+                    }
+                }
+            }
+            for m in w.mons.clone() {
+                let (cx, cy, u) = ny_geom(&m);
+                if l > 0.0 {
+                    // блёстки вокруг кольца
+                    let n = (dt * 22.0 + self.rng.f()) as i32;
+                    for _ in 0..n {
+                        let ang = self.rng.f() * 2.0 * PI;
+                        let rr = NY_RING * u * self.rng.range(1.05, 1.7);
+                        let life = self.rng.range(1.2, 2.4);
+                        self.hol.sparks.push(Spark {
+                            x: cx + ang.cos() * rr,
+                            y: cy + ang.sin() * rr,
+                            vx: ang.cos() * self.rng.range(4.0, 18.0) * s,
+                            vy: ang.sin() * self.rng.range(4.0, 18.0) * s - self.rng.range(6.0, 16.0) * s,
+                            life,
+                            max: life,
+                            sz: self.rng.range(1.0, 2.0) * s,
+                            c: if self.rng.f() < 0.7 { (255., 214., 130.) } else { (255., 255., 255.) },
+                            kind: 5,
+                            rot: self.rng.f() * 2.0 * PI,
+                            vr: self.rng.range(2.0, 5.0),
+                        });
+                    }
+                } else if (0.25..14.0).contains(&-l) && self.hol.sparks.len() < 1600 {
+                    // конфетти сыплются сверху ещё секунд десять
+                    let n = (dt * 26.0 + self.rng.f()) as i32;
+                    for _ in 0..n {
+                        let x = m.l as f32 + self.rng.f() * m.w() as f32;
+                        let y = m.t as f32 - 20.0 * s;
+                        let (vx, vy) = (self.rng.range(-30.0, 30.0) * s, self.rng.range(40.0, 120.0) * s);
+                        self.confetti_piece(x, y, vx, vy);
                     }
                 }
             }
@@ -489,6 +578,23 @@ impl Engine {
                     let drag = (-2.2 * dt).exp();
                     sp.vx *= drag;
                     sp.vy = sp.vy * drag + 70.0 * s * dt;
+                    sp.x += sp.vx * dt;
+                    sp.y += sp.vy * dt;
+                }
+                4 => {
+                    // конфетти: воздух тормозит, бумажка кувыркается и виляет
+                    let drag = (-1.6 * dt).exp();
+                    sp.vx *= drag;
+                    sp.vy = sp.vy * drag + 250.0 * s * dt;
+                    sp.rot += sp.vr * dt;
+                    sp.x += sp.vx * dt + (sp.rot * 0.8).sin() * 26.0 * s * dt;
+                    sp.y += sp.vy * dt;
+                }
+                5 => {
+                    let drag = (-0.9 * dt).exp();
+                    sp.vx *= drag;
+                    sp.vy *= drag;
+                    sp.rot += sp.vr * dt;
                     sp.x += sp.vx * dt;
                     sp.y += sp.vy * dt;
                 }
@@ -949,6 +1055,7 @@ impl Engine {
                     cv.thin_line(x, y, x - sp.vx * 0.16, y - sp.vy * 0.16 - 6.0 * s, c.0, c.1, c.2, 0.35 * a);
                     cv.disc(x, y, sp.sz * 0.9, 255.0, 230.0, 170.0, a, 1.0, 0.0);
                 }
+                4 | 5 => {}
                 _ => {
                     let k = (sp.life / sp.max).clamp(0.0, 1.0);
                     let mut a = if k < 0.3 { k / 0.3 } else { 1.0 };
@@ -961,8 +1068,32 @@ impl Engine {
             }
         }
         let tnow = w.now;
-        if self.ny_big_now(&tnow) {
+        let ny_big = self.ny_big_now(&tnow);
+        if ny_big {
             self.draw_ny_big(cv, w);
+        }
+        // конфетти и блёстки — поверх цифр и надписей
+        for sp in &self.hol.sparks {
+            let (x, y) = (sp.x - vx, sp.y - vy);
+            match sp.kind {
+                4 => {
+                    let a = (sp.life / 0.8).min(1.0);
+                    let flip = (sp.rot * 1.3).cos();
+                    let l = 0.62 + 0.38 * flip.abs();
+                    confetti(cv, x, y, sp.sz * 1.5 * flip.abs() + 0.4 * s, sp.sz * 0.62, sp.rot, (sp.c.0 * l, sp.c.1 * l, sp.c.2 * l), a);
+                }
+                5 => {
+                    let age = 1.0 - sp.life / sp.max;
+                    let a = (age * PI).sin() * (0.55 + 0.45 * (sp.rot * 2.0).sin()).max(0.0);
+                    let r = sp.sz * 2.6 * (0.6 + 0.4 * a);
+                    cv.disc(x, y, sp.sz * 0.6, sp.c.0, sp.c.1, sp.c.2, a, 1.0, 0.0);
+                    cv.thin_line(x - r, y, x + r, y, sp.c.0, sp.c.1, sp.c.2, a * 0.55);
+                    cv.thin_line(x, y - r, x, y + r, sp.c.0, sp.c.1, sp.c.2, a * 0.55);
+                }
+                _ => {}
+            }
+        }
+        if ny_big {
         } else if self.hol.current != H_NONE && self.set.countdown {
             let txt = self.holiday_text(&tnow);
             if !txt.is_empty()
@@ -992,33 +1123,136 @@ impl Engine {
         }
     }
 
+    /// большой отсчёт и поздравление (6.1.4 — новый вид): тёмный «циферблат» со стеклом, золотое кольцо, которое
+    /// тает каждую секунду, десять огоньков-секунд, цифра с «выпрыгом» и волной, подпись и год. В полночь — волна
+    /// света, огромный золотой год с бликом, «С Новым годом!», залп конфетти и салют.
     fn draw_ny_big(&self, cv: &mut Canvas, w: &World) {
         let t = self.time as f32;
-        let l = self.sec_left(&w.now);
+        let l = self.sec_left(&w.now) as f32;
+        let n = w.now;
+        let yr = if self.hol.ny_demo >= 0.0 { n.year + 1 } else if n.month == 1 { n.year } else { n.year + 1 };
         for m in &w.mons {
-            let (mw, mh) = (m.w() as f32, m.h() as f32);
-            let (cx, cy) = ((m.l + m.r) as f32 * 0.5 - w.vx as f32, m.t as f32 + mh * 0.46 - w.vy as f32);
+            let (cx, cy, u) = ny_geom(m);
+            let (cx, cy) = (cx - w.vx as f32, cy - w.vy as f32);
             if l > 0.0 && l <= 10.5 {
-                let dg = (l.min(10.0).ceil() as i32).max(1);
-                let p = ((dg as f64 - l) as f32).clamp(0.0, 1.0);
-                let a = if p < 0.12 { p / 0.12 } else if p > 0.85 { (1.0 - p) / 0.15 } else { 1.0 };
-                let sc = 1.25 - 0.25 * (p * 3.0).min(1.0);
-                let px = (mh * 0.30) as i32;
-                if let Some(mask) = self.text_mask(&dg.to_string(), px, true) {
-                    cv.disc(cx, cy, px as f32 * 0.75 * sc, 255.0, 200.0, 110.0, 0.10 * a, px as f32 * 0.5, 0.0);
-                    big_blit(cv, &mask, cx, cy, a, sc, self.s);
-                }
+                self.draw_ny_count(cv, cx, cy, u, l, t, yr);
             } else if l <= 0.0 {
-                let k = (-l) as f32;
-                let a = (k / 0.8).min(1.0) * ((60.0 - k) / 5.0).clamp(0.0, 1.0);
-                let px = (mh * 0.11).min(mw * 0.075) as i32;
-                let n = w.now;
-                let yr = if self.hol.ny_demo >= 0.0 { n.year + 1 } else if n.month == 1 { n.year } else { n.year + 1 };
-                let txt = if self.set.lang == 1 { format!("Happy New Year {yr}!") } else { format!("С Новым {yr} годом!") };
-                if let Some(mask) = self.text_mask(&txt, px, true) {
-                    big_blit(cv, &mask, cx, cy, a, 1.0 + 0.03 * (t * 2.2).sin(), self.s);
-                }
+                self.draw_ny_hello(cv, cx, cy, u, -l, t, yr);
             }
+        }
+    }
+
+    /// последние 10 секунд
+    #[allow(clippy::too_many_arguments)]
+    fn draw_ny_count(&self, cv: &mut Canvas, cx: f32, cy: f32, u: f32, l: f32, t: f32, yr: i32) {
+        let s = self.s;
+        let en = self.set.lang == 1;
+        let a0 = ease_out_cubic(((10.5 - l) / 0.5).clamp(0.0, 1.0));
+        let dg = (l.min(10.0).ceil() as i32).clamp(1, 10);
+        // эта цифра на экране с ts до te (десятка — с самого начала, полторы секунды)
+        let ts = if dg == 10 { 10.5 } else { dg as f32 };
+        let (e, rem) = (ts - l, l - (dg - 1) as f32);
+        let r = NY_RING * u;
+        let th = (0.0105 * u).max(3.0 * s);
+
+        // стекло-циферблат: тёмный круг с мягким краем — цифры читаются на любых обоях
+        glass_disc(cv, cx, cy, r * 1.04, 0.08 * u, (14., 12., 30.), 0.50 * a0);
+        // дорожка кольца
+        ring(cv, cx, cy, r, th * 0.5, 1.0, 1.0, 0.16 * a0, &|_| (255., 255., 255.));
+        // тающая дуга: в начале — наполняется, потом каждую секунду тает от полной до нуля
+        let frac = (rem.min(1.0) * a0).clamp(0.0, 1.0);
+        let gold = |k: f32| -> Rgb { (255., 150. + 90. * k, 55. + 125. * k) };
+        let kf = frac.max(0.001);
+        ring(cv, cx, cy, r, th * 1.6, th * 2.2, frac, 0.20 * a0, &|tt| gold(tt / kf));
+        ring(cv, cx, cy, r, th * 0.5, 1.0, frac, 0.96 * a0, &|tt| gold(tt / kf));
+        if frac > 0.01 {
+            let ang = frac * 2.0 * PI - PI / 2.0;
+            let (hx, hy) = (cx + r * ang.cos(), cy + r * ang.sin());
+            cv.disc(hx, hy, th * 1.2, 255., 230., 170., 0.35 * a0, th * 2.0, 0.0);
+            cv.disc(hx, hy, th * 0.62, 255., 255., 245., a0, 1.0, 0.0);
+        }
+        // десять огоньков — сколько секунд осталось; гаснут по часовой стрелке
+        let rd = r + NY_DOTS * u;
+        for i in 0..10 {
+            let ang = -PI / 2.0 + i as f32 * 2.0 * PI / 10.0;
+            let (x, y) = (cx + rd * ang.cos(), cy + rd * ang.sin());
+            let lit = i >= 10 - dg;
+            if lit {
+                // следующий гаснущий — мерцает
+                let pulse = if i == 10 - dg { 0.65 + 0.35 * (t * 9.0).sin() } else { 1.0 };
+                cv.disc(x, y, 0.010 * u, 255., 205., 110., 0.30 * a0 * pulse, 0.012 * u, 0.0);
+                cv.disc(x, y, 0.0062 * u, 255., 238., 190., a0 * pulse, 1.0, 0.0);
+            } else {
+                cv.disc(x, y, 0.0042 * u, 255., 255., 255., 0.22 * a0, 1.0, 0.0);
+            }
+        }
+        // волна от кольца в начале каждой секунды
+        if dg < 10 && e < 0.7 {
+            let q = e / 0.7;
+            let rr = r * (1.0 + 0.55 * ease_out_cubic(q));
+            ring(cv, cx, cy, rr, th * (0.5 - 0.3 * q), 1.0, 1.0, 0.55 * (1.0 - q) * (1.0 - q) * a0, &|_| (255., 236., 190.));
+        }
+        // цифра: «выпрыгивает» с перелётом, перед сменой — чуть растёт и тает
+        let px = (0.30 * u) as i32;
+        if let Some(mask) = self.text_mask(&dg.to_string(), px, true) {
+            let mut sc = 0.62 + 0.38 * ease_out_back((e / 0.34).clamp(0.0, 1.0));
+            let mut a = (e / 0.10).clamp(0.0, 1.0) * a0;
+            if rem < 0.16 {
+                let q = 1.0 - rem / 0.16;
+                sc *= 1.0 + 0.16 * q;
+                a *= 1.0 - q;
+            }
+            let glow = 0.55 + 0.45 * (1.0 - (e / 0.5).clamp(0.0, 1.0));
+            big_text(cv, &mask, cx, cy, a, sc, s, NY_GOLD_TOP, NY_GOLD_BOT, -9.0, glow);
+        }
+        // подпись над кольцом и год под ним
+        let cap: String = if en { "NEW YEAR IN".into() } else { "ДО НОВОГО ГОДА".into() };
+        // разрядка: между буквами — волосяная шпация, между словами — полукруглая
+        let cap: String = cap.chars().map(|c| if c == ' ' { "\u{2002}".to_string() } else { format!("{c}\u{200A}") }).collect();
+        if let Some(m) = self.text_mask(cap.trim_end_matches('\u{200A}'), (0.030 * u) as i32, false) {
+            let (ix, iy) = ink_center(&m);
+            let y = cy - r - 0.098 * u;
+            blit_text(cv, &m, (cx - ix) as i32, (y - iy) as i32, (255., 228., 180.), 0.95 * a0);
+        }
+        if let Some(m) = self.text_mask(&yr.to_string(), (0.060 * u) as i32, true) {
+            let y = cy + r + 0.125 * u;
+            big_text(cv, &m, cx, y, a0, 1.0, s, NY_GOLD_TOP, NY_GOLD_BOT, ((t * 0.45) % 1.6) - 0.3, 0.0);
+            let half = m.w as f32 * 0.5;
+            for side in [-1.0f32, 1.0] {
+                star(cv, cx + side * (half + 0.035 * u), y, 0.013 * u, t * 0.9 * side, (255., 214., 120.), 0.9 * a0);
+            }
+        }
+    }
+
+    /// полночь и минута после: волна света, золотой год с бликом, поздравление
+    #[allow(clippy::too_many_arguments)]
+    fn draw_ny_hello(&self, cv: &mut Canvas, cx: f32, cy: f32, u: f32, k: f32, t: f32, yr: i32) {
+        let s = self.s;
+        let en = self.set.lang == 1;
+        let out = ((60.0 - k) / 5.0).clamp(0.0, 1.0);
+        // две волны света — от кольца на весь экран
+        for (delay, wid, alpha) in [(0.0f32, 0.030f32, 0.85f32), (0.16, 0.012, 0.6)] {
+            let q = (k - delay) / 1.3;
+            if (0.0..1.0).contains(&q) {
+                let rr = NY_RING * u + (1.55 * u) * ease_out_cubic(q);
+                let a = alpha * (1.0 - q).powf(1.6);
+                ring(cv, cx, cy, rr, (wid * u * (1.0 - 0.7 * q)).max(1.5 * s), wid * u * 0.8, 1.0, a, &|_| (255., 222., 150.));
+            }
+        }
+        let txt = if en { "Happy New Year!".to_string() } else { "С Новым годом!".to_string() };
+        // год — огромный, с «выпрыгом» и бегущим бликом
+        if let Some(m) = self.text_mask(&yr.to_string(), (0.25 * u) as i32, true) {
+            let sc = 0.35 + 0.65 * ease_out_back((k / 0.75).clamp(0.0, 1.0)) + 0.012 * (t * 1.8).sin();
+            let a = (k / 0.25).clamp(0.0, 1.0) * out;
+            let shine = if k > 0.9 { ((k - 0.9) % 3.2) / 1.1 * 1.6 - 0.3 } else { -9.0 };
+            let glow = 0.5 + 0.5 * (1.0 - (k / 1.5).clamp(0.0, 1.0));
+            big_text(cv, &m, cx, cy + 0.05 * u, a, sc, s, NY_GOLD_TOP, NY_GOLD_BOT, shine, glow);
+        }
+        if let Some(m) = self.text_mask(&txt, (0.078 * u) as i32, true) {
+            let q = ((k - 0.35) / 0.6).clamp(0.0, 1.0);
+            let a = q * out;
+            let y = cy - 0.185 * u + (1.0 - ease_out_cubic(q)) * 0.035 * u;
+            big_text(cv, &m, cx, y, a, 1.0, s, (255., 255., 255.), (255., 226., 170.), -9.0, 0.0);
         }
     }
 
@@ -1065,7 +1299,7 @@ impl Engine {
             return Some(e.3.clone());
         }
         let m = std::rc::Rc::new(f(txt, px, bold)?);
-        if cache.len() >= 6 {
+        if cache.len() >= 12 {
             cache.remove(0);
         }
         cache.push((txt.to_string(), px, bold, m.clone()));
@@ -1459,12 +1693,190 @@ fn blit_text(cv: &mut Canvas, m: &TextMask, x: i32, y: i32, c: Rgb, a: f32) {
     }
 }
 
-/// большая золотая надпись с тёмной обводкой; (cx, cy) — центр, sc — масштаб
-fn big_blit(cv: &mut Canvas, m: &TextMask, cx: f32, cy: f32, a: f32, sc: f32, s: f32) {
+/// большой отсчёт: доля высоты монитора — радиус кольца и отступ огоньков от него
+const NY_RING: f32 = 0.235;
+const NY_DOTS: f32 = 0.058;
+const NY_GOLD_TOP: Rgb = (255., 240., 175.);
+const NY_GOLD_BOT: Rgb = (255., 165., 55.);
+
+/// центр большого отсчёта на мониторе и «единица» размера (высота экрана; у вертикальных — по ширине)
+fn ny_geom(m: &Rect) -> (f32, f32, f32) {
+    let (mw, mh) = (m.w() as f32, m.h() as f32);
+    ((m.l + m.r) as f32 * 0.5, m.t as f32 + mh * 0.46, mh.min(mw * 0.5625))
+}
+
+fn ease_out_cubic(x: f32) -> f32 {
+    let x = 1.0 - x.clamp(0.0, 1.0);
+    1.0 - x * x * x
+}
+
+/// с перелётом — цифра «выпрыгивает»
+fn ease_out_back(x: f32) -> f32 {
+    let (c1, c3) = (1.70158f32, 2.70158f32);
+    let x = x.clamp(0.0, 1.0) - 1.0;
+    1.0 + c3 * x * x * x + c1 * x * x
+}
+
+/// середина букв в маске (сама маска выше букв: место под ударения и хвосты)
+fn ink_center(m: &TextMask) -> (f32, f32) {
+    let (x0, y0, x1, y1) = ink_box(m);
+    ((x0 + x1) as f32 * 0.5, (y0 + y1) as f32 * 0.5)
+}
+
+/// где в маске буквы: [x0, x1) × [y0, y1); пусто — вся маска
+fn ink_box(m: &TextMask) -> (i32, i32, i32, i32) {
+    let (mut x0, mut y0, mut x1, mut y1) = (m.w, m.h, -1, -1);
+    for y in 0..m.h {
+        let row = &m.data[(y * m.w) as usize..((y + 1) * m.w) as usize];
+        if let Some(a) = row.iter().position(|&v| v > 40) {
+            let b = row.iter().rposition(|&v| v > 40).unwrap_or(a) as i32;
+            x0 = x0.min(a as i32);
+            x1 = x1.max(b);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+    }
+    if x1 < 0 {
+        return (0, 0, m.w, m.h);
+    }
+    (x0, y0, x1 + 1, y1 + 1)
+}
+
+/// atan2 с точностью ~0,1° — вчетверо быстрее (кольца отсчёта: сотни тысяч точек за кадр)
+#[inline]
+fn fast_atan2(y: f32, x: f32) -> f32 {
+    let (ax, ay) = (x.abs(), y.abs());
+    if ax < 1e-9 && ay < 1e-9 {
+        return 0.0;
+    }
+    let (a, swap) = if ay > ax { (ax / ay, true) } else { (ay / ax, false) };
+    let s2 = a * a;
+    let mut r = ((-0.046_496_47 * s2 + 0.159_314_22) * s2 - 0.327_622_76) * s2 * a + a;
+    if swap {
+        r = PI / 2.0 - r;
+    }
+    if x < 0.0 {
+        r = PI - r;
+    }
+    if y < 0.0 { -r } else { r }
+}
+
+/// кольцо (или дуга от «12 часов» по часовой на долю frac) со сглаженными краями; col(t) — цвет вдоль дуги (t 0..frac).
+/// soft > 1 — размытый край (свечение)
+#[allow(clippy::too_many_arguments)]
+fn ring(cv: &mut Canvas, cx: f32, cy: f32, r: f32, half: f32, soft: f32, frac: f32, a: f32, col: &dyn Fn(f32) -> Rgb) {
+    if a <= 0.004 || frac <= 0.0 || r <= 0.0 {
+        return;
+    }
+    let soft = soft.max(1.0);
+    let ro = r + half + soft;
+    let ri = (r - half - soft).max(0.0);
+    let full = frac >= 1.0;
+    let circ = 2.0 * PI * r;
+    let y_top = ((cy - ro).floor() as i32).max(0);
+    let y_bot = ((cy + ro).ceil() as i32).min(cv.h - 1);
+    for yy in y_top..=y_bot {
+        let dy = yy as f32 + 0.5 - cy;
+        if dy.abs() > ro {
+            continue;
+        }
+        let xo = (ro * ro - dy * dy).sqrt();
+        let xi = if dy.abs() < ri { (ri * ri - dy * dy).sqrt() } else { -1.0 };
+        let spans: [(f32, f32); 2] = if xi > 0.0 { [(cx - xo, cx - xi), (cx + xi, cx + xo)] } else { [(cx - xo, cx + xo), (1.0, 0.0)] };
+        for (s0, s1) in spans {
+            if s1 < s0 {
+                continue;
+            }
+            for xx in ((s0.floor() as i32).max(0))..=((s1.ceil() as i32).min(cv.w - 1)) {
+                let dx = xx as f32 + 0.5 - cx;
+                let d = (dx * dx + dy * dy).sqrt();
+                let mut cov = ((half - (d - r).abs()) / soft + 0.5).clamp(0.0, 1.0);
+                if soft > 1.0 {
+                    cov *= cov;
+                }
+                if cov <= 0.0 {
+                    continue;
+                }
+                let tt = if full { 0.0 } else { (fast_atan2(dx, -dy) / (2.0 * PI)).rem_euclid(1.0) };
+                if !full {
+                    // края дуги — тоже сглаженные (в пикселях вдоль окружности)
+                    cov *= ((frac - tt) * circ + 0.5).clamp(0.0, 1.0) * (tt * circ + 0.5).clamp(0.0, 1.0);
+                    if cov <= 0.0 {
+                        continue;
+                    }
+                }
+                let c = col(tt);
+                cv.blend(xx, yy, c.0, c.1, c.2, a * cov);
+            }
+        }
+    }
+}
+
+/// тёмный полупрозрачный круг с мягким краем (столбиками — быстро даже на 4K)
+fn glass_disc(cv: &mut Canvas, cx: f32, cy: f32, r: f32, soft: f32, c: Rgb, a: f32) {
+    if a <= 0.004 {
+        return;
+    }
+    let rr = r + soft;
+    let r_in = (rr - soft).max(0.0);
+    let inv_soft = 1.0 / soft.max(1.0);
+    let inv_r = 0.5 / r.max(1.0);
+    for x in ((cx - rr).floor() as i32).max(0)..=((cx + rr).ceil() as i32).min(cv.w - 1) {
+        let dx = x as f32 + 0.5 - cx;
+        if dx.abs() >= rr {
+            continue;
+        }
+        let dx2 = dx * dx;
+        let hh = (rr * rr - dx2).sqrt();
+        // внутри мягкого края — без корней
+        let hi = if dx.abs() < r_in { (r_in * r_in - dx2).sqrt() } else { -1.0 };
+        let (y0, y1) = ((cy - hh).floor() as i32, (cy + hh).ceil() as i32 + 1);
+        cv.vspan(x, y0, y1, |y| {
+            let dy = y as f32 + 0.5 - cy;
+            // чуть светлее сверху — как стекло
+            let lift = 1.0 + (-dy * inv_r).clamp(0.0, 0.5);
+            let k = if dy.abs() < hi {
+                1.0
+            } else {
+                let k = ((rr - (dx2 + dy * dy).sqrt()) * inv_soft).clamp(0.0, 1.0);
+                k * k * (3.0 - 2.0 * k)
+            };
+            (c.0 * lift, c.1 * lift, c.2 * lift, a * k)
+        });
+    }
+}
+
+/// бумажка конфетти: прямоугольник под углом
+#[allow(clippy::too_many_arguments)]
+fn confetti(cv: &mut Canvas, cx: f32, cy: f32, hw: f32, hh: f32, ang: f32, c: Rgb, a: f32) {
+    let (co, si) = (ang.cos(), ang.sin());
+    let pts = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)];
+    let mut xs = [0.0f32; 4];
+    let mut ys = [0.0f32; 4];
+    for (i, p) in pts.iter().enumerate() {
+        xs[i] = cx + p.0 * co - p.1 * si;
+        ys[i] = cy + p.0 * si + p.1 * co;
+    }
+    fill_poly(cv, &xs, &ys, c, a);
+}
+
+/// большая надпись: градиент сверху вниз (top → bot), тёмная обводка, мягкое свечение (glow 0..1) и бегущий
+/// наискосок блик (shine — где он по ширине надписи, 0..1; вне — нет). (cx, cy) — середина букв, sc — масштаб
+#[allow(clippy::too_many_arguments)]
+fn big_text(cv: &mut Canvas, m: &TextMask, cx: f32, cy: f32, a: f32, sc: f32, s: f32, top: Rgb, bot: Rgb, shine: f32, glow: f32) {
     if a <= 0.01 || m.w == 0 {
         return;
     }
+    let (bx0, by0, bx1, by1) = ink_box(m);
+    let (ix, iy) = ((bx0 + bx1) as f32 * 0.5, (by0 + by1) as f32 * 0.5);
+    // середина букв — в (cx, cy)
+    let (cx, cy) = (cx - (ix - m.w as f32 * 0.5) * sc, cy - (iy - m.h as f32 * 0.5) * sc);
     let (ww, hh) = (m.w as f32 * sc, m.h as f32 * sc);
+    if glow > 0.0 {
+        // свечение — тёплое пятно за буквами
+        let r = ww.min(hh) * 0.42;
+        cv.disc(cx, cy, r, 255., 190., 90., 0.10 * glow * a, r * 0.9, 0.0);
+    }
     let inv = 1.0 / sc;
     let mask = |u: f32, v: f32| -> f32 {
         let (x, y) = (u as i32, v as i32);
@@ -1475,16 +1887,29 @@ fn big_blit(cv: &mut Canvas, m: &TextMask, cx: f32, cy: f32, a: f32, sc: f32, s:
         }
     };
     let o = (3.0 * s).max(2.0) * inv;
-    let (x0, y0) = ((cx - ww / 2.0).floor() as i32, (cy - hh / 2.0).floor() as i32);
-    let (x1, y1) = ((cx + ww / 2.0).ceil() as i32, (cy + hh / 2.0).ceil() as i32);
+    // только там, где буквы и обводка (маска выше и шире букв)
+    let (left, topy) = (cx - ww / 2.0, cy - hh / 2.0);
+    let pad = (o * 1.7 + 1.0) * sc;
+    let (x0, y0) = ((left + bx0 as f32 * sc - pad).floor() as i32, (topy + by0 as f32 * sc - pad).floor() as i32);
+    let (x1, y1) = ((left + bx1 as f32 * sc + pad).ceil() as i32, (topy + by1 as f32 * sc + pad).ceil() as i32);
     for yy in y0.max(0)..=y1.min(cv.h - 1) {
         let v = (yy as f32 + 0.5 - (cy - hh / 2.0)) * inv;
         let gy = (v / m.h as f32).clamp(0.0, 1.0);
-        let (r, g, b) = (255.0, 236.0 - 70.0 * gy, 150.0 - 110.0 * gy);
+        let (r0, g0, b0) = (top.0 + (bot.0 - top.0) * gy, top.1 + (bot.1 - top.1) * gy, top.2 + (bot.2 - top.2) * gy);
         for xx in x0.max(0)..=x1.min(cv.w - 1) {
             let u = (xx as f32 + 0.5 - (cx - ww / 2.0)) * inv;
             let k = mask(u, v);
             if k > 0.02 {
+                let (mut r, mut g, mut b) = (r0, g0, b0);
+                if shine > -1.0 {
+                    // блик: полоса под наклоном бежит слева направо
+                    let pos = u / m.w as f32 + (v / m.h as f32 - 0.5) * 0.35;
+                    let band = (1.0 - ((pos - shine) / 0.07).abs()).clamp(0.0, 1.0);
+                    let band = band * band;
+                    r += (255.0 - r) * band;
+                    g += (255.0 - g) * band;
+                    b += (250.0 - b) * band;
+                }
                 cv.blend(xx, yy, r, g, b, a * k);
                 if k > 0.98 {
                     continue;
@@ -1559,6 +1984,137 @@ mod tests {
         eng.rotary_paint(&mut cv, 470.0, 285.0, 1.25 * 2.2, 1.0, false);
         let bytes: Vec<u8> = buf.iter().flat_map(|p| p.to_le_bytes()).collect();
         std::fs::write("/tmp/pk_q44.raw", bytes).unwrap();
+    }
+
+    /// для картинок в тестах: надпись шрифтом Inter через Python (на Windows — Segoe UI через GDI)
+    fn test_text(txt: &str, px: i32, bold: bool) -> Option<TextMask> {
+        let out = std::process::Command::new("python3")
+            .args(["/tmp/nyprev/mask.py", txt, &px.to_string(), if bold { "1" } else { "0" }])
+            .output()
+            .ok()?;
+        let b = out.stdout;
+        let w = i32::from_le_bytes(b.get(0..4)?.try_into().ok()?);
+        let h = i32::from_le_bytes(b.get(4..8)?.try_into().ok()?);
+        Some(TextMask { w, h, data: b.get(8..)?.to_vec() })
+    }
+
+    /// кадры большого отсчёта (6.1.4) для глаз: /tmp/nyprev/f_<секунда>.raw, 1920×1080 BGRA (премультиплир.)
+    #[test]
+    #[ignore]
+    fn render_ny_countdown() {
+        let (w, h) = (1920, 1080);
+        let set = crate::FxSettings { ny_big: true, lang: std::env::var("NY_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(0), ..Default::default() };
+        let mut eng = Engine::new(1.0, 8.0, set, 7);
+        eng.hol.text_fn = Some(test_text);
+        eng.hol.ny_demo = 0.0;
+        let world = World {
+            vx: 0,
+            vy: 0,
+            w,
+            h,
+            mons: vec![Rect { l: 0, t: 0, r: w, b: h }],
+            cursor: (0, 0),
+            hour: 23,
+            now: LocalTime { year: 2026, month: 12, day: 31, hour: 23, minute: 59, sec: 0.0 },
+            work: Rect { l: 0, t: 0, r: w, b: h - 48 },
+            works: vec![Rect { l: 0, t: 0, r: w, b: h - 48 }],
+        };
+        let shots: Vec<f32> = std::env::var("NY_SHOTS")
+            .unwrap_or("0.3 0.8 2.1 2.45 6.6 10.05 10.75 11.6 13.5".into())
+            .split_whitespace()
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        let dt = 1.0 / 60.0;
+        let mut buf = vec![0u32; (w * h) as usize];
+        for target in shots {
+            while eng.hol.ny_demo >= 0.0 && eng.hol.ny_demo < target {
+                eng.time += dt as f64;
+                eng.update_holidays(dt, &world);
+            }
+            buf.iter_mut().for_each(|p| *p = 0);
+            let mut cv = crate::draw::Canvas::empty();
+            cv.pix = buf.as_mut_ptr();
+            cv.w = w;
+            cv.h = h;
+            cv.reset_tiles();
+            let t0 = std::time::Instant::now();
+            eng.draw_holiday_over(&mut cv, &world);
+            eprintln!("кадр {target:.2} с: {:.1} мс, искр {}", t0.elapsed().as_secs_f64() * 1000.0, eng.hol.sparks.len());
+            let bytes: Vec<u8> = buf.iter().flat_map(|p| p.to_le_bytes()).collect();
+            std::fs::write(format!("/tmp/nyprev/f_{target:.2}.raw"), bytes).unwrap();
+        }
+    }
+
+    #[test]
+    fn fast_atan2_is_close() {
+        let mut worst = 0.0f32;
+        for i in -60..=60 {
+            for j in -60..=60 {
+                let (y, x) = (i as f32 * 0.37, j as f32 * 0.41);
+                if i == 0 && j == 0 {
+                    continue;
+                }
+                worst = worst.max((fast_atan2(y, x) - y.atan2(x)).abs());
+            }
+        }
+        assert!(worst < 0.002, "погрешность {worst}");
+    }
+
+    #[test]
+    fn ny_ring_and_text_draw_in_bounds() {
+        // кольцо, стекло и надпись у самого края кадра — без выхода за буфер
+        let (w, h) = (300, 200);
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut cv = crate::draw::Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        glass_disc(&mut cv, 5.0, 5.0, 80.0, 20.0, (10., 10., 20.), 0.5);
+        ring(&mut cv, 295.0, 195.0, 60.0, 3.0, 5.0, 0.7, 0.9, &|_| (255., 200., 100.));
+        let m = TextMask { w: 40, h: 30, data: vec![255; 1200] };
+        big_text(&mut cv, &m, 299.0, 1.0, 1.0, 1.4, 1.0, NY_GOLD_TOP, NY_GOLD_BOT, 0.5, 1.0);
+        assert!(buf.iter().any(|&p| p != 0));
+    }
+
+    /// ролик большого отсчёта для глаз: кадры подряд в /tmp/nyprev/video.raw (960×540, 30 к/с, BGRA премультиплир.)
+    #[test]
+    #[ignore]
+    fn render_ny_video() {
+        let (w, h) = (960, 540);
+        let mut eng = Engine::new(0.5, 4.0, crate::FxSettings { ny_big: true, ..Default::default() }, 11);
+        eng.hol.text_fn = Some(test_text);
+        eng.hol.ny_demo = 0.0;
+        let world = World {
+            vx: 0,
+            vy: 0,
+            w,
+            h,
+            mons: vec![Rect { l: 0, t: 0, r: w, b: h }],
+            cursor: (0, 0),
+            hour: 23,
+            now: LocalTime { year: 2026, month: 12, day: 31, hour: 23, minute: 59, sec: 0.0 },
+            work: Rect { l: 0, t: 0, r: w, b: h - 24 },
+            works: vec![Rect { l: 0, t: 0, r: w, b: h - 24 }],
+        };
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut out = std::io::BufWriter::new(std::fs::File::create("/tmp/nyprev/video.raw").unwrap());
+        let dt = 1.0 / 30.0;
+        use std::io::Write;
+        while eng.hol.ny_demo >= 0.0 && eng.hol.ny_demo < 17.0 {
+            eng.time += dt as f64;
+            eng.update_holidays(dt, &world);
+            buf.iter_mut().for_each(|p| *p = 0);
+            let mut cv = crate::draw::Canvas::empty();
+            cv.pix = buf.as_mut_ptr();
+            cv.w = w;
+            cv.h = h;
+            cv.reset_tiles();
+            eng.draw_holiday_over(&mut cv, &world);
+            for p in &buf {
+                out.write_all(&p.to_le_bytes()).unwrap();
+            }
+        }
     }
 
     #[test]

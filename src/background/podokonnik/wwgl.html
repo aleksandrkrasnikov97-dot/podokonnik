@@ -1,0 +1,404 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Подоконник — сцена</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#wp{position:fixed;inset:0}</style></head>
+<body><div id="wp"></div>
+<script src="webwallgl.global.min.js"></script>
+<script>
+'use strict';
+// Проигрыватель сцен Wallpaper Engine на движке WebWallGL (MIT, github.com/WTStarMark/webwallgl):
+// слои, эффекты, частицы, модели-«куклы», SceneScript, анимации по ключевым кадрам, свойства, звук.
+// Если он не справится со сценой — переходим на собственный проигрыватель scene.html.
+// Подоконник 6.1.4: снова основной проигрыватель сцен, как в 5.x. Страница — внутри окна обоев (iframe),
+// команды программы приходят от родителя через postMessage.
+const Q = new URLSearchParams(location.search);
+const DIR = (Q.get('dir') || '.').replace(/\/$/, '');
+let FPS = Q.get('fps') != null ? +Q.get('fps') : 0;
+const HZ = +Q.get('hz') || 60;   // частота монитора: «как у монитора» = столько кадров
+const fpsCap = f => f > 0 ? f : Math.min(HZ, 60);   // «авто»: как у монитора, но не больше 60
+let btn = 0;
+let MUTED = Q.get('muted') !== '0';
+const log = (...a) => {
+  try { console.log('[wwgl]', ...a); } catch (e) {}
+  try { if (window.chrome && chrome.webview) chrome.webview.postMessage({ cmd: 'log', text: 'wwgl: ' + a.map(String).join(' ') }); } catch (e) {}
+};
+function xhr(url) {
+  return new Promise(res => {
+    const r = new XMLHttpRequest();
+    r.open('GET', url); r.responseType = 'arraybuffer';
+    r.onload = () => res((r.status === 200 || r.status === 0) && r.response && r.response.byteLength ? new Uint8Array(r.response) : null);
+    r.onerror = () => res(null);
+    try { r.send(); } catch (e) { res(null); }
+  });
+}
+const path = p => DIR + '/' + String(p).replace(/\\/g, '/').replace(/^\//, '').split('/').map(encodeURIComponent).join('/');
+// большой scene.pkg программа распаковала в отдельную папку — берём файлы оттуда по одному (меньше памяти)
+const UDIR = Q.get('udir') ? Q.get('udir').replace(/\/+$/, '') : '';
+const upath = p => UDIR + '/' + String(p).replace(/\\/g, '/').replace(/^\//, '').split('/').map(encodeURIComponent).join('/');
+let project = null, PKG = null;
+async function getProject() {
+  if (project) return project;
+  const b = await xhr(path('project.json'));
+  try { project = b ? JSON.parse(new TextDecoder().decode(b).replace(/^﻿/, '')) : {}; } catch (e) { project = {}; }
+  // звук компьютера программа присылает только тем обоям, которые его просят (эквалайзеры и т. п.)
+  if (project && project.general && project.general.supportsaudioprocessing) {
+    try { parent.postMessage({ cmd: 'want-audio' }, '*'); } catch (e) {}
+  }
+  return project;
+}
+// источник файлов сцены: папка на диске (через XHR — fetch не умеет file://)
+const source = {
+  key: DIR,
+  async project() { return getProject(); },
+  async scenePkg() {
+    const pj = await getProject();
+    const base = String(pj.file || 'scene.json').replace(/\.json$/i, '');
+    let b = await xhr(path(base + '.pkg'));
+    if (!b && base !== 'scene') b = await xhr(path('scene.pkg'));
+    if (!b) throw new Error('нет ' + base + '.pkg');
+    PKG = b;   // понадобится ещё раз — прочитать надписи (loadTexts), потом отпустим
+    return b;
+  },
+  async sceneDir() {   // распакованный проект без .pkg
+    const pj = await getProject();
+    const entry = String(pj.file || 'scene.json');
+    if (UDIR && /\.json$/i.test(entry) && (await xhr(upath(entry)))) return { entry, read: n => xhr(upath(n)) };
+    if (!/\.json$/i.test(entry)) return null;
+    const base = entry.replace(/\.json$/i, '');
+    if (await xhr(path(base + '.pkg'))) return null;
+    if (!(await xhr(path(entry)))) return null;
+    // файлы не держим у себя: что нужно, библиотека оставит сама, остальное (например, видео на сотню МБ,
+    // которое уже передано плееру) уйдёт из памяти
+    return { entry, read: n => xhr(path(n)) };
+  },
+};
+
+// масштаб сцены: «авто» — заполнить экран; часы и надписи, которые при этом уйдут за край или под панель задач,
+// сдвигаются внутрь (safeArea ниже). Если сдвигать не получится — не обрезать края (растянуть или вписать)
+function chooseFit(sw, sh) {
+  const f = Q.get('fit') || 'auto';
+  return f === 'auto' ? 'cover' : f;
+}
+function oldTextFit(w, h) {
+  const m = Math.abs((w / h) / (innerWidth / Math.max(1, innerHeight)) - 1);
+  return m < 0.02 ? 'cover' : m <= 0.2 ? 'stretch' : 'fit';
+}
+let FIT = chooseFit(+Q.get('sw'), +Q.get('sh'));
+let props = {};
+try { props = JSON.parse(Q.get('props') || '{}'); } catch (e) {}
+let audio = { left: new Float32Array(64), right: new Float32Array(64) }, audioT = 0;
+const audioSrc = { snapshot() {
+  if (performance.now() - audioT > 400) { audio.left.fill(0); audio.right.fill(0); }
+  return audio;
+} };
+let wp = null, failed = false;
+function fallback(why) {
+  if (failed) return;
+  failed = true;
+  log('fallback to own player:', why);
+  try { if (wp) wp.destroy({ releasePkgCache: true }); } catch (e) {}
+  location.replace('scene.html' + location.search);
+}
+(async () => {
+  try {
+    wp = await WebWallGL.mount(document.getElementById('wp'), {
+      source, fit: FIT, fps: fpsCap(FPS), volume: MUTED ? 0 : 1, properties: props,
+      audio: audioSrc, media: null, mountTimeoutMs: 45000, autoQuality: Q.get('aq') !== '0', renderDpr: Q.get('aq') === '0' ? 1 : 0, quality: Q.get('aq') === '0' ? { postProcessing: 'high', particles: 'high' } : { postProcessing: 'medium', particles: 'high' },   // эффекты сцены — в разрешении экрана, а не сцены (4K на экране 1080p — вчетверо больше работы без видимой разницы) renderDpr: Q.get('aq') === '0' ? 1 : 0,
+      onDiagnostic: (m, lvl) => { if (lvl !== 'info' || Q.get('diag')) log(lvl, String(m).slice(0, 300)); },
+      onError: e => fallback(e && e.message),
+      onReady: info => {
+        log('ready', info.width + 'x' + info.height, 'layers', info.layerCount, 'fit', FIT);
+        if (LITE) applyLite(true);
+        // слои можно двигать (служебный доступ WebWallGL) — держим часы и надписи на виду; нет — подбираем масштаб
+        let tries = 0;
+        const startSafe = () => {
+          if (editor()) { log('safe area', WA.join(',')); safeArea(); setInterval(safeArea, 3000); }
+          else if (++tries < 10) setTimeout(startSafe, 1000);
+          else { log('safe area: no layer access'); textFit(info); }
+        };
+        if (!safeStarted) { safeStarted = true; setTimeout(startSafe, 1000); }   // после restore() onReady приходит снова
+        // двигать слои нельзя — тогда хотя бы не обрезать края (растянуть или вписать)
+        function textFit(info) {
+          if (!info.hasText || (Q.get('fit') || 'auto') !== 'auto' || !(info.width > 0 && info.height > 0)) return;
+          const f = oldTextFit(info.width, info.height);
+          if (f !== FIT) { FIT = f; try { wp.setFit(f); } catch (e) {} log('fit for text', f); }
+        }
+      },
+    });
+  } catch (e) { fallback(e && e.message); }
+})();
+// ── Часы и надписи — в видимую часть экрана ─────────────────────────────────────────────────────────
+// Видимая часть — экран без панели задач (её присылает программа: доли экрана l,t,r,b).
+// Надпись вместе с маленькими картинками рядом (значок, подложка) — один «виджет»; если он вылез за край
+// или ушёл под панель, сдвигаем его внутрь целиком.
+let WA = (Q.get('wa') || '0,0,1,1').split(',').map(Number);
+if (WA.length !== 4 || WA.some(v => !isFinite(v))) WA = [0, 0, 1, 1];
+function editor() {
+  try {
+    const t = globalThis[Symbol.for('webwallgl.runtime-link')];
+    const rt = t && wp && t.get(wp);
+    return (rt && rt.sceneCtl && rt.sceneCtl.editor) || null;
+  } catch (e) { return null; }
+}
+const moved = new Map();   // id слоя -> насколько сдвинули (для журнала)
+// Рамка текстового слоя в сцене обычно намного больше самих букв, поэтому место букв считаем сами
+// по scene.json: размер шрифта, выравнивание и текст (у часов из скрипта — образец вроде «12:34»).
+let TEXTS = null, textsLoading = null;   // id -> где буквы относительно центра рамки: { l, r, t, b } (единицы рамки, y вниз)
+async function loadTexts() {
+  const T = new Map();
+  try {
+    const pj = await getProject();
+    const entry = String(pj.file || 'scene.json');
+    let json = null, readFile = async n => (UDIR ? xhr(upath(n)) : xhr(path(n)));
+    const base = entry.replace(/\.json$/i, '');
+    const pkg = PKG;
+    PKG = null;
+    if (pkg) {
+      const dv = new DataView(pkg.buffer, pkg.byteOffset, pkg.byteLength), td = new TextDecoder();
+      let p = 0;
+      const str = () => { const n = dv.getUint32(p, true); p += 4; const v = td.decode(pkg.subarray(p, p + n)); p += n; return v; };
+      str();
+      const cnt = dv.getUint32(p, true); p += 4;
+      const ents = [];
+      for (let i = 0; i < cnt; i++) { const n = str(); ents.push([n, dv.getUint32(p, true), dv.getUint32(p + 4, true)]); p += 8; }
+      const e = ents.find(x => x[0].toLowerCase() === entry.toLowerCase()) || ents.find(x => /\.json$/i.test(x[0]) && !x[0].includes('/'));
+      if (e) json = td.decode(pkg.subarray(p + e[1], p + e[1] + e[2]));
+      const data = p;
+      readFile = async n => {
+        const f = ents.find(x => x[0].toLowerCase() === String(n).toLowerCase());
+        return f ? pkg.slice(data + f[1], data + f[1] + f[2]) : xhr(path(n));
+      };
+    } else {
+      const b = await readFile(entry);
+      if (b) json = new TextDecoder().decode(b);
+    }
+    if (!json) return;
+    const sc = JSON.parse(json.replace(/^\uFEFF/, ''));
+    const val = v => v && typeof v === 'object' && !Array.isArray(v) ? v.value : v;
+    const num = (v, d) => { const n = parseFloat(String(val(v))); return isFinite(n) ? n : d; };
+    const ctx = document.createElement('canvas').getContext('2d');
+    const fams = new Map();   // свой шрифт сцены — чтобы ширина букв была как на экране
+    const family = async f => {
+      f = String(f || '');
+      if (!f || /^systemfont_/i.test(f)) return 'sans-serif';
+      if (!fams.has(f)) {
+        let fam = 'sans-serif';
+        try {
+          const b = await readFile(f);
+          if (b) { const ff = new FontFace('wwglsafe' + fams.size, b); await ff.load(); document.fonts.add(ff); fam = '"wwglsafe' + fams.size + '"'; }
+        } catch (e) {}
+        fams.set(f, fam);
+      }
+      return fams.get(f);
+    };
+    for (const o of sc.objects || []) {
+      if (o.text == null) continue;
+      // у часов и дат текст подставляет скрипт; в сцене — образец («12:34»). Цифры берём самые широкие
+      const t = String(val(o.text) ?? '').replace(/[0-9]/g, '0');
+      // так же, как раскладывает WebWallGL: кегль 4 × pointsize, точка выравнивания — центр рамки
+      // (left — строка начинается от центра, right — кончается в центре; так же top/bottom по высоте)
+      const pt = num(o.pointsize, 24), em = pt * 4;
+      const lines = t.split('\n');
+      ctx.font = em + 'px ' + (await family(val(o.font))) + ', sans-serif';
+      ctx.textBaseline = 'alphabetic';
+      const m0 = ctx.measureText('0');
+      const lh = (m0.fontBoundingBoxAscent + m0.fontBoundingBoxDescent) || em * 1.25, totalH = lines.length * lh;
+      ctx.textBaseline = 'middle';   // строки рисуются серединой по центру своей высоты
+      const ms = lines.map(l => ctx.measureText(l || ' '));
+      const ha = String(val(o.horizontalalign) || 'center'), va = String(val(o.verticalalign) || 'center');
+      const y0 = /top/i.test(va) ? 0 : /bottom/i.test(va) ? -totalH : -totalH / 2;
+      let l = Infinity, r = -Infinity, tp = Infinity, bt = -Infinity;
+      ms.forEach((m, k) => {
+        const x = /left/i.test(ha) ? 0 : /right/i.test(ha) ? -m.width : -m.width / 2;
+        const mid = y0 + k * lh + lh / 2;
+        l = Math.min(l, x - (m.actualBoundingBoxLeft || 0)); r = Math.max(r, x + (m.actualBoundingBoxRight || m.width));
+        tp = Math.min(tp, mid - (m.actualBoundingBoxAscent || lh / 2)); bt = Math.max(bt, mid + (m.actualBoundingBoxDescent || lh / 2));
+      });
+      const sz = String(val(o.size) || '').trim().split(/\s+/).map(Number);
+      // место задаёт скрипт (каждый кадр) — двигать слой бесполезно; если скрипт берёт его из настроек обоев
+      // («Позиция X/Y»), двигать будем через эти настройки
+      const scripted = !!(o.origin && typeof o.origin === 'object' && o.origin.script);
+      const props = [];
+      if (scripted && o.origin.scriptproperties)
+        for (const k in o.origin.scriptproperties) { const v = o.origin.scriptproperties[k]; if (v && typeof v.user === 'string') props.push(v.user); }
+      if (isFinite(l + r + tp + bt) && sz[0] > 0 && sz[1] > 0) T.set(+o.id, { l, r, t: tp, b: bt, bw: sz[0], bh: sz[1], scripted, props });
+    }
+  } catch (e) { log('texts', e && e.message); }
+  TEXTS = T;
+}
+function layerBox(ed, id) {
+    let o = null;
+    try { o = ed.getLayerOutline(id); } catch (e) {}
+    if (!o || !o.corners) return null;
+    const xs = o.corners.map(c => c[0]), ys = o.corners.map(c => c[1]);
+    const b = { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) };
+    return b.r - b.l > 1 && b.b - b.t > 1 && isFinite(b.l + b.t + b.r + b.b) ? b : null;
+}
+// где на экране буквы. WebWallGL рисует текст в картинку размером с рамку (+ поле M с каждой стороны),
+// равномерно с масштабом min(scaleX, scaleY), от левого верхнего угла — повторяем то же самое
+function inkBox(ed, id) {
+    const b = layerBox(ed, id), ti = TEXTS && TEXTS.get(id);
+    if (!b || !ti) return b;
+    let kx, ky, sx, sy;
+    try {
+      const dx = ed.screenDeltaToLocal(id, 100, 0), dy = ed.screenDeltaToLocal(id, 0, 100), sc = ed.getLayerProps(id).scale;
+      kx = 100 / Math.abs(dx[0]); ky = 100 / Math.abs(dy[1]);   // пикселей экрана на единицу сцены
+      sx = Math.abs(sc[0] || 1); sy = Math.abs(sc[1] || 1);
+    } catch (e) { return b; }
+    if (!isFinite(kx + ky + sx + sy)) return b;
+    const s = Math.min(sx, sy);
+    const M = Math.max(0, ((b.r - b.l) / (sx * kx) - ti.bw) / 2);
+    const x = u => b.l + (M + ti.bw / 2 + u) * s * kx, y = v => b.t + (M + ti.bh / 2 + v) * s * ky;
+    return { l: x(ti.l), r: x(ti.r), t: y(ti.t), b: y(ti.b) };
+}
+// сдвиг через настройки обоев: пробуем каждую настройку на +1 и смотрим, куда и насколько уехали буквы,
+// потом меняем нужную на столько, сколько не хватает
+const propBusy = new Set();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function propNudge(ed, id, name, dx, dy, props) {
+  if (propBusy.has(id)) return;
+  propBusy.add(id);
+  try {
+    const cur = wp.getProperties();
+    const eff = [];
+    for (const p of props.slice(0, 4)) {
+      const v = +cur[p];
+      if (!isFinite(v)) continue;
+      const b0 = inkBox(ed, id);
+      wp.setProperties({ [p]: v + 1 });
+      await sleep(400);
+      const b1 = inkBox(ed, id);
+      wp.setProperties({ [p]: v });
+      await sleep(200);
+      if (b0 && b1) eff.push({ p, v, mx: b1.l - b0.l, my: b1.t - b0.t });
+    }
+    const patch = {};
+    const bx = eff.filter(e => Math.abs(e.mx) > 0.05).sort((a, b) => Math.abs(b.mx) - Math.abs(a.mx))[0];
+    const by = eff.filter(e => Math.abs(e.my) > 0.05 && e !== bx).sort((a, b) => Math.abs(b.my) - Math.abs(a.my))[0];
+    if (bx && Math.abs(dx) >= 1) patch[bx.p] = +(bx.v + dx / bx.mx).toFixed(3);
+    if (by && Math.abs(dy) >= 1) patch[by.p] = +(by.v + dy / by.my).toFixed(3);
+    if (Object.keys(patch).length) { wp.setProperties(patch); log('widget', JSON.stringify(name), 'moved into view via settings', JSON.stringify(patch)); }
+    else log('widget', JSON.stringify(name), 'is placed by a script, cannot move');
+  } catch (e) {}
+  await sleep(1500);
+  propBusy.delete(id);
+}
+function safeArea() {
+  const ed = editor();
+  if (!ed || failed) return;
+  if (!TEXTS) { if (!textsLoading) textsLoading = loadTexts().then(safeArea); return; }
+  let layers;
+  try { layers = ed.getLayers(); } catch (e) { return; }
+  const W = innerWidth, H = innerHeight;
+  const pad = Math.round(Math.min(W, H) * 0.02);
+  const safe = { l: WA[0] * W + pad, t: WA[1] * H + pad, r: WA[2] * W - pad, b: WA[3] * H - pad };
+  const byId = new Map(layers.map(l => [l.id, l]));
+  const under = (l, set) => { for (let p = l.parentId; p != null; p = byId.get(p) ? byId.get(p).parentId : null) if (set.has(p)) return true; return false; };
+  const texts = layers.filter(l => l.kind === 'text' && l.visible);
+  if (!texts.length) return;
+  const smalls = layers.filter(l => l.kind === 'image' && l.visible).map(l => ({ l, b: layerBox(ed, l.id) }))
+    .filter(x => x.b && (x.b.r - x.b.l) * (x.b.b - x.b.t) < W * H * 0.08);
+  const taken = new Set();
+  for (const t of texts) {
+    if (taken.has(t.id)) continue;
+    const tb = inkBox(ed, t.id);
+    if (!tb) continue;
+    // виджет: надпись + маленькие картинки, задевающие её с запасом в половину её размера
+    const ex = (tb.r - tb.l) * 0.5, ey = (tb.b - tb.t) * 0.5;
+    const group = [t], gb = { ...tb };
+    for (const s of smalls) {
+      if (taken.has(s.l.id)) continue;
+      if (s.b.r < tb.l - ex || s.b.l > tb.r + ex || s.b.b < tb.t - ey || s.b.t > tb.b + ey) continue;
+      group.push(s.l);
+      gb.l = Math.min(gb.l, s.b.l); gb.t = Math.min(gb.t, s.b.t); gb.r = Math.max(gb.r, s.b.r); gb.b = Math.max(gb.b, s.b.b);
+    }
+    for (const g of group) taken.add(g.id);
+    let dx = 0, dy = 0;
+    if (gb.r - gb.l > safe.r - safe.l) dx = (safe.l + safe.r) / 2 - (gb.l + gb.r) / 2;
+    else if (gb.l < safe.l) dx = safe.l - gb.l;
+    else if (gb.r > safe.r) dx = safe.r - gb.r;
+    if (gb.b - gb.t > safe.b - safe.t) dy = (safe.t + safe.b) / 2 - (gb.t + gb.b) / 2;
+    else if (gb.t < safe.t) dy = safe.t - gb.t;
+    else if (gb.b > safe.b) dy = safe.b - gb.b;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    const ti = TEXTS.get(t.id);
+    if (ti && ti.scripted) {
+      if (ti.props.length) propNudge(ed, t.id, t.name || t.id, dx, dy, ti.props);
+      else if (!moved.get(t.id)) { moved.set(t.id, true); log('widget', JSON.stringify(t.name || t.id), 'is placed by a script, cannot move'); }
+      continue;
+    }
+    const ids = new Set(group.map(g => g.id));
+    for (const g of group) {
+      if (under(g, ids)) continue;   // сдвинется вместе с родителем
+      try {
+        const d = ed.screenDeltaToLocal(g.id, dx, dy), p = ed.getLayerProps(g.id);
+        if (!d || !p) continue;
+        ed.setLayerProps(g.id, { origin: [p.origin[0] + d[0], p.origin[1] + d[1], p.origin[2]] });
+      } catch (e) {}
+    }
+    const was = moved.get(t.id);
+    if (!was) log('widget', JSON.stringify(t.name || t.id), 'moved into view by', Math.round(dx), Math.round(dy));
+    moved.set(t.id, true);
+  }
+}
+addEventListener('resize', () => setTimeout(safeArea, 300));
+
+setInterval(() => { if (wp && !failed) { const s = wp.stats; if (s && s.running) log('fps', s.fps.toFixed(1)); } }, 20000);
+
+// обои надолго закрыты (игра или окно во весь экран) — через 45 с отдаём память: текстуры, видео и звук сцены.
+// Сам разобранный пакет остаётся, поэтому вернуть картинку — около секунды.
+let releaseTimer = 0, released = false, safeStarted = false;
+function planRelease() {
+  clearTimeout(releaseTimer);
+  releaseTimer = setTimeout(() => {
+    if (!wp || failed || released) return;
+    try { wp.release(); released = true; log('hidden for a while: memory released'); } catch (e) {}
+  }, 45000);
+}
+function wakeUp() {
+  clearTimeout(releaseTimer);
+  if (released) {
+    released = false;
+    try { wp.restore(); log('visible again: restored'); } catch (e) {}
+    // сцена собирается заново не сразу — снимаем паузу, когда она будет готова
+    let n = 0;
+    const kick = () => { try { wp.resume(); } catch (e) {} if (!(wp.stats && wp.stats.running) && !released && ++n < 240) setTimeout(kick, 250); };
+    kick();
+    return;
+  }
+  try { wp.resume(); } catch (e) {}
+}
+// насколько сцена следит за мышью (настройка «Слежение за мышью»): 0 — стоит, 1 — как задумал автор, 2 — вдвое сильнее
+let FOLLOW = 1;
+const fx = v => 0.5 + (+v - 0.5) * FOLLOW;
+function onHost(m) {
+  if (m && m.cmd === 'mouse-follow') { const v = +m.value; FOLLOW = v >= 0 && v <= 2 ? v : 1; return; }
+  if (m && m.cmd === 'click') m = { cmd: m.down ? 'down' : 'up', x: fx(m.x), y: fx(m.y) };
+  else if (m && m.cmd === 'mouse') m = { cmd: 'mouse', x: fx(m.x), y: fx(m.y) };
+  if (!m || !wp) { if (m && m.cmd === 'audio') onAudio(m); return; }
+  if (m.cmd === 'mouse') wp.pushPointer(+m.x, +m.y, btn);
+  else if (m.cmd === 'down') { btn = 1; wp.pushPointer(+m.x, +m.y, 1); }
+  else if (m.cmd === 'up') { btn = 0; wp.pushPointer(+m.x, +m.y, 0); }
+  else if (m.cmd === 'pause') { wp.pause(); planRelease(); }
+  else if (m.cmd === 'play') wakeUp();
+  else if (m.cmd === 'mute') { MUTED = !!m.value; wp.setVolume(MUTED ? 0 : 1); }
+  else if (m.cmd === 'fps') { FPS = +m.value; wp.setFps(fpsCap(FPS)); }
+  else if (m.cmd === 'props' && m.props) { const p = {}; for (const k in m.props) p[k] = m.props[k] && typeof m.props[k] === 'object' ? m.props[k].value : m.props[k]; wp.setProperties(p); }
+  else if (m.cmd === 'audio') onAudio(m);
+  else if (m.cmd === 'lite') applyLite(!!m.value);
+  else if (m.cmd === 'wa' && Array.isArray(m.v) && m.v.length === 4) { WA = m.v.map(Number); safeArea(); }
+}
+// лёгкий режим / от батареи: проще постобработка и частицы, меньше разрешение
+let LITE = Q.get('lite') === '1';
+function applyLite(on) {
+  LITE = on;
+  try { wp.setQuality(on ? { postProcessing: 'low', particles: 'medium' } : { postProcessing: 'medium', particles: 'high' }); } catch (e) {}
+}
+function onAudio(m) {
+  const a = m.a || [];
+  for (let i = 0; i < 64; i++) { audio.left[i] = Math.min(1, a[i] || 0); audio.right[i] = Math.min(1, a[64 + i] || 0); }
+  audioT = performance.now();
+}
+window.onHostMessage = onHost;
+if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', e => onHost(e.data));
+addEventListener('message', e => { if (e.source === parent && e.data && typeof e.data === 'object' && e.data.cmd) onHost(e.data); });
+</script></body></html>

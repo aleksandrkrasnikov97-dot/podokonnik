@@ -56,4 +56,6 @@ settings:
   power: Power
   restart: Restart
   title: Settings
+search_apps: Search
+search_apps_d: Search apps — Start opens, type the app name
 show_desktop: Show Desktop

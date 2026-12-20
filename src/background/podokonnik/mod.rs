@@ -469,6 +469,16 @@ impl crate::tauri_handlers::Handlers {
         glass::dwm_blur_ok()
     }
 
+    /// 6.1.4: кнопка «Поиск» на верхней панели: «Пуск» Подоконника (в нём сразу можно печатать), а если
+    /// он выключен — поиск Windows (Win+S)
+    pub fn podokonnik_search_apps() -> Result<()> {
+        let id: seelen_core::resource::WidgetId = "@seelen/apps-menu".into();
+        if crate::state::FULL_STATE.load().is_widget_enabled(&id) {
+            return Self::trigger_widget(seelen_core::state::WidgetTriggerPayload::new(id));
+        }
+        crate::windows_api::input::Keyboard::new().send_keys("{win}s")
+    }
+
     /// 6.1.4: можно ли выбрать «Как в Подоконнике 5» для панели задач и «Пуска» (только Windows 11)
     pub fn podokonnik_xstyle_supported() -> bool {
         xstyle::supported()

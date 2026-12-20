@@ -836,6 +836,8 @@ slu_commands_declaration! {
     PodokonnikVpnGet = podokonnik_vpn_get() -> PodokonnikVpn,
     PodokonnikVpnSet = @async() @fallible() podokonnik_vpn_set(on: bool),
     PodokonnikVpnToggle = @async() @fallible() podokonnik_vpn_toggle(),
+    // Подоконник 6.1.4: кнопка «Поиск» на верхней панели
+    PodokonnikSearchApps = @fallible() podokonnik_search_apps(),
     PodokonnikVpnOpen = @fallible() podokonnik_vpn_open(),
     PodokonnikVpnButton = @fallible() podokonnik_vpn_button(on: bool),
     PodokonnikStudioOpen = @async() @fallible() podokonnik_studio_open(),

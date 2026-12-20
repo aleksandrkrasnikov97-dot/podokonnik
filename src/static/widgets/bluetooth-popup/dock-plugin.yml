@@ -8,7 +8,6 @@ plugin:
   scopes:
     - Bluetooth
   render: !include dock_plugin.js
-  tooltip: |-
-    return "Bluetooth";
+  tooltip: !include tooltip.js
   onClick: |-
     trigger("@seelen/bluetooth-popup");

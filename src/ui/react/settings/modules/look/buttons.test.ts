@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ToolbarState, WegItems } from "@seelen-ui/lib/types";
-import { BAR_BUTTONS, BAR_DATE, buttonsPlace, DOCK_BUTTONS, placeButtons } from "./buttons.ts";
+import { BAR_BUTTONS, BAR_DATE, BAR_SEARCH, buttonsPlace, DOCK_BUTTONS, placeButtons } from "./buttons.ts";
 
 const inline = { id: "sep", template: 'return "|"' } as any;
 const tb = (): ToolbarState => ({
@@ -76,4 +76,13 @@ test("панель: выключить музыку и вернуть её на 
   assert.deepEqual(t.right, before);
   t = barSet(t, "@default/cpu-usage", true);
   assert.equal(t.right.at(-1), "@default/cpu-usage");
+});
+
+test("поиск программ встаёт слева первым и убирается", () => {
+  const on = barSet(tb(), BAR_SEARCH, true);
+  assert.equal(on.left[0], BAR_SEARCH);
+  assert.equal(on.left.length, 4);
+  assert.deepEqual(on.right, tb().right);
+  assert.deepEqual(barSet(on, BAR_SEARCH, true), on, "второй раз не добавляется");
+  assert.deepEqual(barSet(on, BAR_SEARCH, false), tb());
 });

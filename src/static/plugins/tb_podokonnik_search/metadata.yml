@@ -1,0 +1,12 @@
+id: "@podokonnik/search"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: TbSearch
+target: "@seelen/fancy-toolbar"
+plugin:
+  scopes: []
+  tooltip: |-
+    return t("search_apps_d");
+  template: !include plugin/template.js
+  onClickV2: invoke(SeelenCommand.PodokonnikSearchApps)

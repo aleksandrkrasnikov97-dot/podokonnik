@@ -24,6 +24,9 @@ export const BAR_BUTTONS = [
   "@seelen/tb-quick-settings",
 ] as PluginId[];
 
+/** 6.1.4: поиск программ — слева, первым (как поиск рядом с «Пуском» в Windows) */
+export const BAR_SEARCH = "@podokonnik/search" as PluginId;
+
 /** дата и время на панели — посередине */
 export const BAR_DATE = "@seelen/tb-calendar-popup" as PluginId;
 
@@ -159,6 +162,7 @@ export function barSet(tb: ToolbarState, id: string, on: boolean): ToolbarState 
   }
   if (barHas(tb, id)) return tb;
   if (id === BAR_DATE) return { ...tb, center: [...tb.center, id as PluginId] };
+  if (id === BAR_SEARCH) return { ...tb, left: [id as PluginId, ...tb.left] };
   const right = [...tb.right];
   const rank = BAR_RIGHT_ORDER.indexOf(id);
   const at = rank < 0 ? -1 : right.findIndex((i) => typeof i === "string" && BAR_RIGHT_ORDER.indexOf(i) > rank);

@@ -14,6 +14,8 @@ const ALLOWED_COMMANDS = [
   SeelenCommand.SendSystemTrayIconAction,
   // Подоконник: кнопка VPN (Happ)
   SeelenCommand.PodokonnikVpnToggle,
+  // Подоконник 6.1.4: поиск программ
+  SeelenCommand.PodokonnikSearchApps,
 ];
 
 const ActionsScope = {

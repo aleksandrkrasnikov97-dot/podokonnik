@@ -64,6 +64,8 @@ impl ToolbarItemsManager {
 fn initial_items() -> ToolbarState {
     ToolbarState {
         left: vec![
+            // Подоконник 6.1.4: поиск программ
+            ToolbarItem2::Plugin("@podokonnik/search".into()),
             ToolbarItem2::Plugin("@seelen/tb-user-menu".into()),
             ToolbarItem2::Inline(Box::new(ToolbarItem {
                 template: "return \"|\"".into(),

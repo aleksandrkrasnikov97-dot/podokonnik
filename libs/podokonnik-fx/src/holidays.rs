@@ -1,6 +1,8 @@
 //! Праздники (как в Подоконнике 5.x): Новый год (гирлянды, отсчёт над часами, большой отсчёт в полночь,
 //! салют, подарки в сугробах), Рождество, Тет, День влюблённых, 8 Марта, Масленица, Пасха, Хэллоуин и свой
 //! праздник (шарики, конфетти, цветы или салют). Включаются сами по датам или вручную.
+//! 6.1.4: День святого Патрика (17 марта: клевер, золотые монетки, радуга с горшочком золота) и «Лето»
+//! (1–3 июня: мороженое, арбузы и солнце).
 
 use crate::caps::{CW, Cap, Rect, hash2};
 use crate::dozer::fill_rect;
@@ -19,7 +21,9 @@ pub const H_WOMEN: i32 = 6;
 pub const H_MASL: i32 = 7;
 pub const H_EASTER: i32 = 8;
 pub const H_CUSTOM: i32 = 9;
-const H_LAST: i32 = 9;
+pub const H_PAT: i32 = 10;
+pub const H_SUMMER: i32 = 11;
+const H_LAST: i32 = 11;
 
 type Rgb = (f32, f32, f32);
 const FESTIVE: [Rgb; 8] = [
@@ -191,6 +195,12 @@ pub fn holiday_by_date(t: &LocalTime, cust_day: i32, cust_mon: i32) -> i32 {
     }
     if m == 3 && (6..=8).contains(&d) {
         return H_WOMEN;
+    }
+    if m == 3 && d == 17 {
+        return H_PAT;
+    }
+    if m == 6 && (1..=3).contains(&d) {
+        return H_SUMMER;
     }
     if m == 2 && (10..=15).contains(&d) {
         return H_VAL;
@@ -389,6 +399,12 @@ impl Engine {
             }
             H_MASL => 5,
             H_EASTER => 6,
+            H_PAT => {
+                if self.rng.f() < 0.8 { 10 } else { 11 }
+            }
+            H_SUMMER => {
+                if self.rng.f() < 0.55 { 12 } else { 13 }
+            }
             H_CUSTOM => match self.set.cust_fx {
                 0 => 9,
                 1 => 7,
@@ -510,7 +526,7 @@ impl Engine {
                 if self.hol.falls.len() >= cap {
                     continue;
                 }
-                let kind = if k0 == 3 || k0 == 4 { self.fall_kind() } else { k0 } as u8;
+                let kind = if matches!(k0, 3 | 4 | 10..=13) { self.fall_kind() } else { k0 } as u8;
                 let mut f = HFall {
                     x: 0.0,
                     y: 0.0,
@@ -549,6 +565,13 @@ impl Engine {
                             f.vr = self.rng.range(1.5, 3.5);
                         }
                         6 => f.sz = self.rng.range(9.0, 13.0) * s,
+                        10 => f.sz = self.rng.range(7.0, 11.0) * s,
+                        11 => {
+                            f.sz = self.rng.range(5.0, 7.0) * s;
+                            f.vr = self.rng.range(2.5, 5.0);
+                        }
+                        12 => f.sz = self.rng.range(8.0, 11.0) * s,
+                        13 => f.sz = self.rng.range(9.0, 12.0) * s,
                         2 | 8 => f.sz = self.rng.range(5.0, 9.0) * s,
                         _ => {}
                     }
@@ -840,6 +863,10 @@ impl Engine {
                         rect_rot(cv, x, y, f.sz * (0.25 + 0.75 * fl.abs()), f.sz * 0.5, f.rot, (c.0 * k, c.1 * k, c.2 * k), 1.0);
                     }
                     8 => flower5(cv, x, y, f.sz, 0.95, f.rot, FL[(f.col % 6) as usize], (250., 210., 60.)),
+                    10 => shamrock(cv, x, y, f.sz, f.rot, f.col),
+                    11 => coin(cv, x, y, f.sz, f.rot),
+                    12 => ice_cream(cv, x, y, f.sz, f.rot * 0.6, f.col),
+                    13 => watermelon(cv, x, y, f.sz, f.rot, f.seed),
                     _ => balloon(cv, x, y, f.sz, f.ph, FESTIVE[(f.col % 7) as usize]),
                 }
             }
@@ -872,9 +899,14 @@ impl Engine {
                     star(cv, x, y, sz * 0.5, (t * 0.5).sin() * 0.08, (255., 245., 190.), 0.9);
                 }
             }
-            H_MASL => {
+            H_MASL | H_SUMMER => {
                 for m in &w.mons {
                     sun(cv, m.r as f32 - 70.0 * s - vx, m.t as f32 + 70.0 * s - vy, 26.0 * s, t);
+                }
+            }
+            H_PAT => {
+                for m in &w.mons {
+                    rainbow(cv, m.l as f32 + 92.0 * s - vx, m.t as f32 + 118.0 * s - vy, 62.0 * s, s, t);
                 }
             }
             H_HAL => {
@@ -938,7 +970,7 @@ impl Engine {
             {
                 let wa = w.work;
                 let pulse = 0.85 + 0.15 * (t * 2.0).sin();
-                const TC: [Rgb; 10] = [
+                const TC: [Rgb; 12] = [
                     (255., 215., 120.),
                     (255., 215., 120.),
                     (255., 200., 90.),
@@ -949,8 +981,10 @@ impl Engine {
                     (255., 205., 90.),
                     (255., 220., 170.),
                     (255., 225., 150.),
+                    (160., 235., 130.),
+                    (255., 214., 100.),
                 ];
-                let c = TC[(self.hol.current % 10) as usize];
+                let c = TC[(self.hol.current.max(0) as usize).min(TC.len() - 1)];
                 let x = wa.r - w.vx - m.w - (18.0 * s) as i32;
                 let y = wa.b - w.vy - m.h - (6.0 * s) as i32;
                 blit_text(cv, &m, x, y, c, pulse);
@@ -1016,6 +1050,8 @@ impl Engine {
             H_WOMEN => pick("С 8 Марта!", "Happy Women's Day!"),
             H_MASL => pick("Широкая Масленица!", "Happy Maslenitsa!"),
             H_EASTER => pick("Светлой Пасхи!", "Happy Easter!"),
+            H_PAT => pick("С Днём святого Патрика!", "Happy St. Patrick's Day!"),
+            H_SUMMER => pick("Здравствуй, лето!", "Hello, summer!"),
             H_HAL => pick("Счастливого Хэллоуина!", "Happy Halloween!"),
             H_CUSTOM => self.set.cust_text.clone(),
             _ => String::new(),
@@ -1284,6 +1320,111 @@ fn lantern(cv: &mut Canvas, x0: f32, y: f32, s: f32, sway: f32) {
     cv.disc(x, y, s * 1.6, 255.0, 120.0, 60.0, 0.07, s, 0.0);
 }
 
+/// трилистник клевера: три листика-сердечка остриём к середине и стебелёк
+fn shamrock(cv: &mut Canvas, x: f32, y: f32, sz: f32, rot: f32, col: u8) {
+    const G: [Rgb; 3] = [(60., 170., 70.), (95., 200., 85.), (40., 140., 60.)];
+    let c = G[(col % 3) as usize];
+    let (sx, sy) = ((rot + 1.75).cos(), (rot + 1.75).sin());
+    cv.thin_line(x, y, x + sx * sz * 1.25, y + sy * sz * 1.25, 45.0, 120.0, 50.0, 1.0);
+    cv.thin_line(x + 0.7, y, x + sx * sz * 1.25 + 0.7, y + sy * sz * 1.25, 45.0, 120.0, 50.0, 0.6);
+    for k in 0..3 {
+        let a = rot - PI / 2.0 + k as f32 * 2.0 * PI / 3.0;
+        heart(cv, x + a.cos() * sz * 0.52, y + a.sin() * sz * 0.52, sz * 0.5, c, 0.95, a + PI / 2.0);
+    }
+    cv.disc(x, y, sz * 0.16, 50.0, 130.0, 55.0, 1.0, 1.0, 0.0);
+}
+
+/// золотая монетка, крутится (flip — поворот вокруг вертикали)
+fn coin(cv: &mut Canvas, x: f32, y: f32, sz: f32, flip: f32) {
+    let k = flip.cos();
+    let rx = sz * (0.2 + 0.8 * k.abs());
+    cv.ellipse(x, y, rx, sz, 196.0, 140.0, 20.0, 1.0);
+    cv.ellipse(x, y, rx * 0.8, sz * 0.8, 250.0, 205.0, 60.0, 1.0);
+    if k.abs() > 0.4 {
+        cv.ellipse(x - rx * 0.25, y - sz * 0.3, rx * 0.22, sz * 0.18, 255.0, 245.0, 190.0, 0.85);
+    }
+}
+
+/// мороженое в вафельном рожке
+fn ice_cream(cv: &mut Canvas, x: f32, y: f32, sz: f32, rot: f32, col: u8) {
+    const SC: [Rgb; 4] = [(255., 160., 195.), (160., 230., 195.), (255., 240., 205.), (155., 100., 65.)];
+    let (ca, sa) = (rot.cos(), rot.sin());
+    let p = |lx: f32, ly: f32| (x + lx * ca - ly * sa, y + lx * sa + ly * ca);
+    let (a, b, c) = (p(-sz * 0.55, 0.0), p(sz * 0.55, 0.0), p(0.0, sz * 1.5));
+    fill_poly(cv, &[a.0, b.0, c.0], &[a.1, b.1, c.1], (222., 165., 85.), 1.0);
+    // клеточки на вафле
+    for i in 1..3 {
+        let f = i as f32 / 3.0;
+        let (l, r) = (p(-sz * 0.55 * (1.0 - f), sz * 1.5 * f), p(sz * 0.55 * (1.0 - f), sz * 1.5 * f));
+        cv.thin_line(l.0, l.1, r.0, r.1, 180.0, 120.0, 55.0, 0.7);
+    }
+    let sc = SC[(col % 4) as usize];
+    let top = p(0.0, -sz * 0.25);
+    cv.disc(top.0, top.1, sz * 0.66, sc.0, sc.1, sc.2, 1.0, 1.0, 0.15);
+    let hl = p(-sz * 0.22, -sz * 0.5);
+    cv.disc(hl.0, hl.1, sz * 0.18, 255.0, 255.0, 255.0, 0.55, 1.0, 0.0);
+    let ch = p(sz * 0.05, -sz * 0.95);
+    cv.disc(ch.0, ch.1, sz * 0.17, 220.0, 40.0, 60.0, 1.0, 1.0, 0.0);
+}
+
+/// долька арбуза: корка, белая полоска, мякоть и косточки
+fn watermelon(cv: &mut Canvas, x: f32, y: f32, sz: f32, rot: f32, seed: u32) {
+    let arc = |r: f32| -> (Vec<f32>, Vec<f32>) {
+        let mut xs = Vec::with_capacity(14);
+        let mut ys = Vec::with_capacity(14);
+        for i in 0..=12 {
+            let a = rot + i as f32 * PI / 12.0;
+            xs.push(x + a.cos() * r);
+            ys.push(y + a.sin() * r);
+        }
+        (xs, ys)
+    };
+    let (xs, ys) = arc(sz);
+    fill_poly(cv, &xs, &ys, (60., 150., 65.), 1.0);
+    let (xs, ys) = arc(sz * 0.86);
+    fill_poly(cv, &xs, &ys, (225., 245., 205.), 1.0);
+    let (xs, ys) = arc(sz * 0.76);
+    fill_poly(cv, &xs, &ys, (240., 70., 85.), 1.0);
+    for k in 0..4 {
+        let h = hash2(seed as i32, k);
+        let a = rot + 0.45 + (h & 1023) as f32 / 1023.0 * (PI - 0.9);
+        let d = sz * (0.3 + ((h >> 10) & 1023) as f32 / 1023.0 * 0.3);
+        cv.ellipse(x + a.cos() * d, y + a.sin() * d, sz * 0.07, sz * 0.11, 40.0, 30.0, 30.0, 1.0);
+    }
+}
+
+/// радуга в углу экрана и горшочек с золотом у её края: шесть ровных полос, к земле чуть бледнее
+fn rainbow(cv: &mut Canvas, cx: f32, cy: f32, r: f32, s: f32, t: f32) {
+    const RB: [Rgb; 6] = [(235., 70., 70.), (245., 150., 50.), (245., 215., 60.), (80., 190., 90.), (70., 140., 230.), (140., 90., 200.)];
+    let band = 4.2 * s;
+    let inner = r - 6.0 * band;
+    let a0 = 0.62 + 0.06 * (t * 1.3).sin();
+    for yy in (cy - r - 1.0) as i32..=cy as i32 {
+        for xx in (cx - r - 1.0) as i32..=(cx + r + 1.0) as i32 {
+            let (dx, dy) = (xx as f32 + 0.5 - cx, yy as f32 + 0.5 - cy);
+            if dy > 0.0 {
+                continue;
+            }
+            let d = (dx * dx + dy * dy).sqrt();
+            if d > r + 0.5 || d < inner - 0.5 {
+                continue;
+            }
+            let c = RB[((r - d) / band).floor().clamp(0.0, 5.0) as usize];
+            let edge = (r + 0.5 - d).min(d - inner + 0.5).clamp(0.0, 1.0);
+            let fade = 0.45 + 0.55 * (-dy / (r * 0.3)).clamp(0.0, 1.0);
+            cv.blend(xx, yy, c.0, c.1, c.2, a0 * edge * fade);
+        }
+    }
+    // горшочек у правого края радуги
+    let (px, py) = (cx + r - 2.5 * band, cy + 4.0 * s);
+    for k in 0..5 {
+        let a = PI + 0.4 + k as f32 * 0.55;
+        cv.disc(px + a.cos() * 7.0 * s, py - 6.0 * s + a.sin() * 3.0 * s, 3.2 * s, 250.0, 205.0, 60.0, 1.0, 1.0, 0.2);
+    }
+    cv.ellipse(px, py, 10.0 * s, 8.0 * s, 35.0, 35.0, 40.0, 1.0);
+    cv.ellipse(px, py - 6.0 * s, 10.5 * s, 2.2 * s, 60.0, 60.0, 66.0, 1.0);
+}
+
 fn sun(cv: &mut Canvas, x: f32, y: f32, s: f32, t: f32) {
     cv.disc(x, y, s * 2.2, 255.0, 200.0, 60.0, 0.08, s, 0.0);
     for i in 0..12 {
@@ -1382,6 +1523,42 @@ mod tests {
         assert_eq!(holiday_by_date(&lt(2026, 7, 2), 1, 7), H_NONE);
         // Пасха 2027 — 2 мая
         assert_eq!(holiday_by_date(&lt(2027, 5, 2), 0, 0), H_EASTER);
+        // 6.1.4
+        assert_eq!(holiday_by_date(&lt(2027, 3, 17), 0, 0), H_PAT);
+        assert_eq!(holiday_by_date(&lt(2027, 3, 18), 0, 0), H_NONE);
+        assert_eq!(holiday_by_date(&lt(2027, 6, 2), 0, 0), H_SUMMER);
+        assert_eq!(holiday_by_date(&lt(2027, 6, 4), 0, 0), H_NONE);
+    }
+
+    /// картинка для глаз (6.1.4): клевер, монетка, радуга, мороженое, арбуз, солнце и роторный снегоочиститель
+    /// (сырые пиксели в /tmp/pk_q44.raw, 640×300)
+    #[test]
+    #[ignore]
+    fn render_new_looks() {
+        let (w, h) = (640, 300);
+        let mut buf = vec![0u32; (w * h) as usize];
+        let mut cv = crate::draw::Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = w;
+        cv.h = h;
+        cv.reset_tiles();
+        let s = 1.5;
+        rainbow(&mut cv, 110.0, 120.0, 62.0 * s, s, 0.0);
+        for (i, rot) in [0.0f32, 0.7, -0.5].into_iter().enumerate() {
+            shamrock(&mut cv, 260.0 + i as f32 * 45.0, 50.0 + i as f32 * 25.0, 10.0 * s, rot, i as u8);
+        }
+        coin(&mut cv, 400.0, 60.0, 6.0 * s, 0.3);
+        coin(&mut cv, 430.0, 90.0, 6.0 * s, 1.2);
+        for (i, c) in [0u8, 1, 2, 3].into_iter().enumerate() {
+            ice_cream(&mut cv, 60.0 + i as f32 * 40.0, 200.0, 10.0 * s, (i as f32 - 1.5) * 0.25, c);
+        }
+        watermelon(&mut cv, 250.0, 210.0, 12.0 * s, 0.2, 7);
+        watermelon(&mut cv, 300.0, 230.0, 12.0 * s, -0.6, 11);
+        sun(&mut cv, 580.0, 60.0, 26.0 * s * 0.8, 0.0);
+        let eng = Engine::new(1.0, 8.0, crate::FxSettings::default(), 1);
+        eng.rotary_paint(&mut cv, 470.0, 285.0, 1.25 * 2.2, 1.0, false);
+        let bytes: Vec<u8> = buf.iter().flat_map(|p| p.to_le_bytes()).collect();
+        std::fs::write("/tmp/pk_q44.raw", bytes).unwrap();
     }
 
     #[test]

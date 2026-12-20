@@ -184,6 +184,30 @@ impl Engine {
         self.dozer.pile = 0.0;
     }
 
+    /// 6.1.4: роторный снегоочиститель (зимой и осенью; весной и летом — та же газонокосилка)
+    fn rotary(&self) -> bool {
+        self.set.dozer_kind == 1 && !self.mows()
+    }
+
+    /// ротор забирает снег и выбрасывает его струёй из жёлоба назад и вверх — перед машиной кучи нет
+    fn throw_snow(&mut self, dt: f32, d: f32, c: &Cap) {
+        let s = self.s;
+        let dirf = self.dozer.dir as f32;
+        let per_bit = if self.season == SEA_AUTUMN { 14.0 } else { 4.5 } * s * s;
+        let max_n = ((if self.season == SEA_AUTUMN { 40.0 } else { 160.0 }) * dt).ceil() as i32;
+        let n = ((self.dozer.pile / per_bit) as i32).min(max_n);
+        let (mx, my) = (self.dozer.x + dirf * 7.0 * d, c.r.t as f32 - 23.5 * d);
+        for _ in 0..n {
+            let r = self.rng.range(1.0, 2.4) * s;
+            let vx = -dirf * self.rng.range(70.0, 190.0) * s;
+            let vy = -self.rng.range(150.0, 280.0) * s;
+            let (dx, dy) = (self.rng.range(-1.5, 1.5) * s, self.rng.range(-1.5, 1.5) * s);
+            self.pile_bit(mx + dx, my + dy, r, vx, vy);
+        }
+        // что не поместилось в струю за кадр — останется до следующего (но не копится горой)
+        self.dozer.pile = (self.dozer.pile - n as f32 * per_bit).clamp(0.0, per_bit * 40.0);
+    }
+
     fn dozer_done(&mut self) {
         self.dozer.active = false;
         self.dozer.cooldown = if self.mows() { 120.0 } else { 45.0 };
@@ -324,6 +348,9 @@ impl Engine {
                 self.dozer.pile += c.d[j as usize] * CW as f32;
                 c.d[j as usize] = 0.0;
             }
+            if self.rotary() {
+                self.throw_snow(dt, d, c);
+            }
         }
         if self.season == SEA_AUTUMN {
             let left = c.r.l as f32;
@@ -360,13 +387,14 @@ impl Engine {
             self.dozer.t = 0.0;
         }
         let _ = rear;
-        // дымок из трубы
+        // дымок из трубы (у роторного — сзади, над кузовом)
         self.dozer.puff_t += dt;
         if self.dozer.puff_t > 0.16 {
             self.dozer.puff_t = 0.0;
+            let (px, py) = if self.rotary() { (-11.5, -17.5) } else { (4.7, -18.0) };
             self.dozer.puffs.push(Puff {
-                x: self.dozer.x + dirf * 4.7 * d,
-                y: c.r.t as f32 - 18.0 * d,
+                x: self.dozer.x + dirf * px * d,
+                y: c.r.t as f32 + py * d,
                 r: 1.6 * d,
                 age: 0.0,
             });
@@ -432,6 +460,10 @@ impl Engine {
             return;
         }
         let autumn = self.season == SEA_AUTUMN;
+        if self.rotary() {
+            self.rotary_paint(cv, gx, gy, d, dir, autumn);
+            return;
+        }
         // куча снега/листьев перед отвалом
         if self.dozer.pile > 1.0 {
             let pr = (15.0 * s).min((self.dozer.pile / PI).sqrt() * 1.25);
@@ -478,6 +510,64 @@ impl Engine {
         let blink = 0.5 + 0.5 * (self.time * 9.0).sin() as f32;
         cv.disc(x(-6.0), y(-24.2), 1.4 * d, 255.0, 120.0, 20.0, 0.6 + 0.4 * blink, 1.0, 0.0);
         cv.disc(x(-6.0), y(-24.2), 3.2 * d, 255.0, 150.0, 40.0, 0.18 * blink, 2.0, 0.0);
+    }
+
+    /// 6.1.4: роторный снегоочиститель: грузовичок, спереди крутится ротор в жёлтом кожухе, жёлоб выбрасывает снег
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn rotary_paint(&self, cv: &mut Canvas, gx: f32, gy: f32, d: f32, dir: f32, autumn: bool) {
+        let x = |lx: f32| gx + dir * lx * d;
+        let y = |ly: f32| gy + ly * d;
+        let rect = |cv: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, c: (f32, f32, f32)| {
+            fill_rect(cv, x(x0), y(y0), x(x1), y(y1), c.0, c.1, c.2);
+        };
+        // осенью — зелёный коммунальный, зимой — красный
+        let body = if autumn { (60.0, 150.0, 80.0) } else { (205.0, 45.0, 45.0) };
+        let dark = (body.0 * 0.7, body.1 * 0.7, body.2 * 0.7);
+        let yellow = (240.0, 190.0, 30.0);
+        // рама и колёса
+        rect(cv, -13.0, -6.8, 9.5, -3.6, (55.0, 55.0, 60.0));
+        for wx in [-8.5, 4.5] {
+            cv.disc(x(wx), y(-3.2), 3.2 * d, 38.0, 38.0, 42.0, 1.0, 1.0, 0.0);
+            cv.disc(x(wx), y(-3.2), 1.2 * d, 165.0, 165.0, 172.0, 1.0, 1.0, 0.0);
+        }
+        // кузов с полосой
+        rect(cv, -13.5, -15.5, -1.5, -6.5, body);
+        rect(cv, -13.5, -10.2, -1.5, -9.0, (245.0, 245.0, 245.0));
+        rect(cv, -13.5, -15.5, -1.5, -14.6, dark);
+        // кабина
+        rect(cv, -1.5, -17.5, 8.0, -6.5, body);
+        rect(cv, -1.5, -18.4, 8.0, -17.3, dark);
+        rect(cv, 0.6, -16.0, 6.8, -11.0, (160.0, 210.0, 240.0));
+        rect(cv, 1.2, -15.4, 2.6, -11.6, (215.0, 238.0, 252.0));
+        // рычаг к ротору
+        rect(cv, 7.5, -9.0, 11.0, -6.0, (70.0, 70.0, 76.0));
+        // кожух ротора и сам ротор: три лопасти-спирали крутятся
+        let (rx, ry) = (x(13.0), y(-6.2));
+        cv.disc(rx, ry, 6.2 * d, yellow.0, yellow.1, yellow.2, 1.0, 1.0, 0.1);
+        cv.disc(rx, ry, 4.8 * d, 60.0, 60.0, 66.0, 1.0, 1.0, 0.0);
+        let spin = self.time as f32 * 14.0 * dir;
+        for k in 0..3 {
+            let a0 = spin + k as f32 * 2.0 * PI / 3.0;
+            let mut px = rx;
+            let mut py = ry;
+            for q in 1..=5 {
+                let f = q as f32 / 5.0;
+                let a = a0 + f * 1.1 * dir;
+                let (nx, ny) = (rx + a.cos() * 4.4 * d * f, ry + a.sin() * 4.4 * d * f);
+                cv.thin_line(px, py, nx, ny, 200.0, 205.0, 215.0, 1.0);
+                px = nx;
+                py = ny;
+            }
+        }
+        cv.disc(rx, ry, 1.0 * d, 200.0, 205.0, 215.0, 1.0, 1.0, 0.0);
+        // жёлоб: вверх от кожуха и козырьком назад
+        rect(cv, 10.6, -22.5, 13.0, -11.5, yellow);
+        rect(cv, 6.0, -24.8, 13.0, -21.8, yellow);
+        rect(cv, 6.0, -24.8, 6.9, -21.8, (120.0, 95.0, 20.0));
+        // мигалка
+        let blink = 0.5 + 0.5 * (self.time * 9.0).sin() as f32;
+        cv.disc(x(3.5), y(-19.4), 1.4 * d, 255.0, 120.0, 20.0, 0.6 + 0.4 * blink, 1.0, 0.0);
+        cv.disc(x(3.5), y(-19.4), 3.2 * d, 255.0, 150.0, 40.0, 0.18 * blink, 2.0, 0.0);
     }
 }
 
@@ -578,6 +668,42 @@ mod tests {
         assert_eq!(eng.dozer_target(&wd), Some(2), "окно завалено сильнее");
         eng.caps.get_mut(&2).unwrap().vis[3] = 0;
         assert_eq!(eng.dozer_target(&wd), Some(1), "окно закрыто другим — туда не едем");
+    }
+
+    #[test]
+    fn rotary_throws_snow_instead_of_piling() {
+        use crate::caps::{Rect, Wi};
+        let r = Rect { l: 0, t: 0, r: 1920, b: 1080 };
+        let wd = World { vx: 0, vy: 0, w: 1920, h: 1080, mons: vec![r], cursor: (0, 0), hour: 12,
+            now: crate::holidays::LocalTime { year: 2026, month: 12, day: 18, hour: 12, minute: 0, sec: 0.0 },
+            work: Rect { b: 1032, ..r }, works: vec![Rect { b: 1032, ..r }] };
+        let mut set = crate::FxSettings::default();
+        set.caps_taskbar = true;
+        set.dozer_kind = 1;
+        let mut eng = Engine::new(1.0, 8.0, set, 3);
+        eng.apply_season(crate::caps::SEA_WINTER);
+        eng.set_windows(vec![Wi { h: 1, r: Rect { l: 0, t: 1032, r: 1920, b: 1080 }, tb: true, radius: -1.0, ..Default::default() }], &wd);
+        eng.caps.get_mut(&1).unwrap().d.iter_mut().for_each(|d| *d = 6.0);
+        let mut c = eng.caps.remove(&1).unwrap();
+        eng.dozer.active = true;
+        eng.dozer.phase = 1;
+        eng.dozer.dir = 1;
+        eng.dozer.x = 40.0;
+        let before = eng.parts.len();
+        for _ in 0..30 {
+            eng.dozer_step(1.0 / 60.0, 1.25, &mut c);
+        }
+        assert!(eng.parts.len() > before + 20, "снег летит струёй");
+        assert!(eng.dozer.pile <= 4.5 * 40.0 + 1.0, "перед машиной не копится гора: {}", eng.dozer.pile);
+        // бульдозер — копит кучу
+        eng.set.dozer_kind = 0;
+        eng.dozer.pile = 0.0;
+        eng.dozer.x = 600.0;
+        let before = eng.parts.len();
+        for _ in 0..10 {
+            eng.dozer_step(1.0 / 60.0, 1.25, &mut c);
+        }
+        assert!(eng.dozer.pile > 100.0 && eng.parts.len() == before);
     }
 
     #[test]

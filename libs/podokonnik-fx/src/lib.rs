@@ -70,7 +70,9 @@ pub struct FxSettings {
     pub dozer_every: i32,
     /// 6.1.4: снегоуборщик чистит и верх окон (где снега больше всего), а не только панель задач
     pub dozer_windows: bool,
-    /// праздники: 0 — выкл, 1 — по датам, 2…10 — праздник (номер + 1)
+    /// 6.1.4: какая машина: 0 — бульдозер с отвалом, 1 — роторный снегоочиститель (выбрасывает снег струёй)
+    pub dozer_kind: i32,
+    /// праздники: 0 — выкл, 1 — по датам, 2…12 — праздник (номер + 1)
     pub holiday_mode: i32,
     /// отсчёт до Нового года и поздравления над часами
     pub countdown: bool,
@@ -146,6 +148,7 @@ impl Default for FxSettings {
             dozer: false,
             dozer_every: 0,
             dozer_windows: false,
+            dozer_kind: 0,
             holiday_mode: 1,
             countdown: true,
             cust_day: 0,

@@ -126,6 +126,16 @@ export function PodokonnikEffects() {
           </Button>
           <PkSwitch value={s.dozer} onChange={(dozer) => patchFxSettings({ dozer })} />
         </PkRow>
+        <PkRow title={t("podokonnik.fx.dozer_kind")} desc={t("podokonnik.fx.dozer_kind_d")} off={!s.dozer}>
+          <PkSeg
+            value={s.dozerKind}
+            onChange={(dozerKind) => patchFxSettings({ dozerKind })}
+            options={[
+              { value: 0, label: t("podokonnik.fx.dozer_kind_0") },
+              { value: 1, label: t("podokonnik.fx.dozer_kind_1") },
+            ]}
+          />
+        </PkRow>
         <PkRow title={t("podokonnik.fx.dozer_windows")} desc={t("podokonnik.fx.dozer_windows_d")} off={!s.dozer}>
           <PkSwitch value={s.dozerWindows} onChange={(dozerWindows) => patchFxSettings({ dozerWindows })} />
         </PkRow>
@@ -158,7 +168,7 @@ export function PodokonnikEffects() {
           <Select
             style={{ width: 210 }}
             value={s.holidayMode}
-            options={[0, 1, 2, 6, 3, 5, 7, 8, 9, 4, 10].map((v) => ({ value: v, label: t(`podokonnik.hol.m${v}`) }))}
+            options={[0, 1, 2, 6, 3, 5, 7, 11, 8, 9, 12, 4, 10].map((v) => ({ value: v, label: t(`podokonnik.hol.m${v}`) }))}
             onChange={(holidayMode: number) => patchFxSettings({ holidayMode })}
           />
         </PkRow>

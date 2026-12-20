@@ -639,6 +639,10 @@ podokonnik:
     city_btn: "Find"
     dozer_every: How often it comes
     dozer_every_d: You can pick an exact interval
+    dozer_kind: Vehicle
+    dozer_kind_d: "The bulldozer pushes snow with its blade and dumps the pile off the edge; the snow blower takes snow with a rotor and throws it out in a stream"
+    dozer_kind_0: Bulldozer
+    dozer_kind_1: Snow blower
     dozer_windows: Cleans windows too
     dozer_windows_d: In winter and autumn it also drives along the top of the window with the most snow or leaves (if the window is fully visible). Doesn't break snowmen and snowballs — pushes them ahead
     de_0: When it piles up
@@ -1305,6 +1309,8 @@ podokonnik:
     m9: Easter
     m4: Halloween
     m10: My holiday
+    m11: St. Patrick's Day
+    m12: Summer
     custom: My holiday
     custom_d: 'A birthday or any date: it turns on by itself that day'
     day: day

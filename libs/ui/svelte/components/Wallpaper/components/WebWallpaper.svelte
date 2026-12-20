@@ -6,7 +6,7 @@
   import { monitors } from "libs/ui/svelte/runes/monitors.svelte.ts";
   import type { DefinedWallProps } from "../types";
 
-  let { definition, onLoad, paused, muted }: DefinedWallProps = $props();
+  let { definition, onLoad, paused, muted, mouseFollow }: DefinedWallProps = $props();
   let frame = $state<HTMLIFrameElement>();
   let loaded = $state(false);
   // Подоконник 6.1.4: звук и музыку шлём только тем обоям, которые их попросили
@@ -75,6 +75,11 @@
   $effect(() => {
     if (!loaded || muted === undefined) return;
     post({ cmd: "mute", value: muted });
+  });
+  // 6.1.4: насколько сильно сцены и обои из Студии следят за мышью
+  $effect(() => {
+    if (!loaded) return;
+    post({ cmd: "mouse-follow", value: mouseFollow ?? 1 });
   });
 
   /** спектр (128 полос в dBFS, от низких к высоким) → 64 полосы левого и 64 правого канала, 0…1 */

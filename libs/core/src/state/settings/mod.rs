@@ -413,6 +413,9 @@ pub struct SeelenWallSettings {
     pub coverage_pause_threshold: f64,
     /// whether to show a message over the wallpaper when it is paused by performance mode
     pub show_paused_message: bool,
+    /// Podokonnik 6.1.4: how strongly live wallpapers follow the mouse (parallax), percent: 0 — not at all, 100 —
+    /// as the wallpaper author made it, up to 200
+    pub mouse_follow: u32,
     /// deprecated, this field will be removed on v3
     #[serde(alias = "backgroundsV2")]
     pub deprecated_bgs: Option<Vec<WallpaperId>>,
@@ -429,6 +432,7 @@ impl Default for SeelenWallSettings {
             multimonitor_behaviour: MultimonitorBehaviour::PerMonitor,
             use_accent_color: false,
             coverage_pause_threshold: 0.8,
+            mouse_follow: 100,
             show_paused_message: true,
             deprecated_bgs: None,
         }

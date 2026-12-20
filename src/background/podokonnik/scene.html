@@ -646,7 +646,7 @@ function weRunPass(pass, target, rts, prev, g, base) {
     'g_EffectModelViewProjectionMatrixInverse', 'g_ModelMatrix', 'g_ViewProjectionMatrix', 'g_ModelMatrixInverse']) set(n, l => gl.uniformMatrix4fv(l, false, IDENT4));
   set('g_PointerPosition', l => gl.uniform2f(l, mouse[0], mouse[1]));
   set('g_PointerPositionLast', l => gl.uniform2f(l, mouse[0], mouse[1]));
-  set('g_ParallaxPosition', l => gl.uniform2f(l, 0.5 + (mouse[0] - 0.5) * PSTR, 0.5 + (mouse[1] - 0.5) * PSTR));
+  set('g_ParallaxPosition', l => gl.uniform2f(l, 0.5 + (mouse[0] - 0.5) * PSTR * MF, 0.5 + (mouse[1] - 0.5) * PSTR * MF));
   set('g_Screen', l => gl.uniform3f(l, canvas.width, canvas.height, canvas.width / canvas.height));
   set('g_TexelSize', l => gl.uniform2f(l, 1 / target.w, 1 / target.h));
   set('g_TexelSizeHalf', l => gl.uniform2f(l, 0.5 / target.w, 0.5 / target.h));
@@ -956,6 +956,8 @@ let SCENE = null, GEN = {}, OBJ = [], W = 3840, H = 2160;
 let mouseTarget = [0.5, 0.5], mouse = [0.5, 0.5], parallax = [0, 0];
 let tNow = 0;
 const PSTR = 0.6;
+// Подоконник 6.1.4: сила слежения за мышью из настроек (0 — обои стоят, 1 — как задумал автор, до 2)
+let MF = 1;
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -995,7 +997,7 @@ function parallaxOffset(o) {
   if (!GEN.cameraparallax) return [0, 0];
   const d = o.parallaxDepth;
   const a = (GEN.cameraparallaxamount || 0.5) * (GEN.cameraparallaxmouseinfluence != null ? GEN.cameraparallaxmouseinfluence : 0.1);
-  return [-parallax[0] * d[0] * a * W, -parallax[1] * d[1] * a * H];
+  return [-parallax[0] * d[0] * a * MF * W, -parallax[1] * d[1] * a * MF * H];
 }
 function blend(mode) {
   gl.enable(gl.BLEND);
@@ -1499,7 +1501,7 @@ function drawFused(o, M, colorAlpha) {   // слой с эффектами од�
         const sc = vec(cv.scale, 2, 1);
         gl.uniform2f(u('scale'), sc[0], sc[1]); gl.uniform1f(u('sens'), num(cv.sens, 1)); gl.uniform1f(u('center'), num(cv.center, 0.3));
         // сила параллакса: мышь у края экрана сдвигает картинку примерно на 6%
-        gl.uniform2f(u('pp'), 0.5 + (mouse[0] - 0.5) * PSTR, 0.5 + (mouse[1] - 0.5) * PSTR);
+        gl.uniform2f(u('pp'), 0.5 + (mouse[0] - 0.5) * PSTR * MF, 0.5 + (mouse[1] - 0.5) * PSTR * MF);
         let q = e.combos.QUALITY != null ? e.combos.QUALITY : 1;
         if (FPS > 0 && FPS <= 20) q = Math.min(q, 1);   // экономный режим — проще и быстрее
         const lf = LADDER[LVL].layers;
@@ -1815,6 +1817,7 @@ function onHost(m) {
     for (const k in m.props) ov[k] = m.props[k] && typeof m.props[k] === 'object' ? m.props[k].value : m.props[k];
     Q.set('props', JSON.stringify(ov)); location.replace(location.pathname + '?' + Q.toString());
   }
+  else if (m.cmd === 'mouse-follow') { const v = +m.value; MF = v >= 0 && v <= 2 ? v : 1; }
   else if (m.cmd === 'mute') { MUTED = !!m.value; for (const a of sounds) a.muted = MUTED; }
   else if (m.cmd === 'fps') { FPS = +m.value; if (!(FPS >= 0)) FPS = 30; }
 }

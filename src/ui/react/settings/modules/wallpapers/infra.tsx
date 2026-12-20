@@ -42,7 +42,7 @@ import {
 } from "./application.ts";
 import { wallpapers } from "../../state/resources.ts";
 import { getWallpaperSettings, patchWallpaperSettings } from "../resources/Wallpapers/application.ts";
-import { PkGroup, PkH2, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
+import { PkGroup, PkH2, PkRange, PkRow, PkSeg, PkSwitch } from "../../components/pk/index.tsx";
 import { getResourceText } from "libs/ui/react/utils/index.ts";
 
 import cs from "./index.module.css";
@@ -401,6 +401,15 @@ export function WallpapersPage() {
           <PkSwitch
             value={!!current && curSettings?.muted === false}
             onChange={(on) => current && patchWallpaperSettings(current.id, { muted: !on })}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.wp.mouse")} desc={t("podokonnik.wp.mouse_d")}>
+          <PkRange
+            value={cfg?.mouseFollow ?? 100}
+            min={0}
+            max={200}
+            step={10}
+            onChange={(mouseFollow) => patchWall({ mouseFollow })}
           />
         </PkRow>
         <PkRow title={t("podokonnik.wp.accent")} desc={t("podokonnik.wp.accent_d")}>

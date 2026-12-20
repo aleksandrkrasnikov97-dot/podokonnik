@@ -307,6 +307,8 @@ pub struct PodokonnikCursorSettings {
     pub pack: String,
     /// название набора сообщества (для подписи в Windows)
     pub pack_name: String,
+    /// 6.1.4: потрясти мышь — курсор на миг вырастает (как на Mac)
+    pub shake: bool,
 }
 
 /// что сейчас с курсорами — для страницы «Курсоры»

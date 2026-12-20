@@ -107,6 +107,10 @@ class State {
   get performanceMode() {
     return performanceMode.value;
   }
+  /** Подоконник 6.1.4: сила слежения обоев за мышью, 0…2 */
+  get mouseFollow() {
+    return Math.max(0, Math.min(200, settings.mouseFollow ?? 100)) / 100;
+  }
   get muted() {
     return muted;
   }

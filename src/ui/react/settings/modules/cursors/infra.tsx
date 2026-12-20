@@ -61,7 +61,7 @@ export function CursorsPage() {
 
   async function pick(season: boolean, pack: string, packName = st?.settings.packName ?? "") {
     if (!st) return;
-    const settings = { season, pack, packName };
+    const settings = { ...st.settings, season, pack, packName };
     setSt({ ...st, settings });
     setBusy(season ? SEASON_IDS[seasonNow()]! : pack);
     try {
@@ -151,6 +151,17 @@ export function CursorsPage() {
               refresh();
             }}
             format={(v) => `${32 + 16 * (v - 1)} ${t("podokonnik.cur.px")}`}
+          />
+        </PkRow>
+        <PkRow title={t("podokonnik.cur.shake")} desc={t("podokonnik.cur.shake_d")}>
+          <PkSwitch
+            value={!!st?.settings.shake}
+            onChange={(shake) => {
+              if (!st) return;
+              const settings = { ...st.settings, shake };
+              setSt({ ...st, settings });
+              invoke(SeelenCommand.PodokonnikSetCursors, { settings }).catch(() => {});
+            }}
           />
         </PkRow>
         <PkRow

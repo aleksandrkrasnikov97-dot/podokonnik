@@ -438,12 +438,19 @@ pub fn toggle_pause() -> Result<()> {
 /// Подоконник 6.0.9: обои из Студии ловили курсор только обычным `mousemove`, а обои лежат под значками
 /// рабочего стола — до них мышь не доходит, а при нескольких мониторах координаты съезжали на полэкрана.
 /// Программа присылает курсор сообщением в долях этого монитора — переводим его в `mousemove` страницы.
-const MOUSE_BRIDGE: &str = "<script>/*pk-mouse-bridge*/addEventListener(\"message\",function(e){var m=e.data;if(m&&m.cmd===\"mouse\"){document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:m.x*innerWidth,clientY:m.y*innerHeight,bubbles:true}))}});</script>";
+const MOUSE_BRIDGE_V1: &str = "<script>/*pk-mouse-bridge*/addEventListener(\"message\",function(e){var m=e.data;if(m&&m.cmd===\"mouse\"){document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:m.x*innerWidth,clientY:m.y*innerHeight,bubbles:true}))}});</script>";
+/// 6.1.4: и сила слежения за мышью из настроек: курсор сдвигается от середины слабее или сильнее
+const MOUSE_BRIDGE: &str = "<script>/*pk-mouse-bridge2*/(function(){var k=1;addEventListener(\"message\",function(e){var m=e.data;if(!m)return;if(m.cmd===\"mouse-follow\"){var v=+m.value;k=v>=0&&v<=2?v:1}else if(m.cmd===\"mouse\"){var x=.5+(m.x-.5)*k,y=.5+(m.y-.5)*k;document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:x*innerWidth,clientY:y*innerHeight,bubbles:true}))}})})();</script>";
 
 fn studio_mouse_bridge(folder: &Path) {
     let p = folder.join("index.html");
     let Ok(html) = std::fs::read_to_string(&p) else { return };
-    if html.contains("pk-mouse-bridge") {
+    if html.contains("pk-mouse-bridge2") {
+        return;
+    }
+    // обои прошлых версий: старый мост — на новый
+    if html.contains(MOUSE_BRIDGE_V1) {
+        let _ = std::fs::write(&p, html.replacen(MOUSE_BRIDGE_V1, MOUSE_BRIDGE, 1));
         return;
     }
     let out = match html.rfind("</body>") {
@@ -453,7 +460,7 @@ fn studio_mouse_bridge(folder: &Path) {
     let _ = std::fs::write(&p, out);
 }
 
-/// при запуске: добавить мост курсора в обои Студии, сохранённые прошлыми версиями
+/// при запуске: добавить (или обновить) мост курсора в обоях Студии, сохранённых прошлыми версиями
 pub fn fix_studio_wallpapers() {
     let Ok(dir) = std::fs::read_dir(folder()) else { return };
     for e in dir.flatten() {

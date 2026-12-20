@@ -8,6 +8,8 @@ export interface BaseProps {
 
   muted?: boolean;
   paused?: boolean;
+  /** Подоконник 6.1.4: сила слежения за мышью (параллакс сцен и обоев из Студии), 0…2, по умолчанию 1 */
+  mouseFollow?: number;
   pausedMessage?: string;
   /** Use the thumbnail of the wallpaper instead of the video */
   static?: boolean;

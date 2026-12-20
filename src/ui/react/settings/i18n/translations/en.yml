@@ -1159,6 +1159,8 @@ podokonnik:
     next_btn: Change
     sound: Wallpaper sound
     sound_d: For videos with sound
+    mouse: Mouse tracking
+    mouse_d: "How strongly Wallpaper Engine scenes and Studio wallpapers move after the cursor: 0 — they stay still, 100% — as the author made them, 200% — twice as strong"
     accent: Accent color from wallpaper
     accent_d: Windows and panels follow the wallpaper colors
     pause: Pause behind windows
@@ -1195,6 +1197,8 @@ podokonnik:
     trail_4: Stars
     season: Seasonal cursor
     season_d: White in winter, pink in spring, yellow in summer, orange in autumn — changes by itself
+    shake: Shake to find the cursor
+    shake_d: "Quickly wiggle the mouse side to side and the cursor briefly grows three times bigger so it is easy to find (like on a Mac)"
     size: Cursor size
     size_d: 'As in Windows settings: from normal to huge'
     px: px

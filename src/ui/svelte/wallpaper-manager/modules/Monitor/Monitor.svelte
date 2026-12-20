@@ -159,6 +159,7 @@
         muted={slotAOut || gState.muted || !monitor.isPrimary}
         out={slotAOut}
         {pausedMessage}
+        mouseFollow={gState.mouseFollow}
       />
     </div>
   {/if}
@@ -173,6 +174,7 @@
         muted={slotBOut || gState.muted || !monitor.isPrimary}
         out={slotBOut}
         {pausedMessage}
+        mouseFollow={gState.mouseFollow}
       />
     </div>
   {/if}

@@ -17,6 +17,7 @@
     paused,
     static: staticProp,
     muted,
+    mouseFollow,
   }: BaseProps = $props();
 
   let loaded = $state(false);
@@ -59,7 +60,7 @@
           onLoad={handleLoad}
         />
       {:else}
-        <WebWallpaper {definition} {config} {muted} {paused} onLoad={handleLoad} />
+        <WebWallpaper {definition} {config} {muted} {paused} {mouseFollow} onLoad={handleLoad} />
       {/if}
     {:else if definition.type === WallpaperKind.Layered || definition.type === WallpaperKind.MediaPlayer}
       <ThemedWallpaper {definition} {config} onLoad={handleLoad} />

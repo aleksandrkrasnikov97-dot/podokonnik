@@ -53,6 +53,7 @@ pub fn state() -> PodokonnikCursorState {
 }
 
 pub async fn set(s: PodokonnikCursorSettings) -> Result<()> {
+    super::shake::set(s.shake);
     save(&s)?;
     *SETTINGS.lock() = s;
     sync().await
@@ -60,6 +61,7 @@ pub async fn set(s: PodokonnikCursorSettings) -> Result<()> {
 
 /// при запуске и потом раз в 10 минут — курсор по сезону меняется сам
 pub fn start() {
+    super::shake::set(SETTINGS.lock().shake);
     tauri::async_runtime::spawn(async {
         tokio::time::sleep(Duration::from_secs(5)).await;
         loop {

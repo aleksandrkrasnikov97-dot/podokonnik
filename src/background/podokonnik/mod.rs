@@ -26,6 +26,8 @@ mod vpn;
 pub mod update;
 pub mod saver;
 pub mod selcolor;
+mod shake;
+mod shake_model;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;

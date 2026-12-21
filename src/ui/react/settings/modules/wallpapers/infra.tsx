@@ -544,9 +544,11 @@ function Card({ item, isCurrent, onReport }: { item: WpItem; isCurrent: boolean;
 }
 
 /** 6.1.4: картинка для экрана блокировки — картинка обоев или обложка видео и живых обоев (null — нет) */
+/** что поставить на экран блокировки: картинку обоев; у видео — сам ролик (программа возьмёт из него кадр в
+ * полном размере), у живых — их страницу (программа найдёт самую крупную картинку-превью рядом) */
 function lockScreenPicture(w: Wallpaper): string | null {
   const dir = w.metadata.path;
   if (!dir) return null;
-  const file = w.type === WallpaperKind.Image ? w.filename : w.thumbnailFilename;
+  const file = w.filename || w.thumbnailFilename;
   return file ? `${dir}\\${file}` : null;
 }

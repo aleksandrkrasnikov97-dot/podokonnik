@@ -18,6 +18,7 @@ pub mod music;
 #[cfg(windows)]
 pub mod launch_front;
 mod lockscreen;
+pub mod poster;
 mod backup;
 mod desk_icons;
 mod legacy_windows;

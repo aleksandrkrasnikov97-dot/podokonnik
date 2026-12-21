@@ -84,16 +84,35 @@ fn primary_static_wallpaper() -> Option<PathBuf> {
 
 /// The image itself for image wallpapers, the thumbnail for the others (videos, layered, etc.)
 /// or when the image format is not supported natively.
+/// Podokonnik: for videos and live wallpapers a full-size picture (a frame of the video / the largest preview)
+/// is prepared once in the background and used instead of the small thumbnail as soon as it is ready.
 fn static_image_of(wallpaper: &Wallpaper) -> Result<Option<PathBuf>> {
     let image = match wallpaper.r#type {
         WallpaperKind::Image => wallpaper.filename.as_ref(),
         _ => None,
     };
     let directory = wallpaper.metadata().directory()?;
+    let poster = match (&wallpaper.r#type, wallpaper.filename.as_ref()) {
+        (WallpaperKind::Image, _) | (_, None) => None,
+        (_, Some(file)) => {
+            let src = directory.join(file);
+            let id = wallpaper.id.to_string();
+            let ready = crate::podokonnik::poster::ready(&id, &src);
+            if ready.is_none() {
+                crate::podokonnik::poster::make_in_background(&id, &src, || {
+                    // ready: send the new picture to the service
+                    LAST_REQUEST.lock().take();
+                    sync();
+                });
+            }
+            ready
+        }
+    };
     Ok(image
-        .into_iter()
-        .chain(wallpaper.thumbnail_filename.as_ref())
         .map(|filename| directory.join(filename))
+        .into_iter()
+        .chain(poster)
+        .chain(wallpaper.thumbnail_filename.as_ref().map(|f| directory.join(f)))
         .find(|path| is_native_image(path) && path.is_file()))
 }
 

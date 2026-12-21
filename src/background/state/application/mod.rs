@@ -26,7 +26,10 @@ use seelen_core::{
 use std::{
     collections::HashSet,
     path::PathBuf,
-    sync::{Arc, LazyLock, OnceLock},
+    sync::{
+        Arc, LazyLock, OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     time::Duration,
 };
 use uuid::Uuid;
@@ -35,7 +38,7 @@ use crate::{
     error::{Result, ResultLogExt},
     event_manager,
     resources::{RESOURCES, ResourceManager},
-    utils::constants::SEELEN_COMMON,
+    utils::{constants::SEELEN_COMMON, lock_free::TracedMutex},
     virtual_desktops::VdManager,
 };
 
@@ -60,6 +63,15 @@ pub static FULL_STATE: LazyLock<ArcSwap<AppSettings>> = LazyLock::new(|| {
         AppSettings::new()
     })
 });
+
+/// Podokonnik: changes waiting for the next reload. Generating an icon pack (or unpacking a wallpaper) writes
+/// hundreds of files over a few seconds: before, every 100 ms debouncer tick started its own full reload in
+/// parallel (100+ reloads of all icon packs and re-renders of every widget in 4 s on a real PC). Now changes are
+/// merged: one worker waits until the files stop coming (up to ~2 s) and reloads once.
+static PENDING_CHANGES: LazyLock<TracedMutex<HashSet<PathBuf>>> =
+    LazyLock::new(|| TracedMutex::new(HashSet::new()));
+static CHANGE_TICKS: AtomicU64 = AtomicU64::new(0);
+static CHANGES_WORKER: AtomicBool = AtomicBool::new(false);
 
 static USER_RESOURCES_WATCHER: OnceLock<Debouncer<RecommendedWatcher, RecommendedCache>> =
     OnceLock::new();
@@ -200,11 +212,7 @@ pub fn initialize_user_resources_watcher() -> Result<()> {
         Duration::from_millis(100),
         None,
         |result: DebounceEventResult| match result {
-            Ok(events) => {
-                let changed = join_and_filter_debounced_changes(events);
-                crate::get_tokio_handle()
-                    .spawn(async move { process_changes(&changed).await.log_error() });
-            }
+            Ok(events) => queue_changes(join_and_filter_debounced_changes(events)),
             Err(errors) => errors
                 .iter()
                 .for_each(|e| log::error!("File Watcher Error: {e:?}")),
@@ -214,6 +222,40 @@ pub fn initialize_user_resources_watcher() -> Result<()> {
     debouncer.watch(SEELEN_COMMON.app_data_dir(), RecursiveMode::Recursive)?;
     USER_RESOURCES_WATCHER.set(debouncer).ok();
     Ok(())
+}
+
+fn queue_changes(changed: HashSet<PathBuf>) {
+    if changed.is_empty() {
+        return;
+    }
+    PENDING_CHANGES.lock().extend(changed);
+    CHANGE_TICKS.fetch_add(1, Ordering::AcqRel);
+    if CHANGES_WORKER.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    crate::get_tokio_handle().spawn(async {
+        loop {
+            // quiet window: wait while files keep coming
+            let mut last = CHANGE_TICKS.load(Ordering::Acquire);
+            for _ in 0..8 {
+                tokio::time::sleep(Duration::from_millis(250)).await;
+                let now = CHANGE_TICKS.load(Ordering::Acquire);
+                if now == last {
+                    break;
+                }
+                last = now;
+            }
+            let batch = std::mem::take(&mut *PENDING_CHANGES.lock());
+            if !batch.is_empty() {
+                process_changes(&batch).await.log_error();
+            }
+            // nothing new — done; something arrived meanwhile — one more round (unless another worker took it)
+            CHANGES_WORKER.store(false, Ordering::Release);
+            if PENDING_CHANGES.lock().is_empty() || CHANGES_WORKER.swap(true, Ordering::AcqRel) {
+                break;
+            }
+        }
+    });
 }
 
 fn join_and_filter_debounced_changes(events: Vec<DebouncedEvent>) -> HashSet<PathBuf> {

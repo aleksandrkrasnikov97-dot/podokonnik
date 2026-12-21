@@ -98,18 +98,21 @@ impl BluetoothState {
             })?;
 
         // Start enumeration and get initial Bluetooth classic devices
+        // Podokonnik: one broken entry (Windows reports some paired ids as "not a valid BluetoothDevice")
+        // must not drop the whole list (and the LE devices below, the init used to stop here) — skip it.
         let classic_devices = classic_enumerator.start_blocking()?;
-        let devices: Result<Vec<BluetoothDeviceWrapper>> = classic_devices
+        let devices_map: std::collections::HashMap<DeviceId, BluetoothDeviceWrapper> = classic_devices
             .iter()
-            .map(|device| {
-                let id = device.Id()?.to_string();
-                BluetoothDeviceWrapper::create(&id)
+            .filter_map(|device| {
+                let id = device.Id().ok()?.to_string();
+                match BluetoothDeviceWrapper::create(&id) {
+                    Ok(wrapper) => Some((wrapper.id.clone(), wrapper)),
+                    Err(e) => {
+                        log::warn!("Skipping Bluetooth classic device {id}: {e}");
+                        None
+                    }
+                }
             })
-            .collect();
-
-        let devices_map: std::collections::HashMap<DeviceId, BluetoothDeviceWrapper> = devices?
-            .into_iter()
-            .map(|wrapper| (wrapper.id.clone(), wrapper))
             .collect();
         self.devices = SyncHashMap::from(devices_map);
         self.classic_enumerator = Some(classic_enumerator);
@@ -122,19 +125,19 @@ impl BluetoothState {
 
         // Start enumeration and get initial Bluetooth LE devices
         let le_devices = le_enumerator.start_blocking()?;
-        let devices_le: Result<Vec<BluetoothLEDeviceWrapper>> = le_devices
+        let devices_le_map: std::collections::HashMap<DeviceId, BluetoothLEDeviceWrapper> = le_devices
             .iter()
-            .map(|device| {
-                let id = device.Id()?.to_string();
-                BluetoothLEDeviceWrapper::create(&id)
+            .filter_map(|device| {
+                let id = device.Id().ok()?.to_string();
+                match BluetoothLEDeviceWrapper::create(&id) {
+                    Ok(wrapper) => Some((wrapper.id.clone(), wrapper)),
+                    Err(e) => {
+                        log::warn!("Skipping Bluetooth LE device {id}: {e}");
+                        None
+                    }
+                }
             })
             .collect();
-
-        let devices_le_map: std::collections::HashMap<DeviceId, BluetoothLEDeviceWrapper> =
-            devices_le?
-                .into_iter()
-                .map(|wrapper| (wrapper.id.clone(), wrapper))
-                .collect();
         self.le_devices = SyncHashMap::from(devices_le_map);
         self.le_enumerator = Some(le_enumerator);
 

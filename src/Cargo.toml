@@ -172,6 +172,8 @@ windows = { workspace = true, features = [
     "Media_Control",
     "Media_MediaProperties",
     "Media_Transcoding",
+    "Media_Editing",
+    "Graphics_Imaging",
     "Storage_FileProperties",
     "Storage",
     "Storage_Search",

@@ -60,6 +60,9 @@ async function loadLocale(locale: string) {
 // Load the default locale in the background
 loadLocale("en");
 
+/** Текущий язык как store: `$currentLocale` обновится, когда перевод загрузится */
+export const currentLocale = { subscribe: _locale.subscribe };
+
 export const locale = {
   get value() {
     return get(_locale);

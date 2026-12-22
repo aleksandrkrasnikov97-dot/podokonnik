@@ -7,6 +7,10 @@ import { systemState } from "./system.svelte.ts";
 import { settings as _settings } from "./getters.svelte.ts";
 import { dateState } from "libs/ui/svelte/runes/date.svelte.ts";
 import { rootEffectAsync } from "libs/ui/svelte/utils/RootEffect.svelte.ts";
+import { loadMomentLocale } from "libs/ui/svelte/utils/momentLocale.ts";
+
+// часы сразу на нужном языке, без мелькания английских
+await loadMomentLocale(_settings.value.language);
 
 let isWidgetReady = $state(false);
 

@@ -1,7 +1,7 @@
 import { DragDropProvider, DragOverlay, useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { arrayMove } from "@dnd-kit/helpers";
-import { throttle } from "lodash";
+import throttle from "lodash/throttle.js";
 import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import { genericHandleDragOver } from "../../../../../../libs/ui/react/utils/DndKit/utils.ts";

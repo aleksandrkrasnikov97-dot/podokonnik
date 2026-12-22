@@ -3,7 +3,8 @@ import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, Modal, Switch, Table, Tooltip } from "antd";
 import type { ColumnsType, ColumnType } from "antd/es/table";
 import type { TFunction } from "i18next";
-import { cloneDeep, debounce } from "lodash";
+import cloneDeep from "lodash/cloneDeep.js";
+import debounce from "lodash/debounce.js";
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 

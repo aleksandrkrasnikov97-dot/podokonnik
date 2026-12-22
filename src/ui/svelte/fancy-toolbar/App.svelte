@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Widget } from "@seelen-ui/lib";
   import { onMount } from "svelte";
-  import { debounce } from "lodash";
+  import debounce from "lodash/debounce.js";
   import Toolbar from "./components/Toolbar.svelte";
   import { focused, widgetStatuses, windowsState } from "./state/windows.svelte.ts";
   import { settingsState } from "./state/settings.svelte.ts";

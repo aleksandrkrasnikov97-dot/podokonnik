@@ -5,7 +5,7 @@
   import FolderItem from "./FolderItem.svelte";
   import { arrayMove } from "../utils";
   import { DragDropProvider } from "@dnd-kit/svelte";
-  import { debounce } from "lodash";
+  import debounce from "lodash/debounce.js";
   import { onDestroy, untrack } from "svelte";
   import { createDragDropManager } from "libs/ui/dnd";
   import { handleGridKeyDown, type SelectionScope } from "../keyboard-navigation";

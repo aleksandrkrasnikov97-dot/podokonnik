@@ -2,7 +2,7 @@
   import type { MediaPlayer } from "@seelen-ui/lib/types";
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import { nanosecondsToPlayingTime } from "libs/ui/utils";
-  import { throttle } from "lodash";
+  import throttle from "lodash/throttle.js";
 
   interface Props {
     session: MediaPlayer;

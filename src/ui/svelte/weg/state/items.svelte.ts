@@ -1,6 +1,6 @@
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import type { PluginId, WegItem, WegItems } from "@seelen-ui/lib/types";
-import { debounce } from "lodash";
+import debounce from "lodash/debounce.js";
 import { emit, listen } from "@tauri-apps/api/event";
 import type { AppOrFileWegItem, SeparatorWegItem } from "../types.ts";
 import { getWindowsForItem, interactables } from "./windows.svelte.ts";

@@ -10,7 +10,7 @@ import { settings } from "../../state/mod";
 import { lazySignal } from "libs/ui/react/utils/LazySignal";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import type { WidgetId } from "@seelen-ui/lib/types";
-import { cloneDeep } from "lodash";
+import cloneDeep from "lodash/cloneDeep.js";
 import { widgets } from "../../state/resources";
 
 export const systemShortcuts = lazySignal(() => invoke(SeelenCommand.StateGetSystemShortcuts));

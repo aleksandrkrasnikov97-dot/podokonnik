@@ -1,7 +1,6 @@
 import { mount } from "svelte";
 import App from "./app.svelte";
 import { Widget } from "@seelen-ui/lib";
-import "moment/min/locales";
 
 import "@seelen-ui/lib/styles/reset.css";
 

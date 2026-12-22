@@ -2,7 +2,7 @@
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import { Icon } from "libs/ui/svelte/components/Icon";
   import { outputVolumeIcon } from "libs/ui/utils";
-  import { throttle } from "lodash";
+  import throttle from "lodash/throttle.js";
   import type { MediaDevice } from "@seelen-ui/lib/types";
 
   interface Props {

@@ -5,7 +5,7 @@
   import { state as gState } from "./state/mod.svelte";
   import { RendererState } from "./state/placement.svelte";
   import { ConfigState } from "./state/config.svelte";
-  import { debounce } from "lodash";
+  import debounce from "lodash/debounce.js";
   import Notification from "../notifications/components/Notification.svelte";
   import Workspace from "./app/Workspace.svelte";
   import MediaDevices from "./app/MediaDevices.svelte";

@@ -1,25 +1,28 @@
 // Подоконник 6.1.4: «другой формат часов» — готовые форматы с примером на текущем языке и «Свой».
 // Один формат на верхнюю панель и часы на доке (на доке — в две строки: время и дата).
 import { CLOCK_PRESETS, FACTORY_FORMAT } from "libs/ui/svelte/utils/clockFormat.ts";
+import { loadMomentLocale, momentLocaleOf } from "libs/ui/svelte/utils/momentLocale.ts";
 import { Input, Select } from "antd";
 import moment from "moment";
-import "moment/min/locales";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PkRow } from "../../components/pk/index.tsx";
 import { getDateFormat, getLanguage, setDateFormat } from "../general/application.ts";
 
 const CUSTOM = "__custom";
-const langOf = (l: string) => ({ no: "nb" } as Record<string, string>)[l] ?? l.toLowerCase();
 
 export function ClockFormatRow() {
   const { t, i18n } = useTranslation();
   const fmt = getDateFormat();
   const known = (CLOCK_PRESETS as readonly string[]).includes(fmt) || fmt === FACTORY_FORMAT;
   const [custom, setCustom] = useState(!known);
-  const lang = langOf(getLanguage() || i18n.language || "ru");
-  const sample = (f: string) => moment().locale(lang).format(f);
+  const lang = getLanguage() || i18n.language || "ru";
+  const [, setLoadedLang] = useState("");
+  useEffect(() => {
+    loadMomentLocale(lang).then(() => setLoadedLang(lang));
+  }, [lang]);
+  const sample = (f: string) => moment().locale(momentLocaleOf(lang)).format(f);
 
   const options = [
     ...CLOCK_PRESETS.map((p) => ({ value: p, label: sample(p) })),

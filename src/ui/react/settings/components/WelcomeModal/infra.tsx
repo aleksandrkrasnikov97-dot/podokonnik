@@ -1,6 +1,6 @@
 import { Button, Flex, Modal } from "antd";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import { z } from "zod";
+import { is, nullish, shape } from "libs/ui/check.ts";
 
 import cs from "./index.module.css";
 import { useState } from "preact/hooks";
@@ -12,13 +12,16 @@ import { persistentSignal } from "libs/ui/react/utils/PersistentSignal";
 const REVIEW_URL = "ms-windows-store://review/?ProductId=9P67C2D4T9FB&mode=mini";
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-const WelcomeStateSchema = z.object({
-  welcomeShown: z.boolean().default(false),
-  alreadyReviewed: z.boolean().default(false),
-  lastReviewPrompt: z.number().nullish(),
-});
+interface WelcomeState {
+  welcomeShown: boolean;
+  alreadyReviewed: boolean;
+  lastReviewPrompt?: number | null;
+}
+const WelcomeStateSchema = shape<WelcomeState>(
+  { welcomeShown: is.boolean, alreadyReviewed: is.boolean, lastReviewPrompt: nullish(is.number) },
+  () => ({ welcomeShown: false, alreadyReviewed: false }),
+);
 
-type WelcomeState = z.infer<typeof WelcomeStateSchema>;
 const DEFAULT_STATE = WelcomeStateSchema.parse({});
 
 const ReviewState = await persistentSignal("welcomeModal", DEFAULT_STATE, WelcomeStateSchema);

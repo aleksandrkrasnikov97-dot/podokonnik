@@ -3,7 +3,7 @@
   import { Icon } from "libs/ui/svelte/components/Icon";
   import { state } from "../state.svelte";
   import { brightnessIcon } from "libs/ui/utils";
-  import { throttle } from "lodash";
+  import throttle from "lodash/throttle.js";
 
   const setBrightnessThrottled = throttle((id: string, brightness: number) => {
     invoke(SeelenCommand.SetMonitorBrightness, { id, brightness });

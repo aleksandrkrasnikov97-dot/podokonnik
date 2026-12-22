@@ -1,7 +1,7 @@
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import type { PluginId, ToolbarItem, ToolbarItem2, ToolbarState } from "@seelen-ui/lib/types";
 import { matchIds } from "../utils.ts";
-import { debounce } from "lodash";
+import debounce from "lodash/debounce.js";
 import { emit, listen } from "@tauri-apps/api/event";
 import { plugins, toolbarItems as SaveFile } from "./getters.svelte.ts";
 

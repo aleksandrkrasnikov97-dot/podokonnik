@@ -1,4 +1,6 @@
-import { type DebouncedFuncLeading, isEqual, throttle, type ThrottleSettings } from "lodash";
+import isEqual from "lodash/isEqual.js";
+import throttle from "lodash/throttle.js";
+import type { DebouncedFuncLeading, ThrottleSettings } from "lodash";
 import { useEffect, useMemo, useRef } from "react";
 
 /** Will reset the interval on deps change */

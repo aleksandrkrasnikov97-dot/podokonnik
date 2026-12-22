@@ -1,11 +1,12 @@
 import moment from "moment";
 import { splitClockFormat } from "../utils/clockFormat.ts";
-
-const momentJsLangMap: Record<string, string> = { no: "nb" };
+import { isMomentLocaleSettled, loadMomentLocale, momentLocaleOf } from "../utils/momentLocale.ts";
 
 let _date = $state(Date.now());
 
 let _dateLang = $state("en");
+/** последний выбранный язык: его даты могут ещё загружаться */
+let _wantedLang = "en";
 let _dateFormat = $state("ddd D MMM, hh:mm A");
 
 const updatesEverySecond = $derived(_dateFormat.includes("ss"));
@@ -36,16 +37,13 @@ $effect.root(() => {
 });
 
 const _formatedDate = $derived.by(() => {
-  const lang = momentJsLangMap[_dateLang] || _dateLang.toLowerCase();
-
-  return moment(_date).locale(lang).format(_dateFormat);
+  return moment(_date).locale(momentLocaleOf(_dateLang)).format(_dateFormat);
 });
 
 // Подоконник 6.1.4: часы на доке — тот же формат, в две строки (время сверху, дата снизу)
 const _clock = $derived.by(() => {
-  const lang = momentJsLangMap[_dateLang] || _dateLang.toLowerCase();
   const { time, date } = splitClockFormat(_dateFormat);
-  const m = moment(_date).locale(lang);
+  const m = moment(_date).locale(momentLocaleOf(_dateLang));
   return { time: time ? m.format(time) : "", date: date ? m.format(date) : "" };
 });
 
@@ -68,7 +66,14 @@ class DateState {
   }
 
   setLang(lang: string) {
-    _dateLang = lang;
+    _wantedLang = lang;
+    if (isMomentLocaleSettled(lang)) {
+      _dateLang = lang;
+      return;
+    }
+    loadMomentLocale(lang).then(() => {
+      if (_wantedLang === lang) _dateLang = lang;
+    });
   }
 }
 

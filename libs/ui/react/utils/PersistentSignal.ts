@@ -1,15 +1,15 @@
-import type { ZodType } from "zod";
+import type { Schema } from "libs/ui/check.ts";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { Signal } from "@preact/signals";
-import { debounce } from "lodash";
+import debounce from "lodash/debounce.js";
 
 export class PersistentSignal<T> extends Signal<T> {
   private _ready = false;
   private storeKey: string;
-  private schema?: ZodType<T>;
+  private schema?: Schema<T>;
   private debouncedSave: ReturnType<typeof debounce>;
 
-  private constructor(storeKey: string, initial: T, schema?: ZodType<T>) {
+  private constructor(storeKey: string, initial: T, schema?: Schema<T>) {
     super(initial);
     this.storeKey = storeKey;
     this.schema = schema;
@@ -19,7 +19,7 @@ export class PersistentSignal<T> extends Signal<T> {
   static async create<T>(
     storeKey: string,
     initial: T,
-    schema?: ZodType<T>,
+    schema?: Schema<T>,
   ): Promise<PersistentSignal<T>> {
     const s = new PersistentSignal(storeKey, initial, schema);
     const stored = await s.loadFromFile();
@@ -73,16 +73,15 @@ export class PersistentSignal<T> extends Signal<T> {
  * const count = await persistentSignal('counter', 0);
  * count.value++; // Automatically saved to file
  *
- * @example with zod validation
- * import { z } from 'zod';
- * const schema = z.number();
+ * @example with validation
+ * const schema = shape<Config>({ on: is.boolean }); // libs/ui/check.ts
  * const count = await persistentSignal('counter', 0, schema);
  * count.value++; // Validated and saved to file
  */
-export function persistentSignal<T, Z extends ZodType<T, any, any>>(
+export function persistentSignal<T>(
   storeKey: string,
   initial: T,
-  schema?: Z,
+  schema?: Schema<T>,
 ): Promise<PersistentSignal<T>> {
   return PersistentSignal.create(storeKey, initial, schema);
 }

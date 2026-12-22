@@ -1,7 +1,7 @@
 import { SeelenEvent, subscribe, Widget } from "@seelen-ui/lib";
 import { type FocusedApp, SeelenWegSide, type UserAppWindow, type UserAppWindowColors } from "@seelen-ui/lib/types";
 import { settingsState } from "./settings.svelte.ts";
-import { debounce } from "lodash";
+import debounce from "lodash/debounce.js";
 import {
   focused,
   interactables,

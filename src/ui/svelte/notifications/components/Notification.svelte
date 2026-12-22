@@ -9,7 +9,8 @@
   } from "@seelen-ui/lib/types";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import FileIcon from "libs/ui/svelte/components/Icon/FileIcon.svelte";
-  import moment from "moment";
+  import { currentLocale } from "libs/ui/svelte/utils/i18n";
+  import { timeAgo } from "libs/ui/svelte/utils/timeAgo.ts";
 
   interface Props {
     notification: AppNotification;
@@ -19,6 +20,13 @@
   let { notification, onClose }: Props = $props();
 
   let inputData = $state<Record<string, string>>({});
+
+  // «5 минут назад» обновляется само
+  let now = $state(Date.now());
+  $effect(() => {
+    const timer = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(timer);
+  });
 
   const toastContent = $derived(splitToastContent(notification));
   const logoImage = $derived(toastContent.logoImage);
@@ -106,7 +114,7 @@
       <div>{notification.appName}</div>
       <span>-</span>
       <div>
-        {moment(notification.date).fromNow()}
+        {timeAgo(notification.date, $currentLocale, now)}
       </div>
     </div>
     <button data-skin="transparent" onclick={handleClose}>

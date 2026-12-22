@@ -1,22 +1,26 @@
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
-import { debounce } from "lodash";
-import z from "zod";
+import debounce from "lodash/debounce.js";
+import { is, optional, shape } from "libs/ui/check.ts";
 import { focusedWinId, previews, settings, virtualDesktops, widget, windows } from "./getters.svelte.ts";
 import { monitors } from "libs/ui/svelte/runes/monitors.svelte.ts";
 import { filterSwitcherWindows } from "./filterWindows.ts";
 
 export { focusedWinId, previews, settings, widget, windows };
 
-const WidgetConfigSchema = z.object({
-  onlyOnActiveMonitor: z.boolean(),
+interface WidgetConfig {
+  onlyOnActiveMonitor: boolean;
   // optional so configs saved before this setting existed still parse
-  onlyOnActiveWorkspace: z.boolean().optional(),
+  onlyOnActiveWorkspace?: boolean;
+}
+const WidgetConfigSchema = shape<WidgetConfig>({
+  onlyOnActiveMonitor: is.boolean,
+  onlyOnActiveWorkspace: optional(is.boolean),
 });
 
 const widgetConfig = $derived.by(
   () =>
-    WidgetConfigSchema.safeParse(settings.value.getCurrentWidgetConfig()).data ??
-      (widget.getDefaultConfig() as unknown as z.infer<typeof WidgetConfigSchema>),
+    WidgetConfigSchema.tryParse(settings.value.getCurrentWidgetConfig()) ??
+      (widget.getDefaultConfig() as unknown as WidgetConfig),
 );
 
 // +++++++++++++++++++++++ Reactive State +++++++++++++++++++++++

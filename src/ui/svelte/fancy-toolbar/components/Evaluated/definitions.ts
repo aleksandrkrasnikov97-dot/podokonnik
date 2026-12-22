@@ -1,5 +1,5 @@
 import { evalSanboxed, type SanboxedEval } from "libs/ui/svelte/utils/sandbox";
-import { z } from "zod";
+import { is, nullish, shape } from "libs/ui/check.ts";
 
 const COMPONENT_KEY = "@component";
 
@@ -14,43 +14,61 @@ export enum ObjectComponentKind {
   Group = "Group",
 }
 
-export type EvaluatedReactIconProps = z.infer<typeof EvaluatedReactIconPropsSchema>;
-const EvaluatedReactIconPropsSchema = z.object({
-  name: z.string(),
+// Подоконник 6.1.4: проверка полей — своя (check.ts); библиотека zod ради этих пяти форм весила треть всей панели
+export interface EvaluatedReactIconProps {
+  name: string;
+}
+const EvaluatedReactIconPropsSchema = shape<EvaluatedReactIconProps>({ name: is.string });
+
+export interface EvaluatedAppIconProps {
+  path?: string | null;
+  umid?: string | null;
+}
+const EvaluatedAppIconPropsSchema = shape<EvaluatedAppIconProps>({
+  path: nullish(is.string),
+  umid: nullish(is.string),
 });
 
-export type EvaluatedAppIconProps = z.infer<typeof EvaluatedAppIconPropsSchema>;
-const EvaluatedAppIconPropsSchema = z.object({
-  path: z.string().nullish(),
-  umid: z.string().nullish(),
-});
-
-export type EvaluatedImageProps = z.infer<typeof EvaluatedImagePropsSchema>;
-const EvaluatedImagePropsSchema = z.object({
-  url: z.string().nullish(),
-  path: z.string().nullish(),
+export interface EvaluatedImageProps {
+  url?: string | null;
+  path?: string | null;
   /** change it to force the image to be reloaded (e.g. when the file is overwritten in place) */
-  version: z.union([z.string(), z.number()]).nullish(),
+  version?: string | number | null;
   /** use the image as alpha mask tinted with the text color (single color glyphs) */
-  isMask: z.boolean().nullish(),
+  isMask?: boolean | null;
+}
+const EvaluatedImagePropsSchema = shape<EvaluatedImageProps>({
+  url: nullish(is.string),
+  path: nullish(is.string),
+  version: nullish((v) => is.string(v) || is.number(v)),
+  isMask: nullish(is.boolean),
 });
 
-export type EvaluatedButtonProps = z.infer<typeof EvaluatedButtonPropsSchema>;
-const EvaluatedButtonPropsSchema = z.object({
-  style: z.record(z.string(), z.any()).default({}),
-  content: z.unknown().nullish(),
-  tooltip: z.string().nullish(),
-  onClick: z.string().nullish(),
-  onDoubleClick: z.string().nullish(),
-  onAuxClick: z.string().nullish(),
-  onContextMenu: z.string().nullish(),
-});
+export interface EvaluatedGroupProps {
+  style: Record<string, any>;
+  content?: unknown;
+}
+const EvaluatedGroupPropsSchema = shape<EvaluatedGroupProps>({ style: is.record, content: is.any }, () => ({ style: {} }));
 
-export type EvaluatedGroupProps = z.infer<typeof EvaluatedGroupPropsSchema>;
-const EvaluatedGroupPropsSchema = z.object({
-  style: z.record(z.string(), z.any()).default({}),
-  content: z.unknown().nullish(),
-});
+export interface EvaluatedButtonProps extends EvaluatedGroupProps {
+  tooltip?: string | null;
+  onClick?: string | null;
+  onDoubleClick?: string | null;
+  onAuxClick?: string | null;
+  onContextMenu?: string | null;
+}
+const EvaluatedButtonPropsSchema = shape<EvaluatedButtonProps>(
+  {
+    style: is.record,
+    content: is.any,
+    tooltip: nullish(is.string),
+    onClick: nullish(is.string),
+    onDoubleClick: nullish(is.string),
+    onAuxClick: nullish(is.string),
+    onContextMenu: nullish(is.string),
+  },
+  () => ({ style: {} }),
+);
 
 type ParsedComponent =
   | { kind: ObjectComponentKind.Plain; value: string }

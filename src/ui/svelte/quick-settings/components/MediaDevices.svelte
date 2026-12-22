@@ -2,7 +2,7 @@
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import { Icon } from "libs/ui/svelte/components/Icon";
   import { state } from "../state.svelte";
-  import { throttle } from "lodash";
+  import throttle from "lodash/throttle.js";
   import { t } from "../i18n";
 
   let defaultOutput = $derived(state.mediaOutputs.find((d) => d.isDefaultMultimedia));

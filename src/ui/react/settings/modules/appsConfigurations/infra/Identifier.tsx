@@ -1,7 +1,7 @@
 import { type AppIdentifier, AppIdentifierType, MatchingStrategy } from "@seelen-ui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, Select, Switch } from "antd";
-import { cloneDeep } from "lodash";
+import cloneDeep from "lodash/cloneDeep.js";
 import { useTranslation } from "react-i18next";
 
 import { OptionsFromEnum } from "../../shared/utils/app.ts";

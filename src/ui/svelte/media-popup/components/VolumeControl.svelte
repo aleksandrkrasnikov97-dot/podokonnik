@@ -1,7 +1,7 @@
 <script lang="ts">
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
-  import { throttle } from "lodash";
+  import throttle from "lodash/throttle.js";
 
   interface Props {
     value: number;

@@ -3,6 +3,7 @@
 
 import { parseArgs } from "./build/config.ts";
 import { extractIcons } from "./build/steps/icons.ts";
+import { extractMomentLocales } from "./build/steps/momentLocales.ts";
 import { cleanDist } from "./build/steps/cleanup.ts";
 import { discoverEntryPoints, groupEntryPointsByFramework } from "./build/steps/discover.ts";
 import { buildReact } from "./build/builders/react.ts";
@@ -31,6 +32,7 @@ async function main() {
     cleanDist();
   }
   await extractIcons();
+  extractMomentLocales();
 
   // Step 3: Discover entry points
   const entryPoints = discoverEntryPoints();

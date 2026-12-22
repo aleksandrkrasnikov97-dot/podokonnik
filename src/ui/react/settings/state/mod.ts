@@ -2,8 +2,8 @@ import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
 import { batch, computed, effect, signal } from "@preact/signals";
 import { Modal } from "antd";
 import { monitors } from "./system";
-import { cloneDeep } from "lodash";
-import i18n from "../i18n";
+import cloneDeep from "lodash/cloneDeep.js";
+import { setLanguage } from "../i18n";
 import { hasPermissionsChanges, restorePermissionsToLastSaved, savePermissions } from "./permissions";
 
 export const DEFAULT_SETTINGS = await invoke(SeelenCommand.StateGetDefaultSettings);
@@ -87,8 +87,10 @@ effect(() => {
   });
 });
 
+// первый показ — сразу на нужном языке
+await setLanguage(language.peek());
 effect(() => {
-  i18n.changeLanguage(language.value);
+  setLanguage(language.value);
 });
 
 export function restoreToLastSaved() {

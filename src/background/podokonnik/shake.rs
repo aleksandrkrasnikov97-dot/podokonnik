@@ -15,6 +15,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use super::shake_model::{Shake, grown_px};
 
+/// столько мышь должна простоять, чтобы опрашивать её реже, секунд
+const IDLE_AFTER_S: f64 = 2.0;
 /// SPI_SETCURSORSIZE
 const SPI_SETCURSORSIZE: SYSTEM_PARAMETERS_INFO_ACTION = SYSTEM_PARAMETERS_INFO_ACTION(0x2029);
 /// за сколько вырастает и сколько держится после последнего качания, секунд
@@ -49,18 +51,27 @@ fn run() {
     let mut applied = base;
     let mut last_shake = -10.0f64;
     let mut last = clock.elapsed().as_secs_f64();
+    // мышь стоит — опрашиваем реже (15 раз в секунду вместо 60), тронули — снова часто
+    let mut last_pos = (i32::MIN, i32::MIN);
+    let mut last_move = last;
     loop {
         if !ON.load(Ordering::SeqCst) && k == 0.0 {
             std::thread::sleep(Duration::from_millis(500));
             last = clock.elapsed().as_secs_f64();
             continue;
         }
-        std::thread::sleep(Duration::from_millis(16));
+        let still = k == 0.0 && last - last_move > IDLE_AFTER_S;
+        std::thread::sleep(Duration::from_millis(if still { 64 } else { 16 }));
         let t = clock.elapsed().as_secs_f64();
         let dt = (t - last) as f32;
         last = t;
         let mut p = POINT::default();
-        if unsafe { GetCursorPos(&mut p) }.is_ok() && det.push(t, p.x as f32, p.y as f32) && ON.load(Ordering::SeqCst) {
+        let ok = unsafe { GetCursorPos(&mut p) }.is_ok();
+        if ok && (p.x, p.y) != last_pos {
+            last_pos = (p.x, p.y);
+            last_move = t;
+        }
+        if ok && det.push(t, p.x as f32, p.y as f32) && ON.load(Ordering::SeqCst) {
             if k == 0.0 {
                 // размер, выбранный в Windows или в Подоконнике, — от него и растём
                 base = base_px();

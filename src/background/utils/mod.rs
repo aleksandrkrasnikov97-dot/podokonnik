@@ -1,3 +1,4 @@
+pub mod coalesce;
 pub mod bond;
 pub mod constants;
 pub mod discord;

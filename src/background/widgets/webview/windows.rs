@@ -28,7 +28,7 @@ use crate::{
 const WINUI_WINDOW_CLASS: &str = "WinUIDesktopWin32WindowClass";
 
 /// Windows already registered as app bars (`ABM_NEW`), to avoid registering them twice.
-static REGISTERED_BARS: LazyLock<TracedMutex<Vec<isize>>> =
+static REGISTERED_BARS: LazyLock<TracedMutex<Vec<(isize, BarPlace)>>> =
     LazyLock::new(|| TracedMutex::new(Vec::new()));
 
 /// Workaround for microsoft/microsoft-ui-xaml#9990 (Seelen UI #2020).
@@ -147,15 +147,26 @@ pub fn register_app_bar(
 
     let addr = app_bar.hwnd().0 as isize;
     let mut registered = REGISTERED_BARS.lock();
+    // Подоконник 6.1.4: док и панель напоминают о себе раз в 20 с. Если место за ними и так занято (рабочая область
+    // экрана их не задевает), Проводник не дёргаем — раньше каждое напоминание заставляло его пересчитывать панели
+    let wanted = BarPlace {
+        edge: edge_index(edge),
+        rect: [rect.left, rect.top, rect.right, rect.bottom],
+    };
+    if registered.iter().any(|(bar, place)| *bar == addr && *place == wanted)
+        && is_space_reserved(app_bar.hwnd(), rect)
+    {
+        return Ok(());
+    }
+    log::info!("Registering {addr:#x} as Shell Bar");
     // Подоконник 6.0.9: регистрируем каждый раз. После перезапуска Проводника (или сна) он забывает
     // наши панели, а мы считали их зарегистрированными — и развёрнутые окна снова заезжали под док.
     // Повторная регистрация уже известной панели просто ничего не делает.
     let ok = app_bar.register();
-    if !registered.contains(&addr) {
-        if !ok {
-            return Err("Failed to register App Bar".into());
-        }
-        registered.push(addr);
+    match registered.iter_mut().find(|(bar, _)| *bar == addr) {
+        Some((_, place)) => *place = wanted,
+        None if !ok => return Err("Failed to register App Bar".into()),
+        None => registered.push((addr, wanted)),
     }
     app_bar.set_pos();
     Ok(())
@@ -166,7 +177,7 @@ pub fn unregister_app_bar(webview: &tauri::WebviewWindow) -> Result<()> {
     let addr = app_bar.hwnd().0 as isize;
     let mut registered = REGISTERED_BARS.lock();
     app_bar.remove();
-    registered.retain(|x| *x != addr);
+    registered.retain(|(bar, _)| *bar != addr);
     Ok(())
 }
 
@@ -251,6 +262,34 @@ pub fn simulate_memory_pressure(webview: &tauri::WebviewWindow) {
 // SAFETY: HWND in windows 0.61 (tauri) and 0.62 (ours) share the same memory layout
 fn hwnd(webview: &tauri::WebviewWindow) -> Result<HWND> {
     Ok(HWND(webview.hwnd()?.0))
+}
+
+/// where an app bar asked to be
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct BarPlace {
+    edge: u8,
+    rect: [i32; 4],
+}
+
+fn edge_index(edge: AppBarEdge) -> u8 {
+    match edge {
+        AppBarEdge::Left => 0,
+        AppBarEdge::Top => 1,
+        AppBarEdge::Right => 2,
+        AppBarEdge::Bottom => 3,
+    }
+}
+
+/// Рабочая область монитора (куда разворачиваются окна) не заходит под панель
+fn is_space_reserved(bar: HWND, rect: &Rect) -> bool {
+    WindowsApi::monitor_info(WindowsApi::monitor_from_window(bar)).is_ok_and(|info| {
+        let work = info.monitorInfo.rcWork;
+        let overlaps = rect.left < work.right
+            && work.left < rect.right
+            && rect.top < work.bottom
+            && work.top < rect.bottom;
+        !overlaps
+    })
 }
 
 fn to_native_edge(edge: AppBarEdge) -> slu_utils::windows::AppBarEdge {

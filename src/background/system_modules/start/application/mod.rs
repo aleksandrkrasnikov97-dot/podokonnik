@@ -13,7 +13,7 @@ use seelen_core::system_state::{StartMenuItem, StartMenuLayout};
 use crate::{
     error::{Result, ResultLogExt},
     event_manager,
-    utils::lock_free::SyncVec,
+    utils::{coalesce::Coalescer, lock_free::SyncVec},
 };
 
 use super::domain::{ShortcutEntry, StartMenuEvent, StartMenuSysEvent, StartMenuSystem};
@@ -23,6 +23,10 @@ type Platform = windows::WindowsStartMenu;
 
 /// Installing/uninstalling packages are notified before the package catalog reflects them.
 const PACKAGES_RELOAD_DELAY: Duration = Duration::from_secs(1);
+/// Подоконник 6.1.4: событие приходит на каждый шаг установки, и на каждое список всех приложений читался заново
+/// (сотня раз за одно обновление из Store). Теперь — один раз, когда события утихли; при долгой установке — раз в 15 с
+const PACKAGES_RELOAD_MAX_WAIT: Duration = Duration::from_secs(15);
+static PACKAGES_RELOAD: Coalescer = Coalescer::new();
 
 pub struct StartMenuManager {
     platform: Platform,
@@ -65,9 +69,15 @@ impl StartMenuManager {
     /// Loads the start menu items. Should be awaited during the app startup.
     pub fn initialize() -> Result<()> {
         let manager = Self::instance();
-        crate::measure!("StartMenu Shortcuts", manager.load_shortcuts());
-        crate::measure!("StartMenu Packaged", manager.load_packaged()?);
-        Ok(())
+        // Подоконник 6.1.4: ярлыки и приложения из Store читаются независимо — одновременно, а не по очереди
+        std::thread::scope(|scope| {
+            let packaged =
+                scope.spawn(|| crate::measure!("StartMenu Packaged", manager.load_packaged()));
+            crate::measure!("StartMenu Shortcuts", manager.load_shortcuts());
+            packaged
+                .join()
+                .unwrap_or_else(|_| Err("Packaged apps loader panicked".into()))
+        })
     }
 
     fn on_platform_event(event: StartMenuSysEvent) {
@@ -77,8 +87,7 @@ impl StartMenuManager {
                 Self::send(StartMenuEvent::ItemsRefreshed);
             }
             StartMenuSysEvent::PackagesChanged => {
-                std::thread::spawn(|| {
-                    std::thread::sleep(PACKAGES_RELOAD_DELAY);
+                PACKAGES_RELOAD.request(PACKAGES_RELOAD_DELAY, PACKAGES_RELOAD_MAX_WAIT, || {
                     match Self::instance().load_packaged() {
                         Ok(()) => Self::send(StartMenuEvent::ItemsRefreshed),
                         Err(err) => log::error!("Failed to reload packaged apps: {err}"),

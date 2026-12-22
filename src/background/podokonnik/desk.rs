@@ -167,6 +167,11 @@ pub fn start() {
             if n % 12 == 0 {
                 sync_pods();
             }
+            // размытия под виджетами нет (Windows 11 24H2 и новее) — хватает раза в секунду вместо четырёх
+            #[cfg(windows)]
+            let slow = GLASS.lock().is_empty();
+            #[cfg(not(windows))]
+            let slow = true;
             #[cfg(windows)]
             {
                 let pods = pods();
@@ -176,8 +181,14 @@ pub fn start() {
                 let want = GLASS.lock().clone();
                 glass.apply(&pods, &want, n % 8 == 0);
             }
-            n = n.wrapping_add(1);
-            std::thread::sleep(Duration::from_millis(250));
+            if slow {
+                // счётчик остаётся кратным 4: по нему раз в 1, 2 и 3 секунды идёт остальная работа
+                n = (n / 4).wrapping_add(1).wrapping_mul(4);
+                std::thread::sleep(Duration::from_secs(1));
+            } else {
+                n = n.wrapping_add(1);
+                std::thread::sleep(Duration::from_millis(250));
+            }
         }
     });
 }

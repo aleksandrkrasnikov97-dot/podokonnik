@@ -66,8 +66,12 @@ impl SeelenUI {
             )
         });
 
+        // Подоконник 6.1.4: ресурсы и список программ друг от друга не зависят — готовим одновременно
+        let start_menu = tokio::task::spawn_blocking(|| {
+            crate::measure!("START_MENU", StartMenuManager::initialize().log_error());
+        });
         crate::measure!("RESOURCES", RESOURCES.initialize().await);
-        crate::measure!("START_MENU", StartMenuManager::initialize().log_error());
+        start_menu.await.log_error();
         crate::measure!("APP SETTINGS", FULL_STATE.load());
 
         if !webview_check.await.unwrap_or(false) {

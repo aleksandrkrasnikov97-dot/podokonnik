@@ -148,7 +148,9 @@ impl NetworkSystem for WindowsNetwork {
                 let ssid =
                     std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC Hotspot".to_string());
                 default_config.SetSsid(&ssid.into())?;
-                default_config.SetPassphrase(&"12345678".into())?;
+                // Подоконник 6.1.4: было «12345678» — раздача интернета с паролем, который подберёт кто угодно
+                let passphrase = uuid::Uuid::new_v4().simple().to_string();
+                default_config.SetPassphrase(&passphrase[..10].into())?;
                 tethering
                     .ConfigureAccessPointAsync(&default_config)?
                     .join()?;

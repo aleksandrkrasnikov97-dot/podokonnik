@@ -6,7 +6,7 @@
   import type { IconName } from "libs/ui/icons";
   import { t } from "../i18n";
   import { useTransition } from "libs/ui/svelte/utils/hooks.svelte";
-  import { globalState } from "../state.svelte";
+  import { globalState, HIDDEN_SSID } from "../state.svelte";
 
   interface Props {
     group: WlanBssEntry[];
@@ -21,7 +21,7 @@
   let selected = $derived(
     globalState.selectedSsid !== null &&
       (globalState.selectedSsid === entry.ssid ||
-        (isHiddenGroup && globalState.selectedSsid === "__HIDDEN_SSID__")),
+        (isHiddenGroup && globalState.selectedSsid === HIDDEN_SSID)),
   );
 
   let loading = $derived(transition.loading);
@@ -59,31 +59,40 @@
     }, 0);
   });
 
+  async function toggleConnection() {
+    if (entry.connected) {
+      await invoke(SeelenCommand.WlanDisconnect);
+      return;
+    }
+
+    // Known networks: try with saved credentials first; on failure ask for password
+    if (!showFields && entry.known && entry.ssid) {
+      const success = await invoke(SeelenCommand.WlanConnect, {
+        ssid: entry.ssid,
+        password: null,
+        hidden: false,
+      });
+      forceShowFields = !success;
+      return;
+    }
+
+    // Unknown / secured networks: user must provide credentials
+    const success = await invoke(SeelenCommand.WlanConnect, {
+      ssid,
+      password: password || null,
+      hidden: !entry.ssid,
+    });
+    if (!success) throw new Error("Connection failed");
+  }
+
   function onConnection() {
     transition.start(async () => {
-      if (entry.connected) {
-        await invoke(SeelenCommand.WlanDisconnect);
-        return;
+      globalState.isConnecting = true;
+      try {
+        await toggleConnection();
+      } finally {
+        globalState.isConnecting = false;
       }
-
-      // Known networks: try with saved credentials first; on failure ask for password
-      if (!showFields && entry.known && entry.ssid) {
-        const success = await invoke(SeelenCommand.WlanConnect, {
-          ssid: entry.ssid,
-          password: null,
-          hidden: false,
-        });
-        forceShowFields = !success;
-        return;
-      }
-
-      // Unknown / secured networks: user must provide credentials
-      const success = await invoke(SeelenCommand.WlanConnect, {
-        ssid,
-        password: password || null,
-        hidden: !entry.ssid,
-      });
-      if (!success) throw new Error("Connection failed");
     });
   }
 
@@ -147,14 +156,14 @@
   class:wlan-entry-selected={selected}
   onclick={() => {
     if (!selected) {
-      globalState.selectedSsid = isHiddenGroup ? "__HIDDEN_SSID__" : entry.ssid!;
+      globalState.selectedSsid = isHiddenGroup ? HIDDEN_SSID : entry.ssid!;
     }
   }}
   role="button"
   tabindex="0"
   onkeydown={(e) => {
     if (e.key === "Enter" || e.key === " ") {
-      globalState.selectedSsid = isHiddenGroup ? "__HIDDEN_SSID__" : entry.ssid!;
+      globalState.selectedSsid = isHiddenGroup ? HIDDEN_SSID : entry.ssid!;
     }
   }}
 >

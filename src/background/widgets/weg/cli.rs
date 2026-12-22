@@ -34,8 +34,8 @@ fn get_windows_for_item<'a>(
     interactables
         .iter()
         .filter(|w| {
-            if w.umid.is_some() {
-                return item.umid == w.umid;
+            if let Some(umid) = &w.umid {
+                return item_matches_umid(item, umid);
             }
 
             let win_path = w
@@ -52,6 +52,19 @@ fn get_windows_for_item<'a>(
             item_command.as_deref() == Some(win_path.as_str()) || item_path == win_path
         })
         .collect()
+}
+
+/// Подоконник 6.1.4: окна Проводника помечены umid «Microsoft.Windows.Explorer», а закреплённый «Проводник» — это
+/// путь explorer.exe без umid; без этого окно не узнавало свой значок (на доке было два «Проводника»).
+fn item_matches_umid(item: &WegItemData, umid: &str) -> bool {
+    match &item.umid {
+        Some(item_umid) => item_umid == umid,
+        None => {
+            let path = item.path.to_string_lossy().to_lowercase();
+            umid.eq_ignore_ascii_case("Microsoft.Windows.Explorer")
+                && (path == "explorer.exe" || path.ends_with("\\explorer.exe"))
+        }
+    }
 }
 
 pub fn process(cmd: WegCli) -> Result<()> {

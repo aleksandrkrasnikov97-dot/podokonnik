@@ -69,8 +69,9 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     std::fs::write(&p, serde_json::to_string_pretty(&s)?)?;
-    let old_look = explorer_look(&get());
-    let new_look = explorer_look(&s);
+    let state = crate::state::FULL_STATE.load();
+    let old_look = explorer_look(&get(), &state);
+    let new_look = explorer_look(&s, &state);
     if get().sel_color != s.sel_color
         && let Err(e) = super::selcolor::apply(&s.sel_color)
     {
@@ -94,9 +95,11 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     Ok(())
 }
 
-/// стекло для окон Проводника (ExplorerBlurMica): None — выключено
-fn explorer_look(s: &PodokonnikWindows) -> Option<super::ebm::Look> {
-    if !s.glass || s.effect == 0 {
+/// стекло для окон Проводника (ExplorerBlurMica): None — выключено. Оттенок — из «Оформления», как у дока
+fn explorer_look(s: &PodokonnikWindows, state: &crate::state::AppSettings) -> Option<super::ebm::Look> {
+    // 6.1.4: «Эффекты прозрачности» в Windows выключены — вместо размытия DWM рисует сплошной чёрный, и окна
+    // Проводника становились чёрными. Тогда оставляем обычный Проводник
+    if !s.glass || s.effect == 0 || !transparency_on() {
         return None;
     }
     let effect = match s.effect {
@@ -105,7 +108,20 @@ fn explorer_look(s: &PodokonnikWindows) -> Option<super::ebm::Look> {
         3 => 4, // Mica Alt
         _ => 3, // стекло: чистое размытие, как в 5.x
     };
-    Some(super::ebm::Look { effect, dark: s.dark_titles })
+    let panel = super::xstyle::panel_look(state);
+    let mica = matches!(effect, 2 | 4);
+    Some(super::ebm::Look {
+        effect,
+        light: super::xstyle_body::explorer_tint(&panel, true, mica),
+        dark: super::xstyle_body::explorer_tint(&panel, false, mica),
+    })
+}
+
+/// 6.1.4: поменялось «Оформление» — оттенок стекла Проводника вслед за ним
+pub fn refresh_explorer(state: &crate::state::AppSettings) {
+    if let Some(look) = explorer_look(&get(), state) {
+        super::ebm::update_config(&look);
+    }
 }
 
 /// один раз после обновления: окна снова стеклянные, как в 5.x, — размытие вместо прозрачности всего окна
@@ -144,7 +160,7 @@ pub fn start() {
             }
         });
     }
-    let look = explorer_look(&get());
+    let look = explorer_look(&get(), &crate::state::FULL_STATE.load());
     std::thread::spawn(move || super::ebm::set(look, false));
     std::thread::spawn(apply_all);
     start_show_hook();
@@ -567,14 +583,18 @@ pub(crate) fn dwm_blur_ok() -> bool {
     build() < 26100 && blur_available()
 }
 
-pub(crate) fn blur_available() -> bool {
-    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
-    let transparency = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+/// «Эффекты прозрачности» в параметрах Windows
+fn transparency_on() -> bool {
+    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
         .and_then(|k| k.get_value::<u32, _>("EnableTransparency"))
         .map(|v| v != 0)
-        .unwrap_or(true);
-    if !transparency {
+        .unwrap_or(true)
+}
+
+pub(crate) fn blur_available() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    if !transparency_on() {
         return false;
     }
     let mut ps = SYSTEM_POWER_STATUS::default();

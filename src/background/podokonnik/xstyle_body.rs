@@ -117,6 +117,22 @@ impl Look {
     }
 }
 
+/// Стекло Проводника (ebm.rs) в цветах «Оформления», как у дока: (r, g, b, непрозрачность 0..255).
+/// `dark_text` — Windows в светлой теме: текст Проводника тёмный, поэтому тёмный цвет панелей туда не берём
+/// (и светлый — в тёмную тему), иначе имена файлов не прочитать. `mica` — эффект сам красит фон, нужен лишь лёгкий
+/// оттенок. Нижняя граница — чтобы текст читался и при совсем прозрачном доке: раньше оттенок был всегда 10 %.
+pub fn explorer_tint(l: &Look, dark_text: bool, mica: bool) -> (u8, u8, u8, u8) {
+    let (r, g, b) = ((l.color >> 16) & 255, (l.color >> 8) & 255, l.color & 255);
+    let lum = (0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32) / 255.0;
+    let color = match dark_text {
+        true if lum < 0.55 => 0xF3F3F3,
+        false if lum > 0.45 => 0x202020,
+        _ => l.color,
+    };
+    let pct = if mica { 10 } else { l.alpha.clamp(45, 90) };
+    ((color >> 16) as u8, (color >> 8) as u8, color as u8, (pct * 255 / 100) as u8)
+}
+
 /// «#AARRGGBB» для XAML
 fn argb(rgb: u32, pct: i32) -> String {
     format!("#{:02X}{:06X}", pct.clamp(0, 100) * 255 / 100, rgb & 0xFF_FFFF)
@@ -271,6 +287,23 @@ mod tests {
 
     fn inputs(vars: &HashMap<String, String>) -> Inputs<'_> {
         Inputs { vars, weg_size: 38, weg_margin: 8, full_width: false, light: false }
+    }
+
+    #[test]
+    fn explorer_glass_follows_look_and_stays_readable() {
+        let mut vars = HashMap::new();
+        let l = Look::from_inputs(&inputs(&vars));
+        // как у дока: чёрный 75 %; Mica сама тёмная — только лёгкий оттенок, иначе сплошной чёрный
+        assert_eq!(explorer_tint(&l, false, false), (0, 0, 0, 191));
+        assert_eq!(explorer_tint(&l, false, true), (0, 0, 0, 25));
+        // светлая тема Windows: текст тёмный — чёрный цвет дока не берём
+        assert_eq!(explorer_tint(&l, true, false), (0xF3, 0xF3, 0xF3, 191));
+        // совсем прозрачный док — фон Проводника всё же есть
+        vars.insert("--pk-dock-alpha".to_string(), "0".to_string());
+        vars.insert("--pk-panel-color".to_string(), "#ffffff".to_string());
+        let l = Look::from_inputs(&inputs(&vars));
+        assert_eq!(explorer_tint(&l, false, false), (0x20, 0x20, 0x20, 114));
+        assert_eq!(explorer_tint(&l, true, false), (255, 255, 255, 114));
     }
 
     #[test]

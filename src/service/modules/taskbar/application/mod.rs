@@ -1,9 +1,12 @@
 #[cfg(windows)]
 mod windows;
 
-use std::sync::{
-    LazyLock,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    path::PathBuf,
+    sync::{
+        LazyLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use crate::error::Result;
@@ -30,6 +33,17 @@ pub struct TaskbarManager {
     hide_requested: AtomicBool,
     /// Only one worker thread runs hide passes at a time.
     hide_worker_running: AtomicBool,
+    /// Подоконник 6.1.4: файл-метка «штатную панель прятали мы» уже записан этим процессом
+    marked: AtomicBool,
+}
+
+/// Подоконник 6.1.4: метка на диске «штатную панель задач спрятал Подоконник». Флаг `hidden` живёт только в памяти
+/// службы: после её перезапуска, сбоя или `taskkill` при удалении программы новая служба не знала, что панель
+/// спрятана (автоскрытие Windows запоминает навсегда), и «вернуть» её было некому — «удалил, а панели задач нет».
+fn marker_path() -> Option<PathBuf> {
+    crate::platform::local_data_dir()
+        .ok()
+        .map(|dir| dir.join("native-taskbar-hidden"))
 }
 
 impl TaskbarManager {
@@ -44,11 +58,41 @@ impl TaskbarManager {
             hidden: AtomicBool::new(false),
             hide_requested: AtomicBool::new(false),
             hide_worker_running: AtomicBool::new(false),
+            marked: AtomicBool::new(false),
         }
     }
 
+    fn mark(&self) {
+        if self.marked.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if let Some(path) = marker_path() {
+            if let Some(dir) = path.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            if let Err(err) = std::fs::write(&path, b"1") {
+                log::warn!("Failed to write the native taskbar marker: {err}");
+            }
+        }
+    }
+
+    /// Снимает метку; возвращает, была ли она (в этом процессе или на диске от прошлого запуска)
+    fn unmark(&self) -> bool {
+        let in_memory = self.marked.swap(false, Ordering::SeqCst);
+        let on_disk = marker_path().is_some_and(|path| std::fs::remove_file(path).is_ok());
+        in_memory || on_disk
+    }
+
     pub fn hide(&'static self) {
+        // Подоконник 6.1.4: служба останавливается и уже возвращает панель. Док ещё жив и, увидев показанную
+        // панель, тут же просит спрятать её снова — эта запоздалая просьба оставляла Windows без панели задач
+        // (при удалении программы и при выходе из неё)
+        if crate::EXITING.load(Ordering::SeqCst) {
+            log::debug!("Ignoring a hide request: the service is exiting");
+            return;
+        }
         self.hidden.store(true, Ordering::SeqCst);
+        self.mark();
         self.hide_requested.store(true, Ordering::SeqCst);
         if self.hide_worker_running.swap(true, Ordering::SeqCst) {
             // the running worker will see `hide_requested` and run another pass
@@ -73,20 +117,34 @@ impl TaskbarManager {
     }
 
     pub fn restore(&self) -> Result<()> {
-        if self
-            .hidden
-            .compare_exchange(true, false, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
-        {
+        let was_hidden = self.hidden.swap(false, Ordering::AcqRel);
+        // 6.1.4: метка — панель спрятал прошлый запуск службы (сбой, перезапуск): вернуть её полностью,
+        // а не только сделать видимой — иначе после выключения дока панель так и оставалась скрытой
+        let was_marked = self.unmark();
+        if !was_hidden && !was_marked {
             // 6.1.4: панель могла остаться прозрачной после прошлого запуска службы — вернём видимость
             self.platform.reveal();
             return Ok(());
         }
+        log::info!("Restoring the native taskbar");
+        self.platform.restore()
+    }
+
+    /// Подоконник 6.1.4: `slu-service.exe restore-taskbar` — из удаления программы, когда служба и программа уже
+    /// закрыты и снова спрятать панель некому. Возвращает панель, если её прятал Подоконник: есть метка или панель
+    /// всё ещё скрыта или прозрачна.
+    pub fn restore_after_exit(&self) -> Result<()> {
+        let was_marked = self.unmark();
+        if !was_marked && !self.platform.looks_hidden() {
+            return Ok(());
+        }
+        log::info!("Restoring the native taskbar left hidden (marker: {was_marked})");
+        self.hidden.store(false, Ordering::SeqCst);
         self.platform.restore()
     }
 
     fn is_hidden(&self) -> bool {
-        self.hidden.load(Ordering::SeqCst)
+        self.hidden.load(Ordering::SeqCst) && !crate::EXITING.load(Ordering::SeqCst)
     }
 
     fn run_hide_pass(&self) {

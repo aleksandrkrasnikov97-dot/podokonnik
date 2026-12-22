@@ -76,6 +76,8 @@ target: "@seelen/fancy-toolbar"
 plugin:
   scopes:
     - FocusedApp
-  template: return focusedApp.title
+  # Подоконник 6.1.4: у рабочего стола заголовок — служебное «Program Manager», показывать его незачем. Пустой
+  # заголовок — неразрывный пробел: место под заголовок остаётся, и значки рядом не сдвигаются
+  template: 'return (focusedApp.title === "Program Manager" ? "" : focusedApp.title) || "\u00a0"'
   style:
     flexShrink: 2

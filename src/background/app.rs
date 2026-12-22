@@ -89,6 +89,10 @@ impl SeelenUI {
 
         if state.is_weg_enabled() {
             SeelenWeg::hide_native_taskbar();
+        } else {
+            // Подоконник 6.1.4: док выключен — если штатную панель спрятал прошлый запуск (сбой, удаление
+            // программы, закрытие силой), служба вернёт её по метке; иначе только убедится, что панель видна
+            SeelenWeg::restore_native_taskbar().log_error();
         }
 
         WIDGET_MANAGER.reconcile()?;
@@ -133,6 +137,7 @@ impl SeelenUI {
         }
         // 6.1.4: штатная панель и «Пуск» в стиле Подоконника 5 — док и «Пуск» включили/выключили, поменялось «Оформление»
         crate::podokonnik::xstyle::refresh_with(state);
+        crate::podokonnik::glass::refresh_explorer(state);
 
         // Re-emit user and session so streaming mode redaction takes effect immediately.
         reemit_user();

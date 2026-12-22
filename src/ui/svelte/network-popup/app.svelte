@@ -1,7 +1,7 @@
 <script lang="ts">
   import { globalState } from "./state.svelte";
   import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
-  import { RadioDeviceKind, type WlanBssEntry } from "@seelen-ui/lib/types";
+  import { RadioDeviceKind } from "@seelen-ui/lib/types";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { t } from "./i18n";
   import WlanEntry from "./components/WlanEntry.svelte";
@@ -9,44 +9,15 @@
   import HotspotView from "./components/HotspotView.svelte";
   import AdapterEntry from "./components/AdapterEntry.svelte";
 
-  // Group and sort entries
   const { connected, known, unknown, hidden } = $derived.by(() => {
-    const entries = globalState.wlanBssEntries;
+    // порядок строк держит состояние (networks.ts): новое сканирование их не переставляет
+    const named = globalState.networks.filter((n) => n.ssid).map((n) => n.entries);
+    const hidden = globalState.networks.find((n) => !n.ssid)?.entries ?? [];
 
-    // Filter hidden networks (no SSID)
-    let hidden = entries.filter((e) => !e.ssid).toSorted((a, b) => b.signal - a.signal);
-
-    // Group entries by SSID
-    let grouped = entries.reduce(
-      (groups, entry) => {
-        if (!entry.ssid) {
-          return groups;
-        }
-        if (!groups[entry.ssid]) {
-          groups[entry.ssid] = [entry];
-          return groups;
-        }
-        groups[entry.ssid]!.push(entry);
-        groups[entry.ssid]!.sort((e1, e2) => e2.signal - e1.signal);
-        return groups;
-      },
-      {} as Record<string, [WlanBssEntry, ...WlanBssEntry[]]>,
-    );
-
-    // Sort groups by signal strength
-    let sorted = Object.values(grouped).toSorted((a, b) => {
-      let signalA = Math.max(...a.map((e) => e.signal));
-      let signalB = Math.max(...b.map((e) => e.signal));
-      return signalB - signalA;
-    });
-
-    let connected = sorted.find((group) => group.some((e) => e.connected));
-    let known = sorted.filter(
-      (group) => group.every((e) => !e.connected) && group.some((e) => e.known),
-    );
-    let unknown = sorted.filter(
-      (group) => group.every((e) => !e.connected) && group.every((e) => !e.known),
-    );
+    const connected = named.find((group) => group.some((e) => e.connected));
+    const others = named.filter((group) => group.every((e) => !e.connected));
+    const known = others.filter((group) => group.some((e) => e.known));
+    const unknown = others.filter((group) => group.every((e) => !e.known));
 
     return { connected, known, unknown, hidden };
   });
@@ -146,7 +117,7 @@
         <div class="network-section">
           <div class="network-section-title">{$t("saved")}</div>
           <div class="network-section-entries">
-            {#each known as group (group[0].ssid)}
+            {#each known as group (group[0]!.ssid)}
               <WlanEntry {group} />
             {/each}
           </div>
@@ -166,7 +137,7 @@
           {#if unknown.length === 0 && hidden.length === 0}
             <div class="network-empty">{$t("not_found")}</div>
           {:else}
-            {#each unknown as group (group[0].ssid)}
+            {#each unknown as group (group[0]!.ssid)}
               <WlanEntry {group} />
             {/each}
             {#if hidden.length > 0}

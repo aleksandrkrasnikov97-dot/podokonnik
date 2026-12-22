@@ -24,4 +24,9 @@ pub trait TaskbarSystem: Sized + Send + Sync {
     /// auto-hide state. Used when this process did not hide the taskbar itself (it may have
     /// been hidden by a previous run of the service that crashed).
     fn reveal(&self) {}
+
+    /// Подоконник 6.1.4: панель выглядит спрятанной нами (скрыта или прозрачна) — для возврата при удалении.
+    fn looks_hidden(&self) -> bool {
+        false
+    }
 }

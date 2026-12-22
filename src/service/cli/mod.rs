@@ -8,7 +8,7 @@ use crate::{
     SERVICE_DISPLAY_NAME,
     error::Result,
     logger::SluServiceLogger,
-    modules::{environment::EnvironmentManager, startup::StartupManager},
+    modules::{environment::EnvironmentManager, startup::StartupManager, taskbar::TaskbarManager},
 };
 
 pub struct ServiceSubcommands;
@@ -16,6 +16,8 @@ impl ServiceSubcommands {
     pub const INSTALL: &str = "install";
     pub const UNINSTALL: &str = "uninstall";
     pub const STOP: &str = "stop";
+    /// Подоконник 6.1.4: вернуть штатную панель задач (из удаления программы, когда всё уже закрыто)
+    pub const RESTORE_TASKBAR: &str = "restore-taskbar";
 }
 
 pub fn get_cli() -> Command {
@@ -31,6 +33,8 @@ pub fn get_cli() -> Command {
             Command::new(ServiceSubcommands::UNINSTALL)
                 .about("Uninstalls the service (elevation required)."),
             Command::new(ServiceSubcommands::STOP).about("Stops the service."),
+            Command::new(ServiceSubcommands::RESTORE_TASKBAR)
+                .about("Shows the native taskbar again if Podokonnik left it hidden."),
         ])
         .args([Arg::new("startup")
             .short('S')
@@ -56,6 +60,9 @@ pub async fn handle_console_client() -> Result<()> {
         }
         Some((ServiceSubcommands::STOP, _)) => {
             ServiceIpc::send(SvcAction::Stop).await?;
+        }
+        Some((ServiceSubcommands::RESTORE_TASKBAR, _)) => {
+            TaskbarManager::instance().restore_after_exit()?;
         }
         _ => {}
     }

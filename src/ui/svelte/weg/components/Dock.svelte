@@ -6,7 +6,7 @@
   import { onDestroy } from "svelte";
   import { BackgroundByLayers } from "libs/ui/svelte/components/BackgroundByLayers";
   import { t } from "../i18n/index.ts";
-  import { dockState, listToGroups } from "../state/items.svelte.ts";
+  import { dockState, dockStateActions, listToGroups } from "../state/items.svelte.ts";
   import { settingsState } from "../state/settings.svelte.ts";
   import { systemState } from "../state/system.svelte.ts";
   import { getWindowsForItem, windowsState } from "../state/windows.svelte.ts";
@@ -84,6 +84,7 @@
 
   function handleDragEnd() {
     setDockIsDraggingItem(false);
+    dockStateActions.commitOrder();
   }
 </script>
 

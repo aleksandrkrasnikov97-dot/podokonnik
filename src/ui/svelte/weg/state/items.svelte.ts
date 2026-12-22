@@ -7,6 +7,7 @@ import { getWindowsForItem, interactables } from "./windows.svelte.ts";
 import { plugins, wegItems } from "./getters.svelte.ts";
 import { isHorizontalDock, settingsState } from "./settings.svelte.ts";
 import { untrack } from "svelte";
+import { insertByOrder, readOrder, saveOrder } from "./itemOrder.ts";
 import { stableUUID } from "libs/ui/utils.ts";
 
 interface OptimisticDockState {
@@ -173,6 +174,11 @@ $effect.root(() => {
 });
 
 export const dockStateActions = {
+  /** Подоконник 6.1.4: значок перетащили — запомнить порядок и записать его сразу, не дожидаясь паузы */
+  commitOrder() {
+    saveOrder(_dockState.items);
+    saveDockState.flush();
+  },
   remove(idToRemove: string) {
     _dockState = {
       ..._dockState,
@@ -320,14 +326,9 @@ $effect.root(() => {
     if (itemsToRemove.size === 0 && newItems.length === 0) return;
 
     const filteredItems = state.items.filter((item) => !itemsToRemove.has(item.id));
-    const separatorRightIdx = filteredItems.findIndex((i) => i.id === HARDCODED_SEPARATOR_RIGHT.id);
     _dockState = {
       ...state,
-      items: [
-        ...filteredItems.slice(0, separatorRightIdx),
-        ...newItems,
-        ...filteredItems.slice(separatorRightIdx),
-      ],
+      items: insertByOrder(filteredItems, newItems, readOrder(), HARDCODED_SEPARATOR_RIGHT.id),
     };
   });
 });

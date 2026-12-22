@@ -136,6 +136,20 @@ body {
   }
 }
 
+/* Подоконник 6.1.4: заголовок активного окна в правой группе (так у панели по умолчанию) — постоянной ширины.
+   Раньше он менял ширину при каждом переключении окна, правая группа прижата к краю — и все значки слева от него
+   сдвигались: Wi-Fi «убегал» из-под курсора, клик попадал в Bluetooth (жалоба пользователя). */
+.ft-bar-right .ft-bar-item[data-plugin-id="@default/focused-app-title"] {
+  flex: 0 1 14em;
+  width: 14em;
+  justify-content: flex-start;
+  overflow: hidden;
+
+  .ft-bar-item-content {
+    max-width: 100%;
+  }
+}
+
 .ft-corner-button {
   position: absolute;
   z-index: 1;

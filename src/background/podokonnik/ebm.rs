@@ -26,20 +26,23 @@ const LICENSE: &[u8] = include_bytes!("third_party/ExplorerBlurMica/COPYING.LESS
 const LICENSE_GPL: &[u8] = include_bytes!("third_party/ExplorerBlurMica/COPYING");
 
 /// вид стекла: эффект ExplorerBlurMica (0 размытие, 1 акрил, 2 Mica, 3 чистое размытие, 4 Mica Alt) и оттенок
+/// (r, g, b, непрозрачность) для светлой и тёмной темы Windows
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
     pub effect: i32,
-    pub dark: bool,
+    pub light: (u8, u8, u8, u8),
+    pub dark: (u8, u8, u8, u8),
 }
 
 impl Look {
     fn config(&self) -> String {
-        // оттенок как в 5.x: почти прозрачный (10%), тёмный или светлый
-        let (r, g, b, a) = if self.dark { (0, 0, 0, 25) } else { (255, 255, 255, 25) };
+        let tint = |(r, g, b, a): (u8, u8, u8, u8)| format!("r={r}\r\ng={g}\r\nb={b}\r\na={a}\r\n");
         format!(
             "[config]\r\neffect={}\r\nclearAddress=true\r\nclearBarBg=true\r\nclearWinUIBg=true\r\nshowLine=true\r\n\
-             [light]\r\nr={r}\r\ng={g}\r\nb={b}\r\na={a}\r\n[dark]\r\nr={r}\r\ng={g}\r\nb={b}\r\na={a}\r\n",
-            self.effect.clamp(0, 4)
+             [light]\r\n{}[dark]\r\n{}",
+            self.effect.clamp(0, 4),
+            tint(self.light),
+            tint(self.dark)
         )
     }
 }
@@ -81,6 +84,26 @@ pub fn set(look: Option<Look>, restart: bool) {
     if restart && changed && loaded() {
         restart_explorer();
     }
+}
+
+/// 6.1.4: поменялось «Оформление» — записать новый оттенок. Проводник перечитает его при своём следующем запуске;
+/// перезапускать его на каждое движение ползунка нельзя
+pub fn update_config(look: &Look) {
+    if !registered() {
+        return;
+    }
+    let cfg = dir().join("config.ini");
+    let text = look.config();
+    if std::fs::read_to_string(&cfg).is_ok_and(|old| old != text)
+        && let Err(e) = std::fs::write(&cfg, &text)
+    {
+        log::warn!("стекло Проводника: не записался config.ini: {e}");
+    }
+}
+
+/// удаление программы: Проводник больше не загружает стекло
+pub fn unregister() {
+    register(false);
 }
 
 /// выложить DLL и лицензию (если DLL уже загружена в Проводник — файл тот же, не трогаем)

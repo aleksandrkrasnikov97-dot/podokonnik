@@ -27,7 +27,7 @@ impl TaskbarSystem for WindowsTaskbar {
         // Enumerated on every check: taskbars can be created (explorer restart, new monitor)
         // or destroyed while a pass is running.
         let handles = get_taskbars_handles()?;
-        if handles.is_empty() {
+        if handles.is_empty() || !still_hidden() {
             return Ok(false);
         }
 
@@ -93,6 +93,20 @@ impl TaskbarSystem for WindowsTaskbar {
             }
         }
     }
+
+    fn looks_hidden(&self) -> bool {
+        let Ok(handles) = get_taskbars_handles() else {
+            return false;
+        };
+        handles.iter().any(|hwnd| {
+            let ex = unsafe { GetWindowLongW(*hwnd, GWL_EXSTYLE) } as u32;
+            // прозрачной и сквозной для мыши панель делает только Подоконник (make_invisible);
+            // главная панель Windows без нас скрытой не бывает
+            ex & WS_EX_TRANSPARENT.0 != 0
+                || (WindowsApi::get_class(*hwnd) == PRIMARY_TASKBAR_CLASS
+                    && !WindowsApi::is_window_visible(*hwnd))
+        })
+    }
 }
 
 fn make_invisible(hwnd: HWND) {
@@ -115,6 +129,11 @@ fn make_invisible(hwnd: HWND) {
 fn make_visible(hwnd: HWND) {
     unsafe {
         let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        // 6.1.4: невидимость ставит только make_invisible, и всегда вместе со «сквозной для мыши» —
+        // без неё панель мы не трогали, её собственные стили не меняем
+        if ex & WS_EX_TRANSPARENT.0 == 0 {
+            return;
+        }
         if ex & WS_EX_LAYERED.0 != 0 {
             let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
         }

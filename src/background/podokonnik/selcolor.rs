@@ -96,6 +96,8 @@ pub fn restore_main() -> Option<std::process::ExitCode> {
     let _ = restore();
     // 6.1.4: и панель задач с «Пуском» в стиле Подоконника 5 — снова обычные
     super::xstyle::restore();
+    // и стекло Проводника: раньше оно оставалось в Windows и после удаления программы
+    super::ebm::unregister();
     Some(std::process::ExitCode::from(0))
 }
 

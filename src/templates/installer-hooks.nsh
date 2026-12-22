@@ -74,6 +74,12 @@
   nsExec::Exec "taskkill.exe /F /T /IM seelen-ui.exe"
   Pop $0
   Sleep 1500
+  ; Подоконник 6.1.4: служба и программа закрыты. Если штатная панель задач Windows осталась спрятанной
+  ; (служба не была запущена, не успела вернуть панель или её закрыли силой) — возвращаем её здесь,
+  ; иначе после удаления Windows оставалась без панели задач
+  DetailPrint 'Podokonnik: restoring the Windows taskbar'
+  nsExec::Exec '"$INSTDIR\slu-service.exe" restore-taskbar'
+  Pop $0
   ; Подоконник 6.1.4: вернуть цвет выделения Windows (если меняли в «Окнах»)
   IfFileExists "$INSTDIR\seelen-ui.exe" 0 +2
     ExecWait '"$INSTDIR\seelen-ui.exe" --pk-restore-colors'

@@ -173,6 +173,11 @@ pub fn supported() -> bool {
 
 // ------------------------------------------------------------------ что включено и как выглядит
 
+/// вид плашек из «Оформления» — для стекла Проводника
+pub fn panel_look(state: &AppSettings) -> Look {
+    wanted(state).2
+}
+
 /// (панель, «Пуск», вид)
 fn wanted(state: &AppSettings) -> (bool, bool, Look) {
     let win = super::glass::get();

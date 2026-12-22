@@ -17,24 +17,24 @@ $effect.root(() => {
 const mediaDevices = lazyRune(async () => {
   const [inputs, outputs] = await invoke(SeelenCommand.GetMediaDevices);
   return { inputs, outputs };
-});
+}, { inputs: [], outputs: [] });
 subscribe(SeelenEvent.MediaDevices, ({ payload: [inputs, outputs] }) => {
   mediaDevices.value = { inputs, outputs };
 });
 
-const radios = lazyRune(() => invoke(SeelenCommand.GetRadios));
+const radios = lazyRune(() => invoke(SeelenCommand.GetRadios), []);
 subscribe(SeelenEvent.RadiosChanged, radios.setByPayload);
 
-const hotspot = lazyRune(() => invoke(SeelenCommand.GetNetworkHotspot));
+const hotspot = lazyRune(() => invoke(SeelenCommand.GetNetworkHotspot), null);
 subscribe(SeelenEvent.NetworkHotspotChanged, hotspot.setByPayload);
 
 const monitors = lazyRune(() => invoke(SeelenCommand.SystemGetMonitors));
 subscribe(SeelenEvent.SystemMonitorsChanged, monitors.setByPayload);
 
-const darkMode = lazyRune(() => invoke(SeelenCommand.SystemGetDarkMode));
+const darkMode = lazyRune(() => invoke(SeelenCommand.SystemGetDarkMode), false);
 subscribe(SeelenEvent.DarkModeChanged, darkMode.setByPayload);
 
-const nightLightEnabled = lazyRune(() => invoke(SeelenCommand.SystemGetNightLightEnabled));
+const nightLightEnabled = lazyRune(() => invoke(SeelenCommand.SystemGetNightLightEnabled), false);
 
 await Promise.all([
   mediaDevices.init(),

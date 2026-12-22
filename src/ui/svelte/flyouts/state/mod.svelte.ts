@@ -1,5 +1,5 @@
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
-import type { NotificationsMode } from "@seelen-ui/lib/types";
+import { NotificationsMode } from "@seelen-ui/lib/types";
 import { lazyRune } from "libs/ui/svelte/utils";
 
 let shortcutsPaused = $state<boolean | null>(null);
@@ -7,19 +7,19 @@ subscribe(SeelenEvent.ShortcutsPaused, (e) => {
   shortcutsPaused = e.payload;
 });
 
-let mediaDevices = lazyRune(() => invoke(SeelenCommand.GetMediaDevices));
+let mediaDevices = lazyRune(() => invoke(SeelenCommand.GetMediaDevices), [[], []]);
 subscribe(SeelenEvent.MediaDevices, mediaDevices.setByPayload);
 
-let mediaPlaying = lazyRune(() => invoke(SeelenCommand.GetMediaSessions));
+let mediaPlaying = lazyRune(() => invoke(SeelenCommand.GetMediaSessions), []);
 subscribe(SeelenEvent.MediaSessions, mediaPlaying.setByPayload);
 
 let workspaces = lazyRune(() => invoke(SeelenCommand.StateGetVirtualDesktops));
 subscribe(SeelenEvent.VirtualDesktopsChanged, workspaces.setByPayload);
 
-let notifications = lazyRune(() => invoke(SeelenCommand.GetNotifications));
+let notifications = lazyRune(() => invoke(SeelenCommand.GetNotifications), []);
 subscribe(SeelenEvent.Notifications, notifications.setByPayload);
 
-let notificationsMode = lazyRune(() => invoke(SeelenCommand.GetNotificationsMode));
+let notificationsMode = lazyRune(() => invoke(SeelenCommand.GetNotificationsMode), NotificationsMode.All);
 subscribe(SeelenEvent.NotificationsModeChanged, notificationsMode.setByPayload);
 
 await Promise.all([

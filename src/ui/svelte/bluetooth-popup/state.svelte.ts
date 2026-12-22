@@ -17,10 +17,10 @@ $effect.root(() => {
   });
 });
 
-let devices = lazyRune(() => invoke(SeelenCommand.GetBluetoothDevices));
+let devices = lazyRune(() => invoke(SeelenCommand.GetBluetoothDevices), []);
 subscribe(SeelenEvent.BluetoothDevicesChanged, devices.setByPayload);
 
-let radios = lazyRune(() => invoke(SeelenCommand.GetRadios));
+let radios = lazyRune(() => invoke(SeelenCommand.GetRadios), []);
 subscribe(SeelenEvent.RadiosChanged, radios.setByPayload);
 
 await Promise.all([devices.init(), radios.init()]);

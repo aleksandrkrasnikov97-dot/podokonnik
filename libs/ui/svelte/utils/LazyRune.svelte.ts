@@ -32,7 +32,10 @@ export class LazyRune<T> {
   private _value = $state.raw<T>();
   private initialized = false;
 
-  constructor(private initializer: () => Promise<T> | T) {
+  constructor(
+    private initializer: () => Promise<T> | T,
+    private fallback?: { value: T },
+  ) {
     this.setByPayload = this.setByPayload.bind(this);
   }
 
@@ -68,7 +71,16 @@ export class LazyRune<T> {
    */
   public async init(): Promise<void> {
     if (!this.initialized) {
-      const awaited = await this.initializer();
+      let awaited: T;
+      try {
+        awaited = await this.initializer();
+      } catch (error) {
+        // Подоконник 6.1.4: окна ждут все данные сразу, и одна ошибка (нет раздачи интернета, ночного света…)
+        // не давала окну открыться совсем. Есть запасное значение — открываемся с ним
+        if (!this.fallback) throw error;
+        console.error("LazyRune: using the fallback value:", error);
+        awaited = this.fallback.value;
+      }
       // double check - event may have fired during async initialization
       if (!this.initialized) {
         this.value = awaited;
@@ -102,6 +114,7 @@ export class LazyRune<T> {
  * Factory function to create a new LazyRune instance.
  *
  * @param initial - Function that returns the initial value (can be async)
+ * @param fallback - Value used if `initial` fails, so optional data can not prevent the widget from opening
  * @returns A new LazyRune instance
  *
  * @example
@@ -118,6 +131,6 @@ export class LazyRune<T> {
  * await systemColors.init();
  * ```
  */
-export function lazyRune<T>(initial: () => Promise<T> | T): LazyRune<T> {
-  return new LazyRune(initial);
+export function lazyRune<T>(initial: () => Promise<T> | T, ...fallback: [value: T] | []): LazyRune<T> {
+  return new LazyRune(initial, fallback.length ? { value: fallback[0] as T } : undefined);
 }

@@ -36,19 +36,19 @@ subscribe(SeelenEvent.NetworkWlanScanned, ({ payload }) => {
   networks = mergeScan(networks, payload, Date.now(), keep);
 });
 
-let radios = lazyRune(() => invoke(SeelenCommand.GetRadios));
+let radios = lazyRune(() => invoke(SeelenCommand.GetRadios), []);
 subscribe(SeelenEvent.RadiosChanged, radios.setByPayload);
 await radios.init();
 
-let hotspot = lazyRune(() => invoke(SeelenCommand.GetNetworkHotspot));
+let hotspot = lazyRune(() => invoke(SeelenCommand.GetNetworkHotspot), null);
 subscribe(SeelenEvent.NetworkHotspotChanged, hotspot.setByPayload);
 await hotspot.init();
 
-let adapters = lazyRune(() => invoke(SeelenCommand.GetNetworkAdapters));
+let adapters = lazyRune(() => invoke(SeelenCommand.GetNetworkAdapters), []);
 subscribe(SeelenEvent.NetworkAdapters, adapters.setByPayload);
 await adapters.init();
 
-let online = lazyRune(() => invoke(SeelenCommand.GetNetworkInternetConnection));
+let online = lazyRune(() => invoke(SeelenCommand.GetNetworkInternetConnection), false);
 subscribe(SeelenEvent.NetworkInternetConnection, online.setByPayload);
 await online.init();
 

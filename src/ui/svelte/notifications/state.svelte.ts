@@ -1,5 +1,5 @@
 import { invoke, SeelenCommand, SeelenEvent, Settings, subscribe } from "@seelen-ui/lib";
-import type { AppNotification, NotificationsMode } from "@seelen-ui/lib/types";
+import { type AppNotification, NotificationsMode } from "@seelen-ui/lib/types";
 import { locale } from "./i18n/index.ts";
 import { lazyRune } from "libs/ui/svelte/utils/LazyRune.svelte.ts";
 
@@ -13,11 +13,11 @@ $effect.root(() => {
   });
 });
 
-let notifications = lazyRune(() => invoke(SeelenCommand.GetNotifications));
+let notifications = lazyRune(() => invoke(SeelenCommand.GetNotifications), []);
 subscribe(SeelenEvent.Notifications, notifications.setByPayload);
 await notifications.init();
 
-let notificationsMode = lazyRune(() => invoke(SeelenCommand.GetNotificationsMode));
+let notificationsMode = lazyRune(() => invoke(SeelenCommand.GetNotificationsMode), NotificationsMode.All);
 subscribe(SeelenEvent.NotificationsModeChanged, notificationsMode.setByPayload);
 await notificationsMode.init();
 

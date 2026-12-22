@@ -141,6 +141,10 @@ pub fn register_app_bar(
     rect: &Rect,
     edge: AppBarEdge,
 ) -> Result<()> {
+    let wanted = BarPlace {
+        edge: edge_index(&edge),
+        rect: [rect.left, rect.top, rect.right, rect.bottom],
+    };
     let app_bar = AppBarData::from_handle(hwnd(webview)?)
         .with_rect(to_win32_rect(rect))
         .with_edge(to_native_edge(edge));
@@ -149,10 +153,6 @@ pub fn register_app_bar(
     let mut registered = REGISTERED_BARS.lock();
     // Подоконник 6.1.4: док и панель напоминают о себе раз в 20 с. Если место за ними и так занято (рабочая область
     // экрана их не задевает), Проводник не дёргаем — раньше каждое напоминание заставляло его пересчитывать панели
-    let wanted = BarPlace {
-        edge: edge_index(edge),
-        rect: [rect.left, rect.top, rect.right, rect.bottom],
-    };
     if registered.iter().any(|(bar, place)| *bar == addr && *place == wanted)
         && is_space_reserved(app_bar.hwnd(), rect)
     {
@@ -271,7 +271,7 @@ struct BarPlace {
     rect: [i32; 4],
 }
 
-fn edge_index(edge: AppBarEdge) -> u8 {
+fn edge_index(edge: &AppBarEdge) -> u8 {
     match edge {
         AppBarEdge::Left => 0,
         AppBarEdge::Top => 1,

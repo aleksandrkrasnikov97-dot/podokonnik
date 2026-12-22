@@ -15,10 +15,10 @@ $effect.root(() => {
   });
 });
 
-let mediaDevices = lazyRune(() => invoke(SeelenCommand.GetMediaDevices));
+let mediaDevices = lazyRune(() => invoke(SeelenCommand.GetMediaDevices), [[], []]);
 subscribe(SeelenEvent.MediaDevices, mediaDevices.setByPayload);
 
-let mediaSessions = lazyRune(() => invoke(SeelenCommand.GetMediaSessions));
+let mediaSessions = lazyRune(() => invoke(SeelenCommand.GetMediaSessions), []);
 subscribe(SeelenEvent.MediaSessions, mediaSessions.setByPayload);
 
 await Promise.all([mediaDevices.init(), mediaSessions.init()]);

@@ -375,7 +375,7 @@ fn apply(h: isize, s: &PodokonnikWindows) {
         return;
     }
     let Some(e) = eligible(h, s) else { return };
-    if e.explorer && explorer_look(s).is_some() {
+    if e.explorer && s.effect != 0 {
         // окна Проводника — настоящее стекло от ExplorerBlurMica; своё сверху не ставим, только тёмный заголовок
         if s.dark_titles {
             let v: i32 = 1;

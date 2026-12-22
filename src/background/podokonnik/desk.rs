@@ -325,14 +325,7 @@ fn load() -> Vec<DeskItem> {
 }
 
 fn save(list: &[DeskItem]) -> Result<()> {
-    let p = path();
-    if let Some(dir) = p.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = p.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_string_pretty(list)?)?;
-    std::fs::rename(tmp, p)?;
-    Ok(())
+    crate::utils::atomic_write_file(&path(), serde_json::to_string_pretty(list)?.as_bytes())
 }
 
 #[cfg(windows)]

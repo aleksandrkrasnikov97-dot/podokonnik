@@ -1287,6 +1287,7 @@ impl WindowsApi {
         working_dir: Option<PathBuf>,
         elevated: bool,
     ) -> Result<()> {
+        let program = crate::podokonnik::launch_front::launchable(&program);
         log::trace!("Running: {program:?} with args: {args:?} in working dir: {working_dir:?}");
         // The app is launched by explorer (or by us as fallback), which doesn't own the
         // foreground, so Windows' foreground lock would open it behind the focused window.
@@ -1294,7 +1295,7 @@ impl WindowsApi {
         // hold them (e.g. right after a click on the dock or another widget), so failure is fine.
         let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
         // Подоконник 6.1.4: если права на фокус у нас не было — выведем окно программы вперёд, когда появится
-        crate::podokonnik::launch_front::arm();
+        crate::podokonnik::launch_front::arm(&program);
         match Self::shell_execute_through_explorer(&program, &args, &working_dir, elevated) {
             Ok(()) => return Ok(()),
             Err(err) => log::error!("Failed to execute through explorer, falling back: {err}"),

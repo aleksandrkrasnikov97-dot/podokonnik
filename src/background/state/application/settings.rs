@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use seelen_core::state::{CssStyles, Dialog, DialogContent, Settings};
 
@@ -30,9 +30,26 @@ impl AppSettings {
         let path = SEELEN_COMMON.settings_path();
         if path.exists() {
             match Settings::load(path) {
-                Ok(settings) => return settings,
+                Ok(settings) => {
+                    // Подоконник 6.1.4: запасная копия настроек, с которыми программа точно запустилась
+                    let good = settings.clone();
+                    std::thread::spawn(move || {
+                        let copy = last_good_path();
+                        if let Some(dir) = copy.parent() {
+                            let _ = std::fs::create_dir_all(dir);
+                        }
+                        good.save(&copy).log_error();
+                    });
+                    return settings;
+                }
                 Err(err) => {
                     log::error!("Failed to read settings: {err}");
+                    // Подоконник 6.1.4: файл испорчен — берём копию с прошлого удачного запуска, а не заводские
+                    if let Ok(settings) = Settings::load(last_good_path()) {
+                        log::warn!("Settings restored from the last good copy");
+                        let _ = std::fs::copy(path, path.with_extension("json.broken"));
+                        return settings;
+                    }
                     show_corrupted_state_to_user(SEELEN_COMMON.settings_path());
                 }
             }
@@ -133,6 +150,15 @@ impl AppSettings {
         self.emit_settings()?;
         Ok(())
     }
+}
+
+/// Копия настроек с последнего удачного запуска
+fn last_good_path() -> PathBuf {
+    SEELEN_COMMON
+        .app_data_dir()
+        .join("podokonnik")
+        .join("last-good")
+        .join("settings.json")
 }
 
 fn show_corrupted_state_to_user(path: &Path) {

@@ -27,7 +27,7 @@ use windows::Win32::System::Threading::{GetCurrentProcessId, OpenProcess, PROCES
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GA_ROOT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetLayeredWindowAttributes, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindow, IsWindowVisible, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetLayeredWindowAttributes, SetWindowLongPtrW, WM_NULL, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW};
 use windows::core::{s, w};
 
-use crate::error::Result;
+use crate::error::{Result, ResultLogExt};
 use crate::utils::lock_free::TracedMutex;
 
 static SETTINGS: LazyLock<TracedMutex<PodokonnikWindows>> = LazyLock::new(|| TracedMutex::new(load()));
@@ -68,7 +68,7 @@ pub fn set(s: PodokonnikWindows) -> Result<()> {
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d)?;
     }
-    std::fs::write(&p, serde_json::to_string_pretty(&s)?)?;
+    crate::utils::atomic_write_file(&p, serde_json::to_string_pretty(&s)?.as_bytes())?;
     let state = crate::state::FULL_STATE.load();
     let old_look = explorer_look(&get(), &state);
     let new_look = explorer_look(&s, &state);
@@ -142,7 +142,9 @@ fn migrate_glass_v2() {
         s.effect = 4;
     }
     s.opacity = 100;
-    let _ = std::fs::write(path(), serde_json::to_string_pretty(&s).unwrap_or_default());
+    if let Ok(text) = serde_json::to_string_pretty(&s) {
+        crate::utils::atomic_write_file(&path(), text.as_bytes()).log_error();
+    }
     *SETTINGS.lock() = s;
 }
 

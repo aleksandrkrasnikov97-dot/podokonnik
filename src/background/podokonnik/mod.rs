@@ -17,6 +17,7 @@ mod icons_win;
 pub mod music;
 #[cfg(windows)]
 pub mod launch_front;
+mod launch_target;
 mod lockscreen;
 pub mod poster;
 mod backup;
@@ -879,7 +880,7 @@ fn save_settings(s: &PodokonnikFxSettings) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(&path, serde_json::to_string_pretty(s)?)?;
+    crate::utils::atomic_write_file(&path, serde_json::to_string_pretty(s)?.as_bytes())?;
     Ok(())
 }
 

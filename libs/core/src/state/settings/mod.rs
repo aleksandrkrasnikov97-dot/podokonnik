@@ -717,25 +717,16 @@ impl Settings {
             obj.remove("shortcuts");
             obj.remove("byApp");
 
-            let mut file = File::create(path)?;
-            file.lock()?;
-            serde_json::to_writer_pretty(&file, &settings_copy)?;
-            file.flush()?;
+            write_atomic(path, &serde_json::to_vec_pretty(&settings_copy)?)?;
         }
 
         // Save shortcuts to sibling file
         if let (Some(parent), Some(stem)) = (path.parent(), path.file_stem()) {
             let shortcuts_path = parent.join(format!("{}_shortcuts.json", stem.to_string_lossy()));
-            let mut shortcuts_file = File::create(&shortcuts_path)?;
-            shortcuts_file.lock()?;
-            serde_json::to_writer_pretty(&shortcuts_file, &self.shortcuts)?;
-            shortcuts_file.flush()?;
+            write_atomic(&shortcuts_path, &serde_json::to_vec_pretty(&self.shortcuts)?)?;
 
             let by_app_path = parent.join(format!("{}_by_app.yml", stem.to_string_lossy()));
-            let mut by_app_file = File::create(&by_app_path)?;
-            by_app_file.lock()?;
-            serde_yaml::to_writer(&by_app_file, &self.by_app)?;
-            by_app_file.flush()?;
+            write_atomic(&by_app_path, serde_yaml::to_string(&self.by_app)?.as_bytes())?;
         }
 
         Ok(())
@@ -847,5 +838,63 @@ mod tests {
             SeelenWegSettings::default().temporal_items_visibility,
             WegTemporalItemsVisibility::All
         );
+    }
+}
+
+/// Подоконник 6.1.4: файл целиком старый или целиком новый. Раньше он сначала обнулялся и потом писался: выключился
+/// компьютер в этот момент (или файл читали в ту же секунду) — настройки сбрасывались на заводские.
+fn write_atomic(path: &Path, content: &[u8]) -> Result<()> {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static COUNTER: AtomicU32 = AtomicU32::new(0);
+
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(
+        ".{}.{}.tmp",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+
+    let result = (|| -> std::io::Result<()> {
+        let mut file = File::create(&tmp)?;
+        file.write_all(content)?;
+        file.sync_all()?;
+        drop(file); // must be closed before the rename on Windows
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Ok(result?)
+}
+
+#[cfg(test)]
+mod save_tests {
+    use super::*;
+
+    #[test]
+    fn save_replaces_the_files_and_can_be_read_while_saving() {
+        let dir = std::env::temp_dir().join(format!("pk-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        let mut settings = Settings::default();
+        settings.language = "ru".into();
+        settings.save(&path).unwrap();
+
+        // читаем и пишем одновременно: ни одно чтение не должно увидеть половину файла
+        std::thread::scope(|s| {
+            for _ in 0..2 {
+                s.spawn(|| (0..40).for_each(|_| settings.save(&path).unwrap()));
+            }
+            s.spawn(|| {
+                for _ in 0..60 {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    serde_json::from_str::<serde_json::Value>(&text).unwrap();
+                }
+            });
+        });
+        assert_eq!(Settings::load(&path).unwrap().language, "ru");
+        // временных файлов не осталось
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 3);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

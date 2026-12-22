@@ -254,7 +254,7 @@ fn save(s: &PodokonnikWallSettings) -> Result<()> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(&p, serde_json::to_string_pretty(s)?)?;
+    crate::utils::atomic_write_file(&p, serde_json::to_string_pretty(s)?.as_bytes())?;
     Ok(())
 }
 

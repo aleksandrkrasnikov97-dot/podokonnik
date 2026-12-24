@@ -5,7 +5,11 @@ use std::sync::Once;
 
 use seelen_core::{handlers::SeelenEvent, system_state::ClipboardData};
 
-use crate::{app::emit_to_webviews, error::Result};
+use crate::{
+    app::emit_to_webviews,
+    error::{Result, ResultLogExt},
+    utils::constants::SEELEN_COMMON,
+};
 
 use self::{application::ClipboardManager, domain::ClipboardEvent};
 
@@ -13,6 +17,7 @@ use self::{application::ClipboardManager, domain::ClipboardEvent};
 fn get_manager() -> &'static ClipboardManager {
     static REGISTER: Once = Once::new();
     REGISTER.call_once(|| {
+        remember_history_is_used();
         ClipboardManager::subscribe(|event| match event {
             ClipboardEvent::EntriesChanged | ClipboardEvent::EnabledChanged => {
                 emit_to_webviews(
@@ -27,9 +32,29 @@ fn get_manager() -> &'static ClipboardManager {
 
 /// Starts the clipboard manager (history restore + capture) without registering
 /// the webview bridge, which still happens lazily on first command access.
-/// Called at startup so history is captured even if no widget requests it.
+/// Called at startup so history is captured before the widget showing it is loaded.
+///
+/// Подоконник 6.1.4: своего окна с историей у программы нет, её показывают только сторонние виджеты. А велась она у
+/// всех: каждый скриншот пережимался в WebP, вся история (до 200 МБ) лежала в памяти и целиком шифровалась и писалась
+/// на диск после каждого копирования. Теперь — только если её хоть раз кто-то запросил.
 pub fn init_clipboard_manager() {
-    ClipboardManager::instance();
+    if history_used_mark().exists() {
+        ClipboardManager::instance();
+    }
+}
+
+fn history_used_mark() -> std::path::PathBuf {
+    SEELEN_COMMON
+        .app_data_dir()
+        .join("podokonnik")
+        .join("clipboard-used.txt")
+}
+
+fn remember_history_is_used() {
+    let mark = history_used_mark();
+    if !mark.exists() {
+        crate::utils::atomic_write_file(&mark, b"1").log_error();
+    }
 }
 
 impl crate::tauri_handlers::Handlers {

@@ -3,7 +3,10 @@ mod event;
 
 use event::WinEvent;
 
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::HashSet,
+    sync::{Arc, LazyLock},
+};
 
 use parking_lot::RwLock;
 use seelen_core::{handlers::SeelenEvent, system_state::WindowHandle};
@@ -12,18 +15,38 @@ use windows::Win32::{
     UI::{
         Accessibility::{HWINEVENTHOOK, SetWinEventHook},
         WindowsAndMessaging::{
-            DispatchMessageW, EVENT_MAX, EVENT_MIN, GetMessageW, MSG, OBJID_WINDOW,
-            TranslateMessage,
+            DispatchMessageW, EVENT_OBJECT_CREATE, EVENT_OBJECT_FOCUS, EVENT_OBJECT_HIDE,
+            EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_PARENTCHANGE, EVENT_OBJECT_STATECHANGE,
+            EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
+            EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART,
+            GetMessageW, MSG, OBJID_WINDOW, TranslateMessage,
         },
     },
 };
 
 use crate::{
     app::emit_to_webviews, error::ResultLogExt, platform::window::Window, state::FULL_STATE,
-    utils::spawn_named_thread, widgets::weg::SeelenWeg,
+    utils::{lock_free::TracedMutex, spawn_named_thread}, widgets::weg::SeelenWeg,
 };
 
 use super::{HookManager, WindowEvent};
+
+/// Подоконник 6.1.4: какие события Windows нам нужны (первое и последнее в каждом отрезке). Раньше хук ловил вообще
+/// все — прокрутку, выделение, значения полос, подсказки, меню, UI Automation: диспетчер задач, браузер и редакторы
+/// шлют их сотнями в секунду, и каждое будило программу, чтобы она его выбросила.
+/// Всё, что разбирают `WinEvent::to_window_event`, `debounce_as_needed` и `process_raw_win_event`, должно быть здесь.
+const HOOKED_EVENTS: [(u32, u32); 8] = [
+    (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
+    (EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND),
+    (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+    // create, destroy, show, hide
+    (EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE),
+    (EVENT_OBJECT_FOCUS, EVENT_OBJECT_FOCUS),
+    // state, location, name
+    (EVENT_OBJECT_STATECHANGE, EVENT_OBJECT_NAMECHANGE),
+    (EVENT_OBJECT_PARENTCHANGE, EVENT_OBJECT_PARENTCHANGE),
+    (EVENT_OBJECT_UNCLOAKED, EVENT_OBJECT_UNCLOAKED),
+];
 
 pub fn start() {
     init_zombie_window_killer();
@@ -98,15 +121,13 @@ fn start_win_event_hook() {
     HookManager::set_event_handler_priority(&eid, 1);
 
     spawn_named_thread("WinEventHook", move || unsafe {
-        SetWinEventHook(
-            EVENT_MIN,
-            EVENT_MAX,
-            None,
-            Some(raw_win_event_hook_recv),
-            0,
-            0,
-            0,
-        );
+        // one thread, so the events of all the hooks arrive in the order they happened
+        for (first, last) in HOOKED_EVENTS {
+            let hook = SetWinEventHook(first, last, None, Some(raw_win_event_hook_recv), 0, 0, 0);
+            if hook.is_invalid() {
+                log::error!("Failed to hook the window events {first:#x}..={last:#x}");
+            }
+        }
 
         let mut msg: MSG = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -141,12 +162,26 @@ fn legacy_process_event(event: WindowEvent, origin: Window) {
         );
 
         if shoup_update_focused && origin.is_focused() {
-            emit_to_webviews(
-                SeelenEvent::GlobalFocusChanged,
-                origin.focused_app_snapshot(),
-            );
+            emit_focused_app(event, &origin);
         }
     }
+}
+
+/// Подоконник 6.1.4: заголовок и место активного окна Windows «меняет» и тогда, когда они прежние (дочерние окна,
+/// перерисовка) — док, панель и остальные окна пересчитывались зря. Одно и то же второй раз не шлём.
+fn emit_focused_app(event: WindowEvent, origin: &Window) {
+    static LAST: LazyLock<TracedMutex<String>> = LazyLock::new(|| TracedMutex::new(String::new()));
+
+    let snapshot = origin.focused_app_snapshot();
+    let key = serde_json::to_string(&snapshot).unwrap_or_default();
+    {
+        let mut last = LAST.lock();
+        if event != WindowEvent::Foregrounded && !key.is_empty() && *last == key {
+            return;
+        }
+        *last = key;
+    }
+    emit_to_webviews(SeelenEvent::GlobalFocusChanged, snapshot);
 }
 
 fn init_zombie_window_killer() {
@@ -199,4 +234,27 @@ fn init_zombie_window_killer() {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// каждое событие, которое программа понимает, должно попадать ровно в один отрезок
+    #[test]
+    fn every_consumed_event_is_hooked_once() {
+        let hooked = |id: u32| {
+            HOOKED_EVENTS
+                .iter()
+                .filter(|(first, last)| (*first..=*last).contains(&id))
+                .count()
+        };
+        for id in (0u32..0x100).chain(0x8000..0x8100) {
+            let event = WinEvent::from(id);
+            let consumed = event.to_window_event().is_some()
+                || matches!(event, WinEvent::ObjectLocationChange);
+            assert!(hooked(id) <= 1, "{event:?} hooked twice");
+            assert!(!consumed || hooked(id) == 1, "{event:?} is not hooked");
+        }
+    }
 }

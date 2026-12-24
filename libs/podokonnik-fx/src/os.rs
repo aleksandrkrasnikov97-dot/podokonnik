@@ -21,7 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 use windows_sys::core::BOOL;
 
 use crate::caps::{Rect, Wi};
-use crate::draw::{Canvas, TILE_SHIFT};
+use crate::draw::Canvas;
 use crate::engine::{Engine, World, auto_season};
 use crate::{FxSettings, Shared};
 
@@ -225,6 +225,8 @@ struct Surface {
     vy: i32,
     w: i32,
     h: i32,
+    /// 6.1.4: рисовать нечего — окно спрятано, память картинки отдана
+    asleep: bool,
 }
 
 impl Surface {
@@ -336,6 +338,10 @@ fn setup_surface(sf: &mut Surface, cv: &mut Canvas, area: (i32, i32, i32, i32)) 
     sf.vy = vy;
     sf.w = w;
     sf.h = h;
+    if sf.asleep {
+        cv.pix = std::ptr::null_mut();
+        return;
+    }
     unsafe {
         let mut bi: BITMAPINFO = std::mem::zeroed();
         bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
@@ -367,6 +373,24 @@ fn setup_surface(sf: &mut Surface, cv: &mut Canvas, area: (i32, i32, i32, i32)) 
     present(sf, None);
 }
 
+/// 6.1.4: прозрачное окно во весь экран поверх всего стоит видеокарте работы, даже когда на нём пусто: Windows
+/// смешивает его с каждым кадром игры или видео. Рисовать нечего — прячем и отдаём память
+fn fall_asleep(sf: &mut Surface, cv: &mut Canvas) {
+    sf.asleep = true;
+    unsafe { ShowWindow(sf.hwnd, SW_HIDE) };
+    sf.free();
+    cv.pix = std::ptr::null_mut();
+}
+
+fn wake_up(sf: &mut Surface, cv: &mut Canvas, hidden: bool) {
+    sf.asleep = false;
+    let area = (sf.vx, sf.vy, sf.w, sf.h);
+    setup_surface(sf, cv, area);
+    if !hidden {
+        unsafe { ShowWindow(sf.hwnd, SW_SHOWNOACTIVATE) };
+    }
+}
+
 /// поставить окно эффектов на нужное место (или спрятать, если рисовать негде)
 fn place(sf: &mut Surface, cv: &mut Canvas, eng: &mut Engine, hidden: &mut bool, area: Option<(i32, i32, i32, i32)>) {
     match area {
@@ -384,7 +408,9 @@ fn place(sf: &mut Surface, cv: &mut Canvas, eng: &mut Engine, hidden: &mut bool,
             }
             if *hidden {
                 *hidden = false;
-                unsafe { ShowWindow(sf.hwnd, SW_SHOWNOACTIVATE) };
+                if !sf.asleep {
+                    unsafe { ShowWindow(sf.hwnd, SW_SHOWNOACTIVATE) };
+                }
             }
         }
     }
@@ -695,6 +721,31 @@ fn fullscreen_monitor(overlay: HWND, maximized_too: bool) -> Option<Rect> {
     }
 }
 
+/// 6.1.4: слушать события окон других программ. Без снега и украшений на окнах они не нужны, а Windows присылает
+/// их сотнями: каждое движение любого окна и даже курсора
+unsafe fn hook_windows() -> Vec<HWINEVENTHOOK> {
+    [
+        (EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND),
+        (EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE),
+        (EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE),
+        (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
+        (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+    ]
+    .into_iter()
+    .map(|(first, last)| unsafe {
+        SetWinEventHook(first, last, std::ptr::null_mut(), Some(win_event), 0, 0, WINEVENT_OUTOFCONTEXT)
+    })
+    .filter(|h| !h.is_null())
+    .collect()
+}
+
+unsafe fn unhook_windows(hooks: &mut Vec<HWINEVENTHOOK>) {
+    for h in hooks.drain(..) {
+        unsafe { UnhookWinEvent(h) };
+    }
+    WINS_MOVING.store(false, Ordering::Relaxed);
+}
+
 unsafe extern "system" fn win_event(
     _h: HWINEVENTHOOK,
     ev: u32,
@@ -885,53 +936,8 @@ pub fn run(shared: Arc<Shared>) {
             Ordering::SeqCst,
         );
 
-        let hooks = [
-            SetWinEventHook(
-                EVENT_SYSTEM_MOVESIZESTART,
-                EVENT_SYSTEM_MOVESIZEEND,
-                std::ptr::null_mut(),
-                Some(win_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            ),
-            SetWinEventHook(
-                EVENT_OBJECT_CREATE,
-                EVENT_OBJECT_HIDE,
-                std::ptr::null_mut(),
-                Some(win_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            ),
-            SetWinEventHook(
-                EVENT_OBJECT_LOCATIONCHANGE,
-                EVENT_OBJECT_LOCATIONCHANGE,
-                std::ptr::null_mut(),
-                Some(win_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            ),
-            SetWinEventHook(
-                EVENT_SYSTEM_FOREGROUND,
-                EVENT_SYSTEM_FOREGROUND,
-                std::ptr::null_mut(),
-                Some(win_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            ),
-            SetWinEventHook(
-                EVENT_SYSTEM_MINIMIZESTART,
-                EVENT_SYSTEM_MINIMIZEEND,
-                std::ptr::null_mut(),
-                Some(win_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            ),
-        ];
+        // события окон нужны, только пока что-то лежит на окнах (см. want_wins)
+        let mut hooks: Vec<HWINEVENTHOOK> = Vec::new();
 
         let s = GetDpiForSystem() as f32 / 96.0;
         let mut set = shared
@@ -951,6 +957,7 @@ pub fn run(shared: Arc<Shared>) {
             vy: 0,
             w: 0,
             h: 0,
+            asleep: false,
         };
         setup_surface(&mut sf, &mut cv, virtual_area());
         let mut hidden = false;
@@ -966,6 +973,7 @@ pub fn run(shared: Arc<Shared>) {
         let mut hole: Option<Rect> = None;
         let (_, mut hour) = local_time();
         let mut drew = true;
+        let mut empty_for = 0f32;
         FX_THREAD.store(windows_sys::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
         eng.hol.text_fn = Some(gdi_text);
 
@@ -1119,9 +1127,16 @@ pub fn run(shared: Arc<Shared>) {
                 }
             }
 
+            let on_windows = set.enabled || set.pet || eng.any_snow() || eng.play.any();
+            let want_wins = (on_windows && (eng.any_caps() || set.bg_only)) || eng.holiday_needs_windows();
+            if want_wins && hooks.is_empty() {
+                hooks = hook_windows();
+                WINS_DIRTY.store(true, Ordering::Relaxed);
+            } else if !want_wins && !hooks.is_empty() {
+                unhook_windows(&mut hooks);
+            }
             if !covered {
                 win_age += dt;
-                let want_wins = eng.any_caps() || set.bg_only || eng.holiday_needs_windows();
                 if want_wins
                     && (WINS_DIRTY.swap(false, Ordering::Relaxed)
                         || WINS_MOVING.load(Ordering::Relaxed)
@@ -1166,7 +1181,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             top_age += dt;
-            if top_age > 2.0 && !hidden {
+            if top_age > 2.0 && !hidden && !sf.asleep {
                 top_age = 0.0;
                 SetWindowPos(
                     hwnd,
@@ -1181,6 +1196,17 @@ pub fn run(shared: Arc<Shared>) {
 
             // кадр
             let active = !covered && (set.enabled || eng.any_snow() || eng.trail_busy(&w) || eng.play.any());
+            if active {
+                empty_for = 0.0;
+                if sf.asleep {
+                    wake_up(&mut sf, &mut cv, hidden);
+                }
+            } else if !drew && !sf.asleep {
+                empty_for += dt;
+                if empty_for > 3.0 {
+                    fall_asleep(&mut sf, &mut cv);
+                }
+            }
             if active || drew {
                 cv.clear_dirty();
                 cv.hole = match hole {
@@ -1211,11 +1237,7 @@ pub fn run(shared: Arc<Shared>) {
         PLAY_ON.store(false, Ordering::Relaxed);
         HOLDING.store(false, Ordering::Relaxed);
         FX_THREAD.store(0, Ordering::SeqCst);
-        for h in hooks {
-            if !h.is_null() {
-                UnhookWinEvent(h);
-            }
-        }
+        unhook_windows(&mut hooks);
         if period {
             timeEndPeriod(1);
         }

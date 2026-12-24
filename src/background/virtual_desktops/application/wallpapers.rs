@@ -131,15 +131,16 @@ impl WorkspaceWallpapersManager {
         collection.wallpapers.get(wallpaper_index).cloned()
     }
 
-    /// Increment the index for a collection
-    fn increment_collection_index(collection_id: &Uuid, direction: ChangeDirection) {
+    /// Increment the index for a collection. Returns whether it now points to another wallpaper.
+    fn increment_collection_index(collection_id: &Uuid, direction: ChangeDirection) -> bool {
         let collection = match Self::get_collection(collection_id) {
             Some(c) => c,
-            None => return,
+            None => return false,
         };
 
-        if collection.wallpapers.is_empty() {
-            return;
+        // Подоконник 6.1.4: одни обои менять не на что
+        if collection.wallpapers.len() < 2 {
+            return false;
         }
 
         let state = FULL_STATE.load();
@@ -171,6 +172,7 @@ impl WorkspaceWallpapersManager {
         };
 
         indices.insert(*collection_id, new_index);
+        new_index != current_index
     }
 
     /// Update wallpapers for all workspaces
@@ -200,8 +202,13 @@ impl WorkspaceWallpapersManager {
         }
 
         // Increment index for all active collections
+        let mut changed = false;
         for collection_id in active_collections {
-            Self::increment_collection_index(&collection_id, direction);
+            changed |= Self::increment_collection_index(&collection_id, direction);
+        }
+        // обои прежние — не пересчитываем столы, не будим окна и не пишем состояние на диск каждые 5 минут
+        if !changed {
+            return;
         }
 
         {

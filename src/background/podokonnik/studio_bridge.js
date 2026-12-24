@@ -4,7 +4,8 @@
 //  • пауза и звук: движок ждёт их от окна Подоконника 5, а здесь они приходят обычным сообщением — раньше терялись,
 //    и закрытые окнами обои продолжали рисоваться;
 //  • кадры: движок перерисовывал весь экран 60+ раз в секунду, даже если в обоях одна неподвижная картинка.
-//    Теперь: есть движение — до 60 кадров, картинка только следит за мышью — кадры, пока едет, иначе — раз в секунду.
+//    Теперь: есть движение — до 60 кадров, картинка только следит за мышью — кадры, пока едет, иначе — раз в секунду;
+//  • память: если в обоях вообще ничего не меняется, оставляем снимок сцены, а движок и видеопамять отпускаем.
 (function () {
   if (window.__pkBridge3) return;
   window.__pkBridge3 = 1;
@@ -18,12 +19,16 @@
   var alive = true;
   var chases = 0;
   var seconds = false;
+  // ни движения, ни слежения за мышью, ни часов: картинка всегда одна и та же
+  var still = false;
+  var frozen = false;
 
   /** что в сцене движется само, а что — только за мышью */
   function look(scene) {
     alive = false;
     chases = 0;
     seconds = false;
+    var clock = false;
     var layers = (scene && scene.layers) || null;
     if (!layers) {
       alive = true; // формат незнакомый — ничего не урезаем
@@ -38,12 +43,14 @@
       });
       if (HEAVY[l.type] || l.anim || l.clip || fx || m.sway || m.spin || m.pulse) alive = true;
       if (l.type === "text" && l.bind === "timeSec") seconds = true;
+      if (l.type === "text" && l.bind && l.bind !== "none") clock = true;
       if (m.depth || m.follow) {
         // сколько слой догоняет курсор: тот же расчёт сглаживания, что в движке
         var b = 0.005 + (1 - (m.smooth || 0) / 100) * 0.295;
         chases = Math.max(chases, Math.min(20000, (Math.log(0.001) / Math.log(1 - b) / 60) * 1000));
       }
     }
+    still = !alive && !chases && !clock;
   }
   if (window.PODSCENE) look(window.PODSCENE);
 
@@ -61,7 +68,7 @@
     return seconds ? 250 : 1000;
   }
   function plan() {
-    if (frame || timer || !queue.size || paused) return;
+    if (frame || timer || !queue.size || paused || frozen) return;
     var now = performance.now();
     var wait = gap(now) - (now - last);
     if (wait > 20) {
@@ -88,7 +95,58 @@
         console.error(e);
       }
     });
+    if (still && t > warmUntil) freeze();
     plan();
+  }
+
+  // ------------------------------------------------ снимок неподвижной сцены
+  var calm = 0;
+  /** картинки всех слоёв скачаны */
+  function loaded() {
+    var got = performance.getEntriesByType("resource").filter(function (r) {
+      return r.responseEnd > 0;
+    });
+    return window.PODSCENE.layers.every(function (l) {
+      if (!l.src || l.visible === false || /^(data|blob):/.test(l.src)) return true;
+      var full = new URL(l.src, location.href).href;
+      return got.some(function (r) {
+        return r.name === full;
+      });
+    });
+  }
+  /** вызывать сразу после кадра: позже буфер холста уже пуст */
+  function freeze() {
+    if (frozen) return;
+    // после загрузки последней картинки — ещё два кадра (секунда каждый), чтобы она точно попала на холст
+    calm = loaded() ? calm + 1 : 0;
+    if (calm < 3) return;
+    var canvas = document.querySelector("canvas");
+    if (!canvas || !canvas.width || !canvas.height) return;
+    var w = canvas.width;
+    var h = canvas.height;
+    canvas.toBlob(function (blob) {
+      if (!blob || frozen || canvas.width !== w || canvas.height !== h) return;
+      var img = new Image();
+      img.onload = function () {
+        if (frozen || canvas.width !== w || canvas.height !== h) return;
+        frozen = true;
+        img.style.cssText = "position:fixed;inset:0;width:100%;height:100%;display:block";
+        document.body.appendChild(img);
+        tell({ cmd: "pause" });
+        queue.clear();
+        // снимок уже на экране — отпускаем движок
+        raf(function () {
+          raf(function () {
+            var gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+            var ext = gl && gl.getExtension("WEBGL_lose_context");
+            if (ext) ext.loseContext();
+            canvas.remove();
+            canvas.width = canvas.height = 1;
+          });
+        });
+      };
+      img.src = URL.createObjectURL(blob);
+    });
   }
   /** кадр нужен сейчас, а не через секунду */
   function wake() {
@@ -108,6 +166,11 @@
     queue.delete(id);
   };
   addEventListener("resize", function () {
+    if (frozen) {
+      // другой размер экрана — собираем сцену заново
+      location.reload();
+      return;
+    }
     wakeUntil = Math.max(wakeUntil, performance.now() + 500);
     wake();
   });

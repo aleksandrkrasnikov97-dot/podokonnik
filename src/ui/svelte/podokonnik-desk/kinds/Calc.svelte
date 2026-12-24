@@ -152,6 +152,54 @@
       transform 0.08s;
   }
 
+  /* одна клетка: строка с выражением убрана, кнопки вплотную */
+  @container (max-width: 200px) and (max-height: 200px) {
+    .calc {
+      gap: 4px;
+    }
+
+    .expr {
+      display: none;
+    }
+
+    .value {
+      font-size: calc(23px * var(--k) * var(--w-ts, 1));
+    }
+
+    .keys {
+      gap: 3px;
+    }
+
+    .key,
+    .key.op,
+    .key.eq {
+      font-size: calc(12px * var(--w-ts, 1));
+    }
+  }
+
+  /* широкий: экран слева, кнопки справа */
+  @container (min-aspect-ratio: 3/2) {
+    .calc {
+      flex-direction: row;
+      gap: 4cqw;
+    }
+
+    .screen {
+      flex: 0 0 36%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .value {
+      font-size: calc(min(24cqh, 9cqw) * var(--k) * var(--w-ts, 1));
+    }
+
+    .keys {
+      gap: 2.6cqh;
+    }
+  }
+
   .key:hover {
     background: var(--w-key-hover);
   }

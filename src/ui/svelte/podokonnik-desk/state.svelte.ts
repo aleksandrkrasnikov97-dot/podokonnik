@@ -1,6 +1,6 @@
 import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { cursorPosition, monitorFromPoint } from "@tauri-apps/api/window";
-import { GRID, type Rect, snapToFreeCell } from "./grid.ts";
+import { type Cells, cellsToPixels, GRID, nearestCells, type Rect, snapToFreeCell } from "./grid.ts";
 
 export type DeskKind = "calc" | "clock" | "note" | "calendar" | "player" | "folder" | "weather" | "system" | "net";
 
@@ -54,23 +54,24 @@ export interface DeskItem {
   blur: boolean;
   /** папка: программы внутри */
   apps: DeskApp[];
+  /** папку сделала раскладка рабочего стола */
+  sorted?: boolean;
   /** погода: свой город ("" — город из «Как на улице») */
   city: string;
 }
 
-/** размеры, в точках интерфейса — пропорции виджетов macOS, кратные шагу сетки (24), чтобы соседние
- *  виджеты вставали ровно; калькулятор вытянут вверх; маленькая папка — размером со значок */
-export const SIZES: Record<DeskKind, Record<DeskSize, [number, number]>> = {
-  clock: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  calendar: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  note: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  calc: { s: [216, 288], m: [240, 360], l: [288, 432] },
-  player: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  folder: { s: [96, 120], m: [360, 168], l: [360, 384] },
-  weather: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  system: { s: [168, 168], m: [360, 168], l: [360, 384] },
-  net: { s: [168, 168], m: [360, 168], l: [360, 384] },
+/** Размеры одинаковы у всех видов и считаются в клетках (grid.ts): маленький — одна, средний — две в ширину,
+ *  большой — две на две. Уголком виджет растягивается тоже по целым клеткам */
+export const SIZES: Record<DeskSize, Cells> = {
+  s: { cols: 1, rows: 1 },
+  m: { cols: 2, rows: 1 },
+  l: { cols: 2, rows: 2 },
 };
+
+function sizeName({ cols, rows }: Cells): DeskSize | "" {
+  const names = Object.keys(SIZES) as DeskSize[];
+  return names.find((n) => SIZES[n].cols === cols && SIZES[n].rows === rows) ?? "";
+}
 
 /** 6.1.4: поставить виджет в ближайшую свободную клетку сетки — мимо других виджетов и значков */
 async function freeCell(id: string, want: Rect): Promise<{ x: number; y: number }> {
@@ -112,15 +113,31 @@ function zoomOf(it: DeskItem | null) {
   return Math.max(40, Math.min(250, z > 0 ? z : 100)) / 100;
 }
 
-function px(kind: DeskKind, size: DeskSize): [number, number] {
-  const dpr = (globalThis.devicePixelRatio || 1) * zoomOf(item);
-  const [w, h] = (SIZES[kind] ?? SIZES.note)[size] ?? [170, 170];
-  return [Math.round(w * dpr), Math.round(h * dpr)];
+/** пикселей экрана в точке этого виджета */
+function scale(): number {
+  return (globalThis.devicePixelRatio || 1) * zoomOf(item);
+}
+
+function px(size: DeskSize): [number, number] {
+  return cellsToPixels(SIZES[size] ?? SIZES.s, scale());
 }
 
 class DeskState {
   get item() {
     return item;
+  }
+
+  /** сколько клеток занимает виджет */
+  get cells(): Cells {
+    if (!item) return SIZES.s;
+    return item.size ? SIZES[item.size] ?? SIZES.s : nearestCells(item.w, item.h, scale());
+  }
+
+  /** как раскладывать содержимое: по числу клеток, а не по названию размера — растянуть можно и на 3×1, и на 1×2 */
+  get layout(): DeskSize {
+    const { cols, rows } = this.cells;
+    if (cols < 2) return "s";
+    return rows < 2 ? "m" : "l";
   }
 
   /** папка раскрыта (окно временно увеличено) */
@@ -174,10 +191,57 @@ class DeskState {
 
   private async applySize(size: DeskSize) {
     if (!item) return;
-    const [w, h] = px(item.kind, size);
+    const [w, h] = px(size);
     const p = await Widget.self.window.outerPosition();
     expected = { w, h };
     await Widget.self.setPosition({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h });
+  }
+
+  /** 6.1.4: растянуть за уголок — размер меняется сразу на целую клетку, как у виджетов на телефоне */
+  async startResize(e: PointerEvent) {
+    if (!item || item.locked) return;
+    const handle = e.currentTarget as HTMLElement;
+    handle.setPointerCapture(e.pointerId);
+    const dpr = globalThis.devicePixelRatio || 1;
+    const k = scale();
+    const p = await Widget.self.window.outerPosition();
+    const s = await Widget.self.window.outerSize();
+    const m = await monitorFromPoint(p.x + s.width / 2, p.y + s.height / 2);
+    const right = m ? m.workArea.position.x + m.workArea.size.width : Infinity;
+    const bottom = m ? m.workArea.position.y + m.workArea.size.height : Infinity;
+    let cells = nearestCells(s.width, s.height, k);
+    hold = true;
+
+    const onMove = (ev: PointerEvent) => {
+      const next = nearestCells(
+        s.width + (ev.screenX - e.screenX) * dpr,
+        s.height + (ev.screenY - e.screenY) * dpr,
+        k,
+      );
+      // за край экрана не растягиваем
+      while (next.cols > 1 && p.x + cellsToPixels(next, k)[0] > right) next.cols--;
+      while (next.rows > 1 && p.y + cellsToPixels(next, k)[1] > bottom) next.rows--;
+      if (next.cols === cells.cols && next.rows === cells.rows) return;
+      cells = next;
+      const [w, h] = cellsToPixels(next, k);
+      Widget.self.setPosition({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h }).catch(console.error);
+    };
+    const onEnd = async () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onEnd);
+      handle.removeEventListener("pointercancel", onEnd);
+      hold = false;
+      if (!item) return;
+      const [w, h] = cellsToPixels(cells, k);
+      // стал больше и налез на соседа — подвинется в ближайшее свободное место
+      const cell = await freeCell(item.id, { x: p.x, y: p.y, w, h });
+      expected = { w, h };
+      this.patch({ x: cell.x, y: cell.y, w, h, size: sizeName(cells) });
+      await Widget.self.setPosition({ left: cell.x, top: cell.y, right: cell.x + w, bottom: cell.y + h });
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onEnd);
+    handle.addEventListener("pointercancel", onEnd);
   }
 
   /** поставить окно на место: сохранённое — по сетке и мимо значков; новый виджет — в ближайшую свободную
@@ -186,10 +250,11 @@ class DeskState {
     if (!item) return;
     const dpr = globalThis.devicePixelRatio || 1;
     let { x, y, w, h } = item;
-    // стандартный размер — всегда по таблице (её подогнали под сетку)
-    if (item.size) [w, h] = px(item.kind, item.size as DeskSize);
+    // размер — всегда целое число клеток: растянутые в прошлых версиях как попало встают на ближайший
+    if (item.size) [w, h] = px(item.size as DeskSize);
+    else if (w > 0 && h > 0) [w, h] = cellsToPixels(nearestCells(w, h, scale()), scale());
     if (item.w <= 0 || item.h <= 0) {
-      if (!item.size) [w, h] = px(item.kind, "m");
+      if (!item.size) [w, h] = px("s");
       const c = await cursorPosition();
       const m = await monitorFromPoint(c.x, c.y);
       const mx = m?.workArea.position.x ?? 0;

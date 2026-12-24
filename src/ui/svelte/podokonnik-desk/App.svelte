@@ -23,7 +23,7 @@
 
   // «Стекло» — настоящее размытие рабочего стола под плиткой (его делает Windows, как под «Пуском»)
   const glassRadius = $derived(
-    item?.style === "glass" && item.blur !== false && blurOk && !(item.kind === "folder" && item.size === "s")
+    item?.style === "glass" && item.blur !== false && blurOk
       ? Math.round(Math.max(0, Math.min(40, item.radius ?? 22)) * (globalThis.devicePixelRatio || 1))
       : null,
   );
@@ -50,7 +50,7 @@
     if (e.button !== 0 || item?.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    Widget.self.window.startResizeDragging("SouthEast").catch(console.error);
+    deskState.startResize(e).catch(console.error);
   }
 </script>
 
@@ -98,7 +98,7 @@
         <Calendar />
       {/if}
     </div>
-    {#if !item.locked && !deskState.folderOpen && !(item.kind === "folder" && item.size === "s")}
+    {#if !item.locked && !deskState.folderOpen}
       <button class="w-resize" onpointerdown={resize} title={tr("resize")} aria-label={tr("resize")}>
         <svg viewBox="0 0 10 10"><path d="M9 3.5 3.5 9M9 7 7 9" /></svg>
       </button>
@@ -137,26 +137,6 @@
     isolation: isolate;
     container-type: size;
     cursor: default;
-  }
-
-  /* 6.1.4: маленькая папка — как значок на рабочем столе: стеклянный квадрат, подпись под ним */
-  .w[data-kind="folder"][data-size="s"]:not([data-open]) {
-    border-radius: 0;
-    box-shadow: none;
-    overflow: visible;
-  }
-
-  .w[data-kind="folder"][data-size="s"]:not([data-open]) .w-layer {
-    /* квадрат 72×72 в окне 96×120; в долях ширины — чтобы масштаб виджета увеличивал всё вместе */
-    inset: 4.17cqw 12.5cqw auto 12.5cqw;
-    aspect-ratio: 1;
-    height: auto;
-    border-radius: 24%;
-    box-shadow: var(--w-inset);
-  }
-
-  .w[data-kind="folder"][data-size="s"]:not([data-open]) .w-body {
-    inset: 0;
   }
 
   .w-layer {
@@ -229,9 +209,9 @@
     position: absolute;
     right: 2px;
     bottom: 2px;
-    width: 18px;
-    height: 18px;
-    padding: 3px;
+    width: 22px;
+    height: 22px;
+    padding: 5px;
     border: none;
     background: transparent;
     color: var(--w-fg3);

@@ -12,6 +12,7 @@ pub fn start() {
         // за первую минуту программа ещё загружается — считаем со второй
         std::thread::sleep(Duration::from_secs(60));
         let mut before = snapshot();
+        let mut threads = thread_times();
         let mut at = Instant::now();
         let mut wait = Duration::from_secs(60);
         loop {
@@ -22,8 +23,69 @@ pub fn start() {
             at = Instant::now();
             log::info!("{}", report(&before, &now, secs));
             before = now;
+            let next = thread_times();
+            log::info!("Подоконник: потоки программы: {}", busiest(&threads, &next, secs));
+            threads = next;
         }
     });
+}
+
+/// время процессора каждого потока программы: номер → (имя, мс)
+fn thread_times() -> HashMap<u32, (String, u64)> {
+    use windows::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
+    use windows::Win32::System::Threading::{
+        GetThreadDescription, GetThreadTimes, OpenThread, THREAD_QUERY_LIMITED_INFORMATION,
+    };
+
+    let mut out = HashMap::new();
+    let me = std::process::id();
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) else { return out };
+        let mut e = THREADENTRY32 { dwSize: std::mem::size_of::<THREADENTRY32>() as u32, ..Default::default() };
+        let mut more = Thread32First(snap, &mut e).is_ok();
+        while more {
+            if e.th32OwnerProcessID == me
+                && let Ok(h) = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, e.th32ThreadID)
+            {
+                let (mut a, mut b, mut kernel, mut user) =
+                    (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+                if GetThreadTimes(h, &mut a, &mut b, &mut kernel, &mut user).is_ok() {
+                    let ms = |t: FILETIME| (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) / 10_000;
+                    let name = GetThreadDescription(h)
+                        .ok()
+                        .map(|p| {
+                            let s = p.to_string().unwrap_or_default();
+                            let _ = windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(p.0 as *mut _)));
+                            s
+                        })
+                        .unwrap_or_default();
+                    out.insert(e.th32ThreadID, (name, ms(kernel) + ms(user)));
+                }
+                let _ = CloseHandle(h);
+            }
+            more = Thread32Next(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out
+}
+
+/// самые занятые потоки, % одного ядра
+fn busiest(before: &HashMap<u32, (String, u64)>, now: &HashMap<u32, (String, u64)>, secs: f64) -> String {
+    let mut by_name: BTreeMap<String, u64> = BTreeMap::new();
+    for (id, (name, ms)) in now {
+        let used = ms.saturating_sub(before.get(id).map_or(0, |b| b.1));
+        let name = if name.is_empty() { format!("без имени {id}") } else { name.clone() };
+        *by_name.entry(name).or_default() += used;
+    }
+    let mut list: Vec<_> = by_name.into_iter().filter(|(_, ms)| *ms > 0).collect();
+    list.sort_by_key(|(_, ms)| std::cmp::Reverse(*ms));
+    let top: Vec<String> =
+        list.iter().take(12).map(|(n, ms)| format!("{n} {:.1}%", *ms as f64 / 10.0 / secs.max(0.001))).collect();
+    format!("{} шт., {}", now.len(), top.join(", "))
 }
 
 struct Proc {

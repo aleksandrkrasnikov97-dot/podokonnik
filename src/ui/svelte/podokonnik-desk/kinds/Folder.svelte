@@ -1,29 +1,38 @@
 <script lang="ts">
   // Подоконник 6.1.4: папка на рабочем столе — как на телефоне. Закрытая показывает значки программ
-  // мини-сеткой; щелчок раскрывает её: все программы крупно, «+» добавляет, «Изменить» — убрать и
-  // переставить. Программы запускаются щелчком. Список хранится в виджете (desk.json → apps).
-  import { invoke, SeelenCommand } from "@seelen-ui/lib";
+  // мини-сеткой; щелчок раскрывает её. Ярлык со стола перетащили на папку — он внутри и со стола исчез. Долгое
+  // нажатие на значок — всё «дрожит»: можно переставить, убрать крестиком или вынести наружу, тогда ярлык
+  // вернётся на стол. Список хранится в виджете (desk.json → apps).
+  import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
+  import { flip } from "svelte/animate";
   import type { StartMenuItem } from "@seelen-ui/lib/types";
   import { FileIcon } from "libs/ui/svelte/components/Icon";
   import { deskState, type DeskApp } from "../state.svelte.ts";
   import { tr } from "../i18n.ts";
+  import { isOutside, moved, slotAt, type Tile } from "../reorder.ts";
 
   const item = $derived(deskState.item);
-  const apps = $derived(item?.apps ?? []);
+  /** порядок, пока значок ведут (ещё не сохранён) */
+  let draft = $state<DeskApp[] | null>(null);
+  const apps = $derived(draft ?? item?.apps ?? []);
   const title = $derived(item?.title || tr("folder"));
-  const size = $derived(item?.size || "s");
+  const size = $derived(item?.size || "");
+  // 6.1.4: папку можно растянуть на любое число клеток — колонок и строк в ней столько, сколько помещается
+  const cells = $derived(deskState.cells);
+  const cols = $derived(cells.cols * 2);
+  const lines = $derived(cells.rows === 1 ? 2 : cells.rows * 2);
 
   type View = "closed" | "open" | "pick";
   let view = $state<View>("closed");
   let editing = $state(false);
   let query = $state("");
   let all = $state<StartMenuItem[] | null>(null);
-  let dragFrom = $state<number | null>(null);
 
   // сколько значков видно в закрытой папке: маленькая — сетка 3×3 (как на телефоне),
-  // средняя и большая — сразу кнопки программ
-  const previewCount = $derived(size === "s" ? 9 : size === "m" ? 8 : 16);
-  const directLaunch = $derived(size !== "s");
+  // побольше — сразу кнопки программ
+  const small = $derived(cells.cols === 1 && cells.rows === 1);
+  const previewCount = $derived(small ? 9 : cols * lines);
+  const directLaunch = $derived(!small);
   const shown = $derived(apps.slice(0, apps.length > previewCount && directLaunch ? previewCount - 1 : previewCount));
   const hidden = $derived(apps.length - shown.length);
 
@@ -84,7 +93,7 @@
   });
 
   function launch(a: DeskApp) {
-    if (editing) return;
+    if (editing || swallowClick) return;
     const program = a.umid ? `shell:AppsFolder\\${a.umid}` : a.path;
     invoke(SeelenCommand.OpenFile, { path: program }).catch(console.error);
     close().catch(console.error);
@@ -101,13 +110,104 @@
     deskState.patch({ apps: apps.filter((_, j) => j !== i) });
   }
 
-  function move(from: number, to: number) {
-    if (from === to) return;
-    const next = [...apps];
-    const [a] = next.splice(from, 1);
-    if (a) next.splice(to, 0, a);
-    deskState.patch({ apps: next });
+  // ------------------------------------------------ перетаскивание значков внутри папки
+  const LONG_PRESS_MS = 450;
+  const DRAG_START_PX = 6;
+  let grid = $state<HTMLDivElement>();
+  /** значок под пальцем и насколько он сдвинут от своего места */
+  let drag = $state<{ key: string; dx: number; dy: number; out: boolean } | null>(null);
+  /** щелчок сразу после перетаскивания программу не запускает */
+  let swallowClick = false;
+
+  function tileRects(): Tile[] {
+    return [...(grid?.querySelectorAll<HTMLElement>("[data-app]") ?? [])].map((el) => ({
+      left: el.offsetLeft - grid!.scrollLeft,
+      top: el.offsetTop - grid!.scrollTop,
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    }));
   }
+
+  function onTileDown(e: PointerEvent, a: DeskApp) {
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".fd-x")) return;
+    const el = e.currentTarget as HTMLElement;
+    const key = keyOf(a);
+    const start = { x: e.clientX, y: e.clientY };
+    let armed = editing;
+    let dragging = false;
+    swallowClick = false;
+
+    const hold = setTimeout(() => {
+      armed = true;
+      editing = true;
+      swallowClick = true;
+    }, LONG_PRESS_MS);
+
+    // место, которое значок занимает сейчас, — от него считаем сдвиг, даже когда соседи расступились
+    const home = () => {
+      const i = apps.findIndex((x) => keyOf(x) === key);
+      const r = tileRects()[i];
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const far = Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > DRAG_START_PX;
+      if (!dragging) {
+        if (!far) return;
+        if (!armed) {
+          // повели до долгого нажатия — это прокрутка или промах
+          clearTimeout(hold);
+          return;
+        }
+        dragging = true;
+        swallowClick = true;
+        draft = [...apps];
+        el.setPointerCapture(ev.pointerId);
+      }
+      const box = grid!.getBoundingClientRect();
+      const x = ev.clientX - box.left;
+      const y = ev.clientY - box.top;
+      const out = isOutside(ev.clientX, ev.clientY, innerWidth, innerHeight);
+      const from = apps.findIndex((q) => keyOf(q) === key);
+      const to = out ? null : slotAt(x, y, tileRects());
+      if (to !== null && to !== from) draft = moved(apps, from, to);
+      const h = home();
+      drag = { key, dx: x - h.x, dy: y - h.y, out };
+    };
+
+    const onEnd = (ev: PointerEvent) => {
+      clearTimeout(hold);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onEnd);
+      el.removeEventListener("pointercancel", onEnd);
+      if (dragging && draft) {
+        const next = drag?.out && ev.type === "pointerup" ? draft.filter((q) => keyOf(q) !== key) : draft;
+        deskState.patch({ apps: next });
+      }
+      draft = null;
+      drag = null;
+      setTimeout(() => (swallowClick = false), 50);
+    };
+
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onEnd);
+    el.addEventListener("pointercancel", onEnd);
+  }
+
+  // ------------------------------------------------ ярлыки с рабочего стола — прямо на папку
+  let dropping = $state(false);
+  $effect(() => {
+    const un = Widget.self.window.onDragDropEvent(({ payload }) => {
+      if (payload.type === "enter" || payload.type === "over") dropping = true;
+      else dropping = false;
+      if (payload.type === "drop" && payload.paths.length && item) {
+        invoke(SeelenCommand.PodokonnikDeskFolderAdd, { id: item.id, paths: payload.paths }).catch(console.error);
+      }
+    });
+    return () => {
+      un.then((f) => f());
+    };
+  });
 
   const results = $derived.by(() => {
     const q = query.trim().toLowerCase();
@@ -120,14 +220,14 @@
 </script>
 
 {#if view === "closed"}
-  <div class="fd" data-size={size}>
+  <div class="fd" data-size={size} class:dropping>
     {#if directLaunch}
       <div class="fd-head">{title}</div>
-      <div class="fd-direct" style:--cols={4}>
+      <div class="fd-direct" style:--cols={cols}>
         {#each shown as a (keyOf(a))}
           <button class="fd-app" title={a.name} onclick={() => launch(a)}>
             <FileIcon class="fd-icon" path={a.path} umid={a.umid} />
-            {#if size === "l"}<span class="fd-label">{a.name}</span>{/if}
+            {#if cells.rows > 1}<span class="fd-label">{a.name}</span>{/if}
           </button>
         {/each}
         {#if hidden > 0 || apps.length === 0}
@@ -149,7 +249,7 @@
     {/if}
   </div>
 {:else if view === "open"}
-  <div class="fd-open" data-nodrag>
+  <div class="fd-open" class:dropping data-nodrag>
     <div class="fd-bar">
       <input
         class="fd-title"
@@ -160,38 +260,44 @@
       />
       <button class="fd-btn" onclick={() => (editing = !editing)}>{editing ? tr("fd_done") : tr("fd_edit")}</button>
     </div>
-    <div class="fd-grid" class:editing>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div
+      class="fd-grid"
+      class:editing
+      bind:this={grid}
+      onclick={(e) => {
+        // щелчок мимо значков — закончить перестановку
+        if (e.target === e.currentTarget && !swallowClick) editing = false;
+      }}
+    >
       {#each apps as a, i (keyOf(a))}
-        <button
-          class="fd-tile"
-          class:dragging={dragFrom === i}
-          title={a.name}
-          draggable={editing}
-          ondragstart={() => (dragFrom = i)}
-          ondragover={(e) => e.preventDefault()}
-          ondrop={() => {
-            if (dragFrom !== null) move(dragFrom, i);
-            dragFrom = null;
-          }}
-          ondragend={() => (dragFrom = null)}
-          onclick={() => launch(a)}
-        >
-          <FileIcon class="fd-icon" path={a.path} umid={a.umid} />
-          <span class="fd-label">{a.name}</span>
-          {#if editing}
-            <span
-              class="fd-x"
-              role="button"
-              tabindex="0"
-              title={tr("fd_remove")}
-              onclick={(e) => {
-                e.stopPropagation();
-                removeAt(i);
-              }}
-              onkeydown={(e) => e.key === "Enter" && removeAt(i)}>×</span
-            >
-          {/if}
-        </button>
+        {@const held = drag?.key === keyOf(a) ? drag : null}
+        <div class="fd-slot" data-app class:held={!!held} animate:flip={{ duration: held ? 0 : 180 }}>
+          <button
+            class="fd-tile"
+            class:out={held?.out}
+            title={a.name}
+            style:transform={held ? `translate(${held.dx}px, ${held.dy}px) scale(1.12)` : undefined}
+            onpointerdown={(e) => onTileDown(e, a)}
+            onclick={() => launch(a)}
+          >
+            <FileIcon class="fd-icon" path={a.path} umid={a.umid} />
+            <span class="fd-label">{a.name}</span>
+            {#if editing && !held}
+              <span
+                class="fd-x"
+                role="button"
+                tabindex="0"
+                title={tr("fd_remove")}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  removeAt(i);
+                }}
+                onkeydown={(e) => e.key === "Enter" && removeAt(i)}>×</span
+              >
+            {/if}
+          </button>
+        </div>
       {/each}
       <button class="fd-tile fd-add" title={tr("fd_add")} onclick={() => show("pick")}>
         <span class="fd-add-plus">+</span>
@@ -237,24 +343,17 @@
     gap: 6px;
   }
 
-  /* маленькая папка — как значок рабочего стола: квадрат со значками 3×3 (как на телефоне), подпись под ним.
-     Сам квадрат рисуют слои стекла виджета (App.svelte), здесь — только значки поверх. */
-  .fd[data-size="s"] {
-    gap: 4.17cqw;
-  }
-
+  /* маленькая папка — обычная плитка: значки сеткой 3×3 (как на телефоне), название под ними */
   .fd-mini {
     position: relative;
-    flex: none;
-    margin: 4.17cqw 12.5cqw 0;
-    width: 75cqw;
-    height: 75cqw;
+    flex: 1;
+    min-height: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 7%;
-    padding: 15%;
-    border-radius: 24%;
+    gap: 7cqmin;
+    padding: 1cqmin 5cqmin;
+    border-radius: 14px;
     transition:
       transform 0.15s ease,
       background 0.15s ease;
@@ -271,6 +370,8 @@
   .fd-mini :global(.fd-mini-icon) {
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
     object-fit: contain;
   }
 
@@ -298,23 +399,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  /* подпись под значком-папкой — как у значков Windows: до двух строк, с тенью, читается на любых обоях */
-  .fd-name {
-    padding: 0 2px;
-    font-size: calc(12.5cqw * var(--w-ts, 1));
-    font-weight: 500;
-    line-height: 1.2;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    color: #fff;
-    text-shadow:
-      0 1px 2px rgb(0 0 0 / 0.9),
-      0 0 6px rgb(0 0 0 / 0.6);
   }
 
   .fd-head {
@@ -431,6 +515,7 @@
   }
 
   .fd-grid {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -459,14 +544,52 @@
     object-fit: contain;
   }
 
+  .fd-slot {
+    min-width: 0;
+    height: 100%;
+  }
+
+  .fd-slot .fd-tile {
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .fd-slot :global(img) {
+    pointer-events: none;
+  }
+
+  /* значок под пальцем — поверх остальных и без дрожания */
+  .fd-slot.held {
+    position: relative;
+    z-index: 5;
+  }
+
+  .fd-slot.held .fd-tile {
+    animation: none !important;
+    cursor: grabbing;
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45));
+  }
+
+  .fd-slot.held .fd-tile.out {
+    opacity: 0.55;
+  }
+
+  /* над папкой держат ярлык с рабочего стола */
+  .dropping {
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--w-solid) 24%, transparent);
+    transform: scale(1.04);
+    transition:
+      transform 0.15s ease,
+      background 0.15s ease;
+  }
+
   .fd-grid.editing .fd-tile:not(.fd-add) {
     animation: fd-jiggle 0.28s ease-in-out infinite alternate;
     cursor: grab;
   }
 
-  .fd-tile.dragging {
-    opacity: 0.4;
-  }
 
   @keyframes fd-jiggle {
     from {

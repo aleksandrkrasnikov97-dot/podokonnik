@@ -98,6 +98,8 @@ pub fn restore_main() -> Option<std::process::ExitCode> {
     super::xstyle::restore();
     // и стекло Проводника: раньше оно оставалось в Windows и после удаления программы
     super::ebm::unregister();
+    // и ярлыки, спрятанные в папки-виджеты, — снова на рабочий стол
+    super::desk_files::restore_all();
     Some(std::process::ExitCode::from(0))
 }
 

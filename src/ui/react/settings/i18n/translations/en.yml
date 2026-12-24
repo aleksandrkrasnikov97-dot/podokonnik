@@ -471,7 +471,24 @@ podokonnik:
     v_month: Month
     v_date: Today's date
     size: Size
-    size_d: Like widgets on iPhone and Mac; you can also drag the corner
+    size_d: 'Every widget takes whole cells; you can also drag the corner'
+    sort: 'Desktop order'
+    sort_now: 'Sort into folders'
+    sort_now_d: 'Program shortcuts go into folders: games, internet, chat, creative and others. Documents and ordinary folders stay where they are'
+    sort_btn: 'Sort'
+    sort_auto: 'Auto-sort'
+    sort_auto_d: 'New shortcuts go to a matching folder by themselves. It leaves alone what you took out to the desktop'
+    unsort: 'Put everything back'
+    unsort_d: 'Remove these folders, the shortcuts return to the desktop'
+    unsort_btn: 'Put back'
+    sort_done: 'Done: {{apps}} shortcuts, {{folders}} folders.'
+    sort_none: 'Nothing to sort: there are no program shortcuts on the desktop.'
+    sort_stayed: 'Shortcuts shared by all users ({{count}}) also stay on the desktop: hiding them needs administrator rights.'
+    all: 'Style for all widgets'
+    all_d: 'Changes every widget at once; new ones appear in this style too. A single widget can still be tuned below.'
+    all_apply: 'Apply to all'
+    all_apply_d: 'Make every widget look like this again'
+    all_apply_btn: 'Apply'
     size_s: Small
     size_m: Medium
     size_l: Large

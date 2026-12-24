@@ -33,7 +33,7 @@ pub fn set(on: bool) {
     if !on || STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
-    std::thread::spawn(run);
+    crate::utils::spawn_named_thread("pk-shake", run);
 }
 
 fn run() {

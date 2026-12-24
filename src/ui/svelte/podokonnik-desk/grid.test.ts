@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { snapToFreeCell } from "./grid.ts";
+import { cellsToPixels, cellsToPoints, GRID, MAX_COLS, MAX_ROWS, nearestCells, snapToFreeCell } from "./grid.ts";
 
 const area = { x: 0, y: 0, w: 1920, h: 1040 };
 
@@ -38,3 +38,27 @@ test("масштаб 150 %: шаг 36", () => {
     assert.equal(p.x % 36, 0);
     assert.equal(p.y % 36, 0);
   });
+
+test("клетки: два маленьких с зазором — ровно один широкий", () => {
+  assert.equal(cellsToPoints(1), 168);
+  assert.equal(cellsToPoints(2), 168 * 2 + GRID);
+  assert.deepEqual(cellsToPixels({ cols: 2, rows: 1 }, 1.25), [450, 210]);
+  // каждый размер стоит на сетке и переживает обратный пересчёт при любом масштабе
+  for (const k of [1, 1.25, 1.5, 1.75, 2.4]) {
+    for (let cols = 1; cols <= MAX_COLS; cols++) {
+      for (let rows = 1; rows <= MAX_ROWS; rows++) {
+        assert.equal((cellsToPoints(cols) + GRID) % GRID, 0);
+        const [w, h] = cellsToPixels({ cols, rows }, k);
+        assert.deepEqual(nearestCells(w, h, k), { cols, rows });
+      }
+    }
+  }
+});
+
+test("клетки: старые размеры встают на ближайший целый", () => {
+  assert.deepEqual(nearestCells(96, 120, 1), { cols: 1, rows: 1 });
+  assert.deepEqual(nearestCells(240, 360, 1), { cols: 1, rows: 2 });
+  assert.deepEqual(nearestCells(360, 384, 1), { cols: 2, rows: 2 });
+  assert.deepEqual(nearestCells(5000, 5000, 1), { cols: MAX_COLS, rows: MAX_ROWS });
+  assert.deepEqual(nearestCells(1, 1, 1), { cols: 1, rows: 1 });
+});

@@ -26,7 +26,7 @@
   let draft = $state("");
 
   const city = $derived(deskState.item?.city ?? "");
-  const size = $derived(deskState.item?.size || "m");
+  const size = $derived(deskState.layout);
 
   async function load(c: string) {
     try {

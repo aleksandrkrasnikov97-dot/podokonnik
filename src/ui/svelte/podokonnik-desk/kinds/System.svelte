@@ -13,7 +13,7 @@
   let brand = $state("");
   let gpuName = $state("");
 
-  const size = $derived(deskState.item?.size || "s");
+  const size = $derived(deskState.layout);
 
   async function poll() {
     const [cores, memory, gpus] = await Promise.all([

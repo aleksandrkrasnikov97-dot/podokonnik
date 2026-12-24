@@ -47,6 +47,15 @@ Widget.self.webview.listen(EVENT, ({ payload }) => {
     case "style":
       deskState.patch({ style: value as DeskItem["style"] });
       break;
+    case "style-all":
+      invoke(SeelenCommand.PodokonnikDeskStyleAll, { patch: { ...it } as never }).catch(console.error);
+      break;
+    case "sort":
+      invoke(SeelenCommand.PodokonnikDeskSort).catch(console.error);
+      break;
+    case "unsort":
+      invoke(SeelenCommand.PodokonnikDeskUnsort).catch(console.error);
+      break;
     case "blur":
       deskState.patch({ blur: !(it.blur !== false) });
       break;
@@ -112,6 +121,8 @@ export function openMenu() {
     submenu("style", tr("style"), "TbPalette", [
       ...STYLES.map((s) => item(`style:${s}`, tr(`st_${s}` as never), "TbCircle", { checked: it.style === s })),
       ...(it.style === "glass" ? [SEP, item("blur", tr("blur"), "TbBlur", { checked: it.blur !== false })] : []),
+      SEP,
+      item("style-all", tr("style_all"), "TbChecks"),
     ]),
   );
 
@@ -140,6 +151,10 @@ export function openMenu() {
     ]),
   );
 
+  items.push(SEP);
+  items.push(item("sort", tr("sort"), "TbFolders"));
+  if (it.sorted) items.push(item("unsort", tr("unsort"), "TbArrowBackUp"));
+  items.push(SEP);
   items.push(item("lock", tr("lock"), "TbLock", { checked: it.locked }));
   items.push(SEP);
   items.push(item("settings", tr("settings"), "TbSettings"));

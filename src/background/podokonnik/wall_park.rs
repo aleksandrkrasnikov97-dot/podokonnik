@@ -52,7 +52,7 @@ pub fn start() {
         }
     });
 
-    std::thread::spawn(move || {
+    crate::utils::spawn_named_thread("pk-wall-park", move || {
         // при запуске обои показываются как обычно
         std::thread::sleep(Duration::from_secs(20));
         let mut parking = Parking::default();

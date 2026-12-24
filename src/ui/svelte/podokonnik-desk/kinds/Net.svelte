@@ -9,7 +9,7 @@
   let down = $state<number[]>([]);
   let up = $state<number[]>([]);
 
-  const size = $derived(deskState.item?.size || "s");
+  const size = $derived(deskState.layout);
   const units = $derived([tr("kbit"), tr("mbit"), tr("gbit")] as [string, string, string]);
 
   async function poll() {

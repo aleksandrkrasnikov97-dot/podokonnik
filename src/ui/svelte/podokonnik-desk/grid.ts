@@ -12,6 +12,37 @@ export interface Rect {
 /** шаг сетки в точках интерфейса */
 export const GRID = 24;
 
+/** клетка виджета: у всех видов она одна, и каждый занимает целое число клеток. Зазор между клетками — шаг сетки,
+ *  поэтому широкий виджет ровно накрывает два маленьких */
+export const CELL = 168;
+export const MAX_COLS = 6;
+export const MAX_ROWS = 5;
+
+export interface Cells {
+  cols: number;
+  rows: number;
+}
+
+/** сколько точек занимают n клеток подряд */
+export function cellsToPoints(n: number): number {
+  return n * CELL + (n - 1) * GRID;
+}
+
+/** ближайшее число клеток для длины в пикселях; k — пикселей в точке (масштаб экрана × масштаб виджета) */
+export function pointsToCells(length: number, k: number, max: number): number {
+  return Math.max(1, Math.min(max, Math.round((length / k + GRID) / (CELL + GRID))));
+}
+
+/** размер в пикселях → ближайший целый размер в клетках */
+export function nearestCells(w: number, h: number, k: number): Cells {
+  return { cols: pointsToCells(w, k, MAX_COLS), rows: pointsToCells(h, k, MAX_ROWS) };
+}
+
+/** размер окна в пикселях */
+export function cellsToPixels({ cols, rows }: Cells, k: number): [number, number] {
+  return [Math.round(cellsToPoints(cols) * k), Math.round(cellsToPoints(rows) * k)];
+}
+
 function intersects(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }

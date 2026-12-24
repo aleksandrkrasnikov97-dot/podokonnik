@@ -21,7 +21,9 @@ mod launch_target;
 mod lockscreen;
 pub mod poster;
 mod backup;
+mod desk_files;
 mod desk_icons;
+mod desk_sort;
 mod legacy_windows;
 mod tray;
 mod video_lite;
@@ -456,6 +458,37 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_desk_update(id: String, patch: serde_json::Value) -> Result<()> {
         desk::update(&id, patch)
+    }
+
+    /// 6.1.4: общий стиль виджетов
+    pub fn podokonnik_desk_style() -> serde_json::Value {
+        desk::common_style()
+    }
+
+    pub fn podokonnik_desk_style_all(patch: serde_json::Value) -> Result<()> {
+        desk::style_all(patch)
+    }
+
+    /// 6.1.4: на папку перетащили ярлыки
+    pub fn podokonnik_desk_folder_add(id: String, paths: Vec<String>) -> Result<()> {
+        desk::folder_add(&id, paths)
+    }
+
+    /// 6.1.4: разложить ярлыки рабочего стола по папкам, вернуть как было, раскладывать новые самому
+    pub async fn podokonnik_desk_sort() -> Result<serde_json::Value> {
+        tokio::task::spawn_blocking(|| desk::sort(true)).await.map_err(|e| e.to_string())?
+    }
+
+    pub async fn podokonnik_desk_unsort() -> Result<()> {
+        tokio::task::spawn_blocking(desk::unsort).await.map_err(|e| e.to_string())?
+    }
+
+    pub fn podokonnik_desk_sort_state() -> serde_json::Value {
+        desk::sort_state()
+    }
+
+    pub async fn podokonnik_desk_sort_auto(on: bool) -> Result<serde_json::Value> {
+        tokio::task::spawn_blocking(move || desk::set_auto_sort(on)).await.map_err(|e| e.to_string())?
     }
 
     pub fn podokonnik_desk_remove(id: String) -> Result<()> {

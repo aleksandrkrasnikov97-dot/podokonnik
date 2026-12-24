@@ -10,6 +10,8 @@ await Widget.self.init({
   autoSizeByContent: root,
   // Re-triggered with new content (another dock item) while visible.
   toggleOnTrigger: false,
+  // превью прячет сам док, а клик по значку его не закрывает
+  hideOnOutsideClick: false,
   // closeOnHide: false,
 });
 

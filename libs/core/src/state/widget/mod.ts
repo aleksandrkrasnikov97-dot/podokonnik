@@ -20,6 +20,7 @@ import { subscribe } from "../../handlers/mod.ts";
 import { WidgetBasics } from "./abstractions/mod.ts";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { OPTIMISTIC_FRAME } from "./abstractions/3_autosize.ts";
+import { type OutsideClick, PopupDismissal } from "./dismissal.ts";
 import { HoverDismissal } from "./hover.ts";
 
 interface WidgetInternalState {
@@ -152,25 +153,29 @@ export class Widget extends WidgetBasics {
     });
   }
 
-  private hideOnFocusLoss(): void {
-    let wasFocused = false;
+  private hideOnFocusLoss(onOutsideClick: boolean): void {
+    const dismissal = new PopupDismissal(
+      {
+        id: () => this.windowId,
+        visible: () => this.visible,
+        contains: (x, y) => {
+          const { left, top, right, bottom } = this.rect;
+          return x >= left && x < right && y >= top && y < bottom;
+        },
+        hide: () => void this.hide(),
+      },
+      onOutsideClick,
+    );
 
-    const hideDelayed = debounce(() => {
-      this.hide();
-    }, 100);
-
+    this.onVisibilityChange((visible) => dismissal.visibilityChanged(visible));
     subscribe(SeelenEvent.GlobalFocusChanged, ({ payload: focused }) => {
-      if (focused.id !== this.windowId && focused.ownerId !== this.windowId) {
-        if (wasFocused) {
-          hideDelayed();
-        }
-        wasFocused = false;
-        return;
-      }
-
-      wasFocused = true;
-      hideDelayed.cancel();
+      dismissal.focusChanged(focused.id, focused.ownerId);
     });
+    if (onOutsideClick) {
+      subscribe(SeelenEvent.PodokonnikMouseDown, ({ payload }) => {
+        dismissal.clicked(payload as OutsideClick);
+      });
+    }
   }
 
   /**
@@ -267,7 +272,7 @@ export class Widget extends WidgetBasics {
     }
 
     if (options.hideOnFocusLoss ?? this.def.preset === WidgetPreset.Popup) {
-      this.hideOnFocusLoss();
+      this.hideOnFocusLoss(options.hideOnOutsideClick ?? true);
     }
 
     switch (this.def.preset) {

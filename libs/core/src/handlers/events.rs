@@ -172,6 +172,8 @@ slu_events_declaration! {
     PodokonnikToolbarItemsChanged(ToolbarState) as "podokonnik::toolbar-items-changed",
     // Подоконник: левая кнопка мыши нажата/отпущена над рабочим столом [x, y, 1|0] — для веб-обоев
     PodokonnikDesktopClick([i32; 3]) as "podokonnik::desktop-click",
+    // Подоконник: нажата кнопка мыши — { ids: [окно, его владельцы], own, x, y }; по нему закрываются меню и всплывающие окна
+    @queued() PodokonnikMouseDown(serde_json::Value) as "podokonnik::mouse-down",
     // Подоконник: виджеты на рабочем столе
     PodokonnikDesk(serde_json::Value) as "podokonnik::desk",
     // Подоконник: музыка

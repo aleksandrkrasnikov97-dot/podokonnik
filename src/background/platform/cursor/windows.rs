@@ -28,6 +28,7 @@ pub fn start_tracking() {
         // Подоконник 6.1.4: клик по рабочему столу — веб-обоям (Wallpaper Engine «web»): обои лежат под
         // значками, и мышь до них не доходит. Нажатие отдаём, только если оно было над рабочим столом.
         let mut button_down = false;
+        let mut right_down = false;
         let mut sent_down = false;
         loop {
             // Pause when session is not interactive to reduce CPU usage
@@ -54,7 +55,12 @@ pub fn start_tracking() {
                 last_sent = last_pos.clone();
                 last_emit = std::time::Instant::now();
             }
-            let down = left_button_down();
+            let (left, right) = (left_button_down(), right_button_down());
+            if (left && !button_down) || (right && !right_down) {
+                report_mouse_down();
+            }
+            right_down = right;
+            let down = left;
             if down != button_down {
                 button_down = down;
                 if let Ok(pos) = position() {
@@ -72,14 +78,62 @@ pub fn start_tracking() {
     });
 }
 
+/// Подоконник 6.1.4: клик мимо меню «Пуск» и всплывающих окон закрывает их, даже если Windows не дала им фокус.
+/// Шлём, в какое окно пришёлся клик; решает само всплывающее окно.
+fn report_mouse_down() {
+    use crate::{platform::window::Window, server::events::EVENTS_HUB, windows_api::WindowsApi};
+    use windows::Win32::{
+        Foundation::POINT,
+        UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, WindowFromPoint},
+    };
+
+    if !EVENTS_HUB.has_listeners(SeelenEvent::PodokonnikMouseDown) {
+        return;
+    }
+    let Ok(pos) = position() else { return };
+    let hwnd = unsafe { GetAncestor(WindowFromPoint(POINT { x: pos.x, y: pos.y }), GA_ROOT) };
+    if hwnd.is_invalid() {
+        return;
+    }
+    let window = Window::from(hwnd);
+    // выпадающий список внутри нашей страницы — отдельное окно процесса WebView2, это не клик мимо
+    let exe = window.process().exe_path().unwrap_or_default();
+    if exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("msedgewebview2.exe")) {
+        return;
+    }
+
+    let own = window.process_id() == WindowsApi::current_process_id();
+    let mut ids = vec![window.id()];
+    let mut owner = window.owner();
+    while let Some(w) = owner
+        && ids.len() < 5
+    {
+        ids.push(w.id());
+        owner = w.owner();
+    }
+    emit_to_webviews(
+        SeelenEvent::PodokonnikMouseDown,
+        serde_json::json!({ "ids": ids, "own": own, "x": pos.x, "y": pos.y }),
+    );
+}
+
+fn right_button_down() -> bool {
+    button_pressed(false)
+}
+
 fn left_button_down() -> bool {
+    button_pressed(true)
+}
+
+/// основная (`main`) или вторая кнопка мыши
+fn button_pressed(main: bool) -> bool {
     use windows::Win32::UI::{
         Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON},
         WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON},
     };
     // GetAsyncKeyState смотрит на физические кнопки: у левшей основная — правая
     let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
-    let vk = if swapped { VK_RBUTTON } else { VK_LBUTTON };
+    let vk = if swapped == main { VK_RBUTTON } else { VK_LBUTTON };
     (unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000) != 0
 }
 

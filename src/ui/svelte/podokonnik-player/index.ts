@@ -129,6 +129,7 @@ function handle(cmd: PodokonnikPlayerCommand) {
 }
 
 await subscribe(SeelenEvent.PodokonnikPlayer, ({ payload }) => handle(payload));
-await Widget.self.init({});
+// проигрыватель остаётся на экране, пока его не закроют
+await Widget.self.init({ hideOnOutsideClick: false });
 await Widget.self.ready({ show: false });
 report("ready");

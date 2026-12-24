@@ -62,6 +62,12 @@ export interface InitWidgetOptions {
    * @default widget.preset === "Popup"
    */
   hideOnFocusLoss?: boolean;
+  /**
+   * With `hideOnFocusLoss`: also hide on a click outside of the widget, even if it never got the focus.
+   *
+   * @default true
+   */
+  hideOnOutsideClick?: boolean;
 
   /**
    * Popup preset only: triggering the widget while it is visible hides it instead of showing it again.

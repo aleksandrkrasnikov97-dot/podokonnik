@@ -10,7 +10,7 @@ use std::time::Duration;
 use seelen_core::resource::{InternalResourceMetadata, ResourceKind, ResourceMetadata, ResourceText, SluResource};
 use seelen_core::state::{PodokonnikWallpaperSource, Wallpaper, WallpaperCollection, WallpaperKind};
 
-use crate::error::Result;
+use crate::error::{Result, ResultLogExt};
 use crate::resources::RESOURCES;
 use crate::state::FULL_STATE;
 use crate::utils::constants::SEELEN_COMMON;
@@ -347,6 +347,9 @@ pub async fn install(item: PodokonnikWallpaperSource) -> Result<String> {
         let zip2 = zip.clone();
         let to2 = to.clone();
         tokio::task::spawn_blocking(move || unzip(&zip2, &to2)).await.map_err(|e| e.to_string())??;
+        if to.join("podscene.js").exists() {
+            studio_bridge(&to);
+        }
         let _ = tokio::fs::remove_file(&zip).await;
         detect(&to).map(|(k, r)| (k, format!("files/{r}")))
     } else {
@@ -555,37 +558,47 @@ pub fn toggle_pause() -> Result<()> {
     Ok(())
 }
 
-/// Подоконник 6.0.9: обои из Студии ловили курсор только обычным `mousemove`, а обои лежат под значками
-/// рабочего стола — до них мышь не доходит, а при нескольких мониторах координаты съезжали на полэкрана.
-/// Программа присылает курсор сообщением в долях этого монитора — переводим его в `mousemove` страницы.
-const MOUSE_BRIDGE_V1: &str = "<script>/*pk-mouse-bridge*/addEventListener(\"message\",function(e){var m=e.data;if(m&&m.cmd===\"mouse\"){document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:m.x*innerWidth,clientY:m.y*innerHeight,bubbles:true}))}});</script>";
-/// 6.1.4: и сила слежения за мышью из настроек: курсор сдвигается от середины слабее или сильнее
-const MOUSE_BRIDGE: &str = "<script>/*pk-mouse-bridge2*/(function(){var k=1;addEventListener(\"message\",function(e){var m=e.data;if(!m)return;if(m.cmd===\"mouse-follow\"){var v=+m.value;k=v>=0&&v<=2?v:1}else if(m.cmd===\"mouse\"){var x=.5+(m.x-.5)*k,y=.5+(m.y-.5)*k;document.dispatchEvent(new MouseEvent(\"mousemove\",{clientX:x*innerWidth,clientY:y*innerHeight,bubbles:true}))}})})();</script>";
+/// Подоконник 6.1.4: мост между программой и обоями из Студии (курсор, пауза, звук, частота кадров) — см. файл.
+const STUDIO_BRIDGE: &str = include_str!("studio_bridge.js");
+const STUDIO_BRIDGE_MARK: &str = "pk-studio-bridge3";
 
-fn studio_mouse_bridge(folder: &Path) {
-    let p = folder.join("index.html");
-    let Ok(html) = std::fs::read_to_string(&p) else { return };
-    if html.contains("pk-mouse-bridge2") {
-        return;
+/// страница обоев из Студии с нынешним мостом: мосты прошлых версий убираем, новый ставим перед движком.
+/// None — менять нечего или это не обои из Студии
+fn with_studio_bridge(html: &str) -> Option<String> {
+    let engine = html.find("<script src=\"podscene.js\"")?;
+    let bridge = format!("<script>{STUDIO_BRIDGE}</script>\n");
+    if html[..engine].ends_with(&bridge) {
+        return None;
     }
-    // обои прошлых версий: старый мост — на новый
-    if html.contains(MOUSE_BRIDGE_V1) {
-        let _ = std::fs::write(&p, html.replacen(MOUSE_BRIDGE_V1, MOUSE_BRIDGE, 1));
-        return;
+    let mut out = html.to_string();
+    for mark in ["pk-mouse-bridge", STUDIO_BRIDGE_MARK] {
+        while let Some(at) = out.find(&format!("<script>/*{mark}")) {
+            let end = at + out[at..].find("</script>")? + "</script>".len();
+            let end = end + usize::from(out[end..].starts_with('\n'));
+            out.replace_range(at..end, "");
+        }
     }
-    let out = match html.rfind("</body>") {
-        Some(i) => format!("{}{MOUSE_BRIDGE}{}", &html[..i], &html[i..]),
-        None => format!("{html}{MOUSE_BRIDGE}"),
-    };
-    let _ = std::fs::write(&p, out);
+    let engine = out.find("<script src=\"podscene.js\"")?;
+    out.insert_str(engine, &bridge);
+    Some(out)
 }
 
-/// при запуске: добавить (или обновить) мост курсора в обоях Студии, сохранённых прошлыми версиями
+fn studio_bridge(folder: &Path) {
+    let p = folder.join("index.html");
+    let Ok(html) = std::fs::read_to_string(&p) else { return };
+    if let Some(out) = with_studio_bridge(&html) {
+        crate::utils::atomic_write_file(&p, out.as_bytes()).log_error();
+    }
+}
+
+/// при запуске: обновить мост в обоях из Студии — и своих, и скачанных из каталога
 pub fn fix_studio_wallpapers() {
     let Ok(dir) = std::fs::read_dir(folder()) else { return };
     for e in dir.flatten() {
-        if e.file_name().to_string_lossy().starts_with("pk-studio-") {
-            studio_mouse_bridge(&e.path());
+        for folder in [e.path(), e.path().join("files")] {
+            if folder.join("podscene.js").exists() {
+                studio_bridge(&folder);
+            }
         }
     }
 }
@@ -864,6 +877,9 @@ pub async fn add_local(path: PathBuf) -> Result<String> {
         return Err("unsupported wallpaper file".into());
     }
 
+    if to.join("files").join("podscene.js").exists() {
+        studio_bridge(&to.join("files"));
+    }
     if register_files_dir(&to, &name, &stem).await {
         Ok(format!("@user/{name}"))
     } else {
@@ -1047,6 +1063,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn studio_page_gets_one_fresh_bridge() {
+        let page = "<body>\n<script src=\"scene.js\"></script>\n<script src=\"podscene.js\"></script>\n";
+        let old = format!("{page}<script>/*pk-mouse-bridge*/addEventListener(\"message\",f);</script></body>");
+        let new = with_studio_bridge(&old).unwrap();
+        assert!(!new.contains("pk-mouse-bridge"));
+        assert_eq!(new.matches(STUDIO_BRIDGE_MARK).count(), 1);
+        assert!(new.find(STUDIO_BRIDGE_MARK) < new.find("podscene.js\""));
+        assert!(new.ends_with("<script src=\"podscene.js\"></script>\n</body>"));
+        // второй раз менять нечего
+        assert_eq!(with_studio_bridge(&new), None);
+        // мост чуть другой сборки — заменяем, а не добавляем второй
+        let stale = new.replace("var HEAVY", "var OLD");
+        assert_eq!(with_studio_bridge(&stale).unwrap(), new);
+        assert_eq!(with_studio_bridge("<html></html>"), None);
+    }
+
+    #[test]
     fn names_are_valid_resource_ids() {
         assert_eq!(resource_name("catalog", "aurora").unwrap(), "pk-cat-aurora");
         assert_eq!(resource_name("community", "Ab3-x!").unwrap(), "pk-comm-ab3x");
@@ -1113,7 +1146,7 @@ pub async fn studio_save(data: serde_json::Value) -> Result<String> {
         let _ = tokio::fs::remove_dir_all(&folder).await;
         return Err("no index.html".into());
     }
-    studio_mouse_bridge(&folder);
+    studio_bridge(&folder);
     let mut thumbnail = None;
     if let Some(prev) = data["preview"].as_str()
         && let Some((_, b)) = prev.split_once(',')

@@ -6,7 +6,7 @@
   import { monitors } from "libs/ui/svelte/runes/monitors.svelte.ts";
   import type { DefinedWallProps } from "../types";
 
-  let { definition, onLoad, paused, muted, mouseFollow }: DefinedWallProps = $props();
+  let { definition, onLoad, paused, hidden, muted, mouseFollow }: DefinedWallProps = $props();
   let frame = $state<HTMLIFrameElement>();
   let loaded = $state(false);
   // Подоконник 6.1.4: звук и музыку шлём только тем обоям, которые их попросили
@@ -70,7 +70,7 @@
   // пауза (обои закрыты окнами, игра) и звук — сценам и страницам Wallpaper Engine
   $effect(() => {
     if (!loaded) return;
-    post({ cmd: paused ? "pause" : "play" });
+    post(paused ? { cmd: "pause", hidden: !!hidden } : { cmd: "play" });
   });
   $effect(() => {
     if (!loaded || muted === undefined) return;

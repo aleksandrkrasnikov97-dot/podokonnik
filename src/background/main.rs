@@ -188,6 +188,8 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
     SeelenUI::pre_start().await?;
     podokonnik::memory_migrate();
     podokonnik::memory_migrate_v2();
+    // до окна обоев: страница обоев из Студии должна открыться уже с нынешним мостом
+    podokonnik::wallpapers::fix_studio_wallpapers();
     // before the widgets are created, so they can connect to the events websocket right away
     server::http::start_http_server();
     SeelenUI::start().await?;

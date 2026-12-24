@@ -8,6 +8,8 @@ export interface BaseProps {
 
   muted?: boolean;
   paused?: boolean;
+  /** Подоконник 6.1.4: обоев совсем не видно (игра, окно на весь экран) — можно отдать их память */
+  hidden?: boolean;
   /** Подоконник 6.1.4: сила слежения за мышью (параллакс сцен и обоев из Студии), 0…2, по умолчанию 1 */
   mouseFollow?: number;
   pausedMessage?: string;

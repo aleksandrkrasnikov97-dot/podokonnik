@@ -1471,6 +1471,18 @@ impl Engine {
         }
     }
 
+    /// спокойный питомец: во сне и дома меняется только дыхание, сидя — хвост и взгляд
+    pub fn pet_calm_fps(&self) -> Option<u32> {
+        if !self.pet.alive || !self.pet.hearts.is_empty() {
+            return None;
+        }
+        match self.pet.st {
+            St::Sleep | St::Home => Some(12),
+            St::Sit => Some(20),
+            _ => None,
+        }
+    }
+
     /// питомцу нужны частые кадры
     pub fn pet_busy(&self) -> bool {
         self.set.pet || !self.pet.hearts.is_empty()
@@ -1578,6 +1590,35 @@ mod tests {
         }
         assert!(eng.pet.alive && eng.pet.st != St::Fall && eng.pet.st != St::Held, "приземлился: {:?}", eng.pet.st);
         assert!((eng.pet.y - 1040.0).abs() < 1.0, "на панели: {}", eng.pet.y);
+    }
+
+    #[test]
+    fn calm_pet_needs_fewer_frames() {
+        let r = Rect { l: 0, t: 0, r: 1920, b: 1080 };
+        let w = World {
+            vx: 0,
+            vy: 0,
+            w: 1920,
+            h: 1080,
+            mons: vec![r],
+            cursor: (300, 540),
+            hour: 12,
+            now: crate::holidays::LocalTime { year: 2026, month: 12, day: 18, hour: 12, ..Default::default() },
+            work: r,
+            works: vec![r],
+        };
+        let set = crate::FxSettings { enabled: false, pet: true, holiday_mode: 0, garland: 0, ny_big: false, cursor_trail: 0, ..Default::default() };
+        let mut eng = Engine::new(1.0, 8.0, set.clone(), 5);
+        eng.update(1.0 / 30.0, &w);
+        eng.pet.hearts.clear();
+        for (st, want) in [(St::Sleep, Some(12)), (St::Sit, Some(20)), (St::Walk, None), (St::Held, None)] {
+            eng.pet.st = st;
+            assert_eq!(eng.calm_fps(&w), want, "{st:?}");
+        }
+        // идёт снег — кадры прежние
+        eng.pet.st = St::Sleep;
+        eng.set.enabled = true;
+        assert_eq!(eng.calm_fps(&w), None);
     }
 
     #[test]

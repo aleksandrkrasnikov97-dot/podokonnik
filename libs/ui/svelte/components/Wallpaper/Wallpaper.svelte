@@ -15,6 +15,7 @@
     out,
     pausedMessage,
     paused,
+    hidden,
     static: staticProp,
     muted,
     mouseFollow,
@@ -60,7 +61,7 @@
           onLoad={handleLoad}
         />
       {:else}
-        <WebWallpaper {definition} {config} {muted} {paused} {mouseFollow} onLoad={handleLoad} />
+        <WebWallpaper {definition} {config} {muted} {paused} {hidden} {mouseFollow} onLoad={handleLoad} />
       {/if}
     {:else if definition.type === WallpaperKind.Layered || definition.type === WallpaperKind.MediaPlayer}
       <ThemedWallpaper {definition} {config} onLoad={handleLoad} />

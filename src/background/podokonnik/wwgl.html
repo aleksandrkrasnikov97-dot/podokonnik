@@ -354,14 +354,37 @@ function planRelease() {
     try { wp.release(); released = true; log('hidden for a while: memory released'); } catch (e) {}
   }, 45000);
 }
-function wakeUp() {
+// hidden — обоев совсем не видно. На паузе, но на виду (от батареи, окно закрывает не весь экран) картинка
+// должна остаться: память не отдаём, а отданную возвращаем и снова встаём на паузу
+let holdPause = false, kicking = 0, kickNo = 0;
+function pauseScene(hidden) {
+  if (hidden) { holdPause = false; kicking = 0; wp.pause(); planRelease(); return; }
+  clearTimeout(releaseTimer);
+  if (kicking) { holdPause = true; return; }   // ещё собирается — встанет на паузу, когда появится картинка
+  if (!released) { wp.pause(); return; }
+  wakeUp(true);
+}
+function wakeUp(hold) {
+  holdPause = !!hold;
   clearTimeout(releaseTimer);
   if (released) {
     released = false;
     try { wp.restore(); log('visible again: restored'); } catch (e) {}
     // сцена собирается заново не сразу — снимаем паузу, когда она будет готова
     let n = 0;
-    const kick = () => { try { wp.resume(); } catch (e) {} if (!(wp.stats && wp.stats.running) && !released && ++n < 240) setTimeout(kick, 250); };
+    const my = kicking = ++kickNo;
+    // resume() сбрасывает счётчик кадров, поэтому сначала смотрим, пошла ли сцена
+    const kick = () => {
+      if (released || kicking !== my) return;
+      if (!(n > 0 && wp.stats && wp.stats.running) && n++ < 240) {
+        try { wp.resume(); } catch (e) {}
+        setTimeout(kick, 250);
+      } else setTimeout(() => {
+        if (kicking !== my) return;
+        kicking = 0;
+        if (holdPause && !released) { holdPause = false; wp.pause(); }
+      }, 1500);
+    };
     kick();
     return;
   }
@@ -378,7 +401,7 @@ function onHost(m) {
   if (m.cmd === 'mouse') wp.pushPointer(+m.x, +m.y, btn);
   else if (m.cmd === 'down') { btn = 1; wp.pushPointer(+m.x, +m.y, 1); }
   else if (m.cmd === 'up') { btn = 0; wp.pushPointer(+m.x, +m.y, 0); }
-  else if (m.cmd === 'pause') { wp.pause(); planRelease(); }
+  else if (m.cmd === 'pause') pauseScene(!!m.hidden);
   else if (m.cmd === 'play') wakeUp();
   else if (m.cmd === 'mute') { MUTED = !!m.value; wp.setVolume(MUTED ? 0 : 1); }
   else if (m.cmd === 'fps') { FPS = +m.value; wp.setFps(fpsCap(FPS)); }

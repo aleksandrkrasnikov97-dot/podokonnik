@@ -20,6 +20,15 @@ subscribe(SeelenEvent.StateWallpapersChanged, wallpapers.setByPayload);
 export const performanceMode = lazyRune(() => invoke(SeelenCommand.StateGetPerformanceMode));
 subscribe(SeelenEvent.StatePerformanceModeChanged, performanceMode.setByPayload);
 
+export const powerMode = lazyRune(() => invoke(SeelenCommand.GetPowerMode));
+subscribe(SeelenEvent.PowerMode, powerMode.setByPayload);
+
+export const powerStatus = lazyRune(() => invoke(SeelenCommand.GetPowerStatus));
+subscribe(SeelenEvent.PowerStatus, powerStatus.setByPayload);
+
+export const batteries = lazyRune(() => invoke(SeelenCommand.GetBatteries));
+subscribe(SeelenEvent.BatteriesStatus, batteries.setByPayload);
+
 export const players = lazyRune(() => invoke(SeelenCommand.GetMediaSessions));
 subscribe(SeelenEvent.MediaSessions, players.setByPayload);
 
@@ -32,4 +41,7 @@ await Promise.all([
   wallpapers.init(),
   performanceMode.init(),
   players.init(),
+  powerMode.init(),
+  powerStatus.init(),
+  batteries.init(),
 ]);

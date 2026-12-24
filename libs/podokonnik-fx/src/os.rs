@@ -430,34 +430,13 @@ fn present(sf: &Surface, dirty: Option<RECT>) {
     }
 }
 
-/// на экран — только прямоугольник вокруг плиток, где рисовали сейчас или в прошлом кадре
+/// на экран — только прямоугольник вокруг плиток, которые изменились; true — на экране что-то нарисовано
 fn present_frame(sf: &Surface, cv: &mut Canvas) -> bool {
-    let t = 1 << TILE_SHIFT;
-    let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, -1, -1);
-    for ty in 0..cv.th {
-        for tx in 0..cv.tw {
-            let k = (ty * cv.tw + tx) as usize;
-            if cv.tile_now[k] == 0 && cv.tile_prev[k] == 0 {
-                continue;
-            }
-            x0 = x0.min(tx);
-            y0 = y0.min(ty);
-            x1 = x1.max(tx);
-            y1 = y1.max(ty);
-        }
+    let (used, changed) = cv.finish_frame();
+    if let Some((left, top, right, bottom)) = changed {
+        present(sf, Some(RECT { left, top, right, bottom }));
     }
-    std::mem::swap(&mut cv.tile_prev, &mut cv.tile_now);
-    if x1 < 0 {
-        return false;
-    }
-    let d = RECT {
-        left: x0 * t,
-        top: y0 * t,
-        right: ((x1 + 1) * t).min(cv.w),
-        bottom: ((y1 + 1) * t).min(cv.h),
-    };
-    present(sf, Some(d));
-    true
+    used
 }
 
 struct WinCtx<'a> {
@@ -1215,7 +1194,7 @@ pub fn run(shared: Arc<Shared>) {
             }
 
             // темп: пока что-то движется — fps из настроек, иначе редко
-            let fps = set.effective_fps();
+            let fps = eng.calm_fps(&w).map_or(set.effective_fps(), |c| c.min(set.effective_fps()));
             let ms = if active { 1000 / fps } else { 250 };
             if ms < 30 && !period {
                 timeBeginPeriod(1);

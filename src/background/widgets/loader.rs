@@ -20,7 +20,7 @@ use crate::{
     utils::lock_free::SyncHashMap,
     widgets::{
         WidgetWebviewLabel,
-        manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER},
+        manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER, WidgetManager},
         notify_widget_statuses_change,
         webview::{self, WidgetWebview},
     },
@@ -505,7 +505,7 @@ fn recreate_pod(label: &WidgetWebviewLabel) {
         // suspend_all() destroys every widget when game mode starts; respawning
         // here would bring them back on top of the game. resume_all() starts
         // them again once game mode ends.
-        if !deploy.definition.lazy && !GAME_MODE_ACTIVE.load(std::sync::atomic::Ordering::Acquire) {
+        if !deploy.definition.lazy && WidgetManager::may_run_now(&label.widget_id) {
             deploy.start_all_webviews();
         }
     });

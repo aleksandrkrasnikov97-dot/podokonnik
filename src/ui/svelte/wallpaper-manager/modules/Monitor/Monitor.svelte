@@ -155,7 +155,8 @@
         definition={slotAWallpaper}
         config={slotAWallpaperConfig}
         onLoad={() => onSlotLoad("a")}
-        paused={slotAOut || gState.isPaused(monitor.id)}
+        paused={slotAOut || gState.isPaused(monitor.id, extended)}
+        hidden={gState.isHidden(monitor.id, extended)}
         muted={slotAOut || gState.muted || !monitor.isPrimary}
         out={slotAOut}
         {pausedMessage}
@@ -170,7 +171,8 @@
         definition={slotBWallpaper}
         config={slotBWallpaperConfig}
         onLoad={() => onSlotLoad("b")}
-        paused={slotBOut || gState.isPaused(monitor.id)}
+        paused={slotBOut || gState.isPaused(monitor.id, extended)}
+        hidden={gState.isHidden(monitor.id, extended)}
         muted={slotBOut || gState.muted || !monitor.isPrimary}
         out={slotBOut}
         {pausedMessage}
@@ -179,7 +181,7 @@
     </div>
   {/if}
 
-  <Tod paused={gState.isPaused(monitor.id)} />
+  <Tod paused={gState.isPaused(monitor.id, extended)} />
 </div>
 
 <style>

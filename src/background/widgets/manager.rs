@@ -70,6 +70,14 @@ impl WidgetManager {
         });
     }
 
+    /// Подоконник 6.1.4: можно ли держать окно виджета, пока включён «Игровой режим» Windows. Обои — одно окно на все
+    /// мониторы: закрывали его из-за игры на одном экране, и на втором обои пропадали.
+    pub fn may_run_now(id: &WidgetId) -> bool {
+        !GAME_MODE_ACTIVE.load(Ordering::Acquire)
+            || (*id == WidgetId::known_wall()
+                && crate::platform::monitor::Monitor::enumerate().is_ok_and(|m| m.len() > 1))
+    }
+
     pub fn suspend_all(&self) {
         GAME_MODE_ACTIVE.store(true, Ordering::Release);
         // Подоконник 6.1.3: «Играть всегда» — проигрыватель музыки в игре не закрываем
@@ -80,6 +88,9 @@ impl WidgetManager {
             }
             // 6.1.4: меню «Пуск» не закрываем — иначе в игре по Win оно создавалось заново и открывалось с задержкой
             if id.as_str() == "@seelen/apps-menu" {
+                return;
+            }
+            if Self::may_run_now(id) {
                 return;
             }
             deploy.pods.clear();
@@ -121,7 +132,7 @@ impl WidgetManager {
         std::thread::spawn(|| {
             fn reconcile(deployment: &WidgetDeployment) {
                 deployment.reconcile();
-                if !deployment.definition.lazy && !GAME_MODE_ACTIVE.load(Ordering::Acquire) {
+                if !deployment.definition.lazy && WidgetManager::may_run_now(&deployment.definition.id) {
                     deployment.start_all_webviews();
                 }
             }

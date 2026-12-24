@@ -239,7 +239,6 @@ pub fn start() {
     set_wall_battery_pause(settings.battery >= 2);
     update::start();
     std::thread::spawn(|| {
-        wallpapers::fix_studio_wallpapers();
         wallpapers::fix_we_web_wallpapers();
         wallpapers::refresh_stale_scenes();
     });

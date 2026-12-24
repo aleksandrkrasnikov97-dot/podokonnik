@@ -12,6 +12,8 @@ pub struct TileBox {
     pub x1: u8,
     pub y1: u8,
 }
+/// что на экране — неизвестно: плитку надо показать
+const SUM_UNKNOWN: u64 = u64::MAX;
 pub const BOX_EMPTY: TileBox = TileBox {
     x0: 255,
     y0: 255,
@@ -28,6 +30,8 @@ pub struct Canvas {
     pub tile_now: Vec<u8>,
     pub tile_prev: Vec<u8>,
     pub tile_box: Vec<TileBox>,
+    /// 6.1.4: отпечаток того, что в плитке сейчас на экране (0 — пусто)
+    pub tile_sum: Vec<u64>,
     /// рисовать только выше этой строки
     pub clip_y: i32,
     /// рисовать только между этими x (вход в домик)
@@ -50,6 +54,7 @@ impl Canvas {
             tile_now: Vec::new(),
             tile_prev: Vec::new(),
             tile_box: Vec::new(),
+            tile_sum: Vec::new(),
             clip_y: i32::MAX,
             clip_x0: i32::MIN,
             clip_x1: i32::MAX,
@@ -65,6 +70,7 @@ impl Canvas {
         self.tile_now = vec![0; n];
         self.tile_prev = vec![0; n];
         self.tile_box = vec![BOX_EMPTY; n];
+        self.tile_sum = vec![SUM_UNKNOWN; n];
     }
 
     pub fn clear_all(&mut self) {
@@ -75,6 +81,62 @@ impl Canvas {
         self.tile_prev.iter_mut().for_each(|t| *t = 0);
         self.tile_now.iter_mut().for_each(|t| *t = 0);
         self.tile_box.iter_mut().for_each(|b| *b = BOX_EMPTY);
+        self.tile_sum.iter_mut().for_each(|t| *t = SUM_UNKNOWN);
+    }
+
+    /// 6.1.4: кадр закончен. Отдаёт: рисовали ли что-нибудь сейчас или в прошлом кадре, и прямоугольник, который
+    /// и правда изменился (l, t, r, b). Питомец с домиком — это десяток плиток, и почти всегда меняется одна-две:
+    /// домик неподвижен, а раньше на экран каждый раз уходила вся полоса от домика до питомца.
+    pub fn finish_frame(&mut self) -> (bool, Option<(i32, i32, i32, i32)>) {
+        let t = 1 << TILE_SHIFT;
+        let used = (0..self.tile_now.len()).filter(|&k| self.tile_now[k] != 0 || self.tile_prev[k] != 0).count();
+        // снегопад занимает весь экран и меняется целиком — сверять незачем
+        let compare = used * 8 <= self.tile_now.len();
+        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, -1, -1);
+        for ty in 0..self.th {
+            for tx in 0..self.tw {
+                let k = (ty * self.tw + tx) as usize;
+                if self.tile_now[k] == 0 && self.tile_prev[k] == 0 {
+                    continue;
+                }
+                if compare {
+                    let sum = self.sum_of(tx, ty);
+                    if sum == self.tile_sum[k] {
+                        continue;
+                    }
+                    self.tile_sum[k] = sum;
+                } else {
+                    self.tile_sum[k] = SUM_UNKNOWN;
+                }
+                x0 = x0.min(tx);
+                y0 = y0.min(ty);
+                x1 = x1.max(tx);
+                y1 = y1.max(ty);
+            }
+        }
+        std::mem::swap(&mut self.tile_prev, &mut self.tile_now);
+        let r = (x1 >= 0).then(|| (x0 * t, y0 * t, ((x1 + 1) * t).min(self.w), ((y1 + 1) * t).min(self.h)));
+        (used > 0, r)
+    }
+
+    /// отпечаток плитки: место и цвет каждой закрашенной точки
+    fn sum_of(&self, tx: i32, ty: i32) -> u64 {
+        let t = 1 << TILE_SHIFT;
+        let bx = self.tile_box[(ty * self.tw + tx) as usize];
+        if bx.x0 > bx.x1 || self.pix.is_null() {
+            return 0;
+        }
+        let x0 = tx * t + bx.x0 as i32;
+        let x1 = (tx * t + bx.x1 as i32 + 1).min(self.w);
+        let y1 = (ty * t + bx.y1 as i32 + 1).min(self.h);
+        let mut h = 0xcbf2_9ce4_8422_2325u64 ^ u32::from_le_bytes([bx.x0, bx.y0, bx.x1, bx.y1]) as u64;
+        for y in ty * t + bx.y0 as i32..y1 {
+            let row = unsafe { std::slice::from_raw_parts(self.pix.add((y * self.w + x0) as usize), (x1 - x0) as usize) };
+            for &p in row {
+                h = (h.rotate_left(5) ^ p as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+            }
+        }
+        h.max(1).min(SUM_UNKNOWN - 1)
     }
 
     /// стереть нарисованное в прошлом кадре: в каждой плитке — только место, где рисовали
@@ -819,5 +881,45 @@ mod tests {
         drop(cv);
         // середина маленького круга закрашена полностью
         assert_eq!(buf[(25 * w + 25) as usize] >> 24, 255);
+    }
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+
+    /// неподвижное не показываем заново, исчезнувшее — стираем
+    #[test]
+    fn only_changed_tiles_are_presented() {
+        let mut buf = vec![0u32; 1920 * 1080];
+        let mut cv = Canvas::empty();
+        cv.pix = buf.as_mut_ptr();
+        cv.w = 1920;
+        cv.h = 1080;
+        cv.reset_tiles();
+        cv.clear_all();
+        let dot = |cv: &mut Canvas, x: i32| cv.blend(x, 1000, 255.0, 0.0, 0.0, 1.0);
+        cv.clear_dirty();
+        dot(&mut cv, 10);
+        dot(&mut cv, 1800);
+        assert_eq!(cv.finish_frame(), (true, Some((0, 960, 1856, 1024))));
+        // то же самое — показывать нечего
+        cv.clear_dirty();
+        dot(&mut cv, 10);
+        dot(&mut cv, 1800);
+        assert_eq!(cv.finish_frame(), (true, None));
+        // правая точка сдвинулась внутри плитки
+        cv.clear_dirty();
+        dot(&mut cv, 10);
+        dot(&mut cv, 1801);
+        assert_eq!(cv.finish_frame(), (true, Some((1792, 960, 1856, 1024))));
+        // и пропала
+        cv.clear_dirty();
+        dot(&mut cv, 10);
+        assert_eq!(cv.finish_frame(), (true, Some((1792, 960, 1856, 1024))));
+        cv.clear_dirty();
+        assert_eq!(cv.finish_frame(), (true, Some((0, 960, 64, 1024))));
+        cv.clear_dirty();
+        assert_eq!(cv.finish_frame(), (false, None));
     }
 }

@@ -2,12 +2,15 @@ import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import type { Wallpaper } from "@seelen-ui/lib/types";
 import { locale } from "./i18n/index.ts";
 import { untrack } from "svelte";
-import { calculateMonitorCoverage } from "./utils/monitorCoverage.ts";
+import { planPause } from "./utils/pausePlan.ts";
 import {
+  batteries,
   focused,
   interactables,
   performanceMode,
   players,
+  powerMode,
+  powerStatus,
   settings as _settings,
   virtualDesktops,
   wallpapers,
@@ -41,23 +44,24 @@ const muted = $derived(!["Progman", "SysListView32"].includes(focused.value.clas
 // pause/unpause flicker during fast window rearrangements (e.g. workspace switch)
 const UNPAUSE_DEBOUNCE_MS = 400;
 
-const desiredPausedMonitors = $derived.by(() => {
-  if (performanceMode.value !== "Disabled") {
-    return new Set(monitors.all.map((m) => m.id));
-  }
-
-  const paused = new Set<string>();
-  const visibleWindows = interactables.value.filter((w) => !w.isIconic && w.rect != null);
-
-  for (const monitor of monitors.all) {
-    const windowRects = visibleWindows.filter((w) => w.monitor === monitor.id).map((w) => w.rect!);
-    if (calculateMonitorCoverage(monitor.rect, windowRects) > settings.coveragePauseThreshold) {
-      paused.add(monitor.id);
-    }
-  }
-
-  return paused;
-});
+const pausePlan = $derived.by(() =>
+  planPause({
+    monitors: monitors.all,
+    windows: interactables.value
+      .filter((w) => !w.isIconic && w.rect != null)
+      .map((w) => ({ monitor: w.monitor, rect: w.rect! })),
+    threshold: settings.coveragePauseThreshold,
+    performanceMode: performanceMode.value,
+    power: {
+      powerMode: powerMode.value,
+      hasBattery: batteries.value.length > 0,
+      acLineStatus: powerStatus.value.acLineStatus,
+      config: _settings.value.performanceMode,
+    },
+    focused: focused.value,
+  })
+);
+const desiredPausedMonitors = $derived(pausePlan.paused);
 
 let pausedMonitors = $state<Set<string>>(new Set());
 const unpauseTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -114,8 +118,15 @@ class State {
   get muted() {
     return muted;
   }
-  isPaused(monitorId: string): boolean {
-    return pausedMonitors.has(monitorId);
+  /** `extended` — одни обои на все мониторы: стоят, только когда закрыты все */
+  isPaused(monitorId: string, extended = false): boolean {
+    return extended ? monitors.all.every((m) => pausedMonitors.has(m.id)) : pausedMonitors.has(monitorId);
+  }
+  /** обои на паузе и их совсем не видно */
+  isHidden(monitorId: string, extended = false): boolean {
+    const { hidden } = pausePlan;
+    return this.isPaused(monitorId, extended) &&
+      (extended ? monitors.all.every((m) => hidden.has(m.id)) : hidden.has(monitorId));
   }
   get players() {
     return players.value;

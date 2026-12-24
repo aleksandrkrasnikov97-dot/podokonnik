@@ -566,7 +566,19 @@ impl Engine {
 
     /// след за курсором: есть что рисовать или мышь двигается
     pub fn trail_busy(&self, w: &World) -> bool {
-        self.play.busy() || self.dozer.active || self.holiday_busy() || self.pet_busy() || self.sky.busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+        self.pet_busy() || self.others_busy(w)
+    }
+
+    fn others_busy(&self, w: &World) -> bool {
+        self.play.busy() || self.dozer.active || self.holiday_busy() || self.sky.busy() || self.trail.busy(self.set.cursor_trail, w.cursor, self.time)
+    }
+
+    /// 6.1.4: на экране один питомец, и он сидит, спит или дома — столько кадров в секунду ему хватает
+    pub fn calm_fps(&self, w: &World) -> Option<u32> {
+        if self.set.enabled || self.any_snow() || self.play.any() || self.others_busy(w) {
+            return None;
+        }
+        self.pet_calm_fps()
     }
 
     fn update_weather(&mut self, dt: f32) {

@@ -1,0 +1,131 @@
+//! Подоконник 6.1.4: программа сама записывает в журнал, сколько процессора и памяти берёт каждый её процесс.
+//! Раньше об этом можно было судить только по скриншоту диспетчера задач, где все процессы — одной строкой.
+//! Замер — через 2 минуты после запуска, потом раз в 10 минут; между замерами модуль ничего не делает.
+
+use std::collections::{BTreeMap, HashMap};
+use std::time::{Duration, Instant};
+
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+
+pub fn start() {
+    std::thread::spawn(|| {
+        // за первую минуту программа ещё загружается — считаем со второй
+        std::thread::sleep(Duration::from_secs(60));
+        let mut before = snapshot();
+        let mut at = Instant::now();
+        let mut wait = Duration::from_secs(60);
+        loop {
+            std::thread::sleep(wait);
+            wait = Duration::from_secs(600);
+            let now = snapshot();
+            let secs = at.elapsed().as_secs_f64();
+            at = Instant::now();
+            log::info!("{}", report(&before, &now, secs));
+            before = now;
+        }
+    });
+}
+
+struct Proc {
+    kind: String,
+    cpu_ms: u64,
+    memory: u64,
+}
+
+fn snapshot() -> HashMap<u32, Proc> {
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_cpu().with_memory().with_cmd(UpdateKind::OnlyIfNotSet),
+    );
+    let me = std::process::id();
+    let parents: HashMap<u32, u32> = sys
+        .processes()
+        .iter()
+        .filter_map(|(pid, p)| Some((pid.as_u32(), p.parent()?.as_u32())))
+        .collect();
+    let ours = |mut pid: u32| {
+        for _ in 0..8 {
+            if pid == me {
+                return true;
+            }
+            match parents.get(&pid) {
+                Some(p) => pid = *p,
+                None => return false,
+            }
+        }
+        false
+    };
+    sys.processes()
+        .iter()
+        .filter_map(|(pid, p)| {
+            let pid = pid.as_u32();
+            let name = p.name().to_string_lossy().to_lowercase();
+            let kind = if pid == me {
+                "программа".to_string()
+            } else if name.starts_with("slu-service") {
+                "служба".to_string()
+            } else if name == "msedgewebview2.exe" && ours(pid) {
+                webview_kind(p.cmd().iter().map(|a| a.to_string_lossy()))
+            } else {
+                return None;
+            };
+            Some((pid, Proc { kind, cpu_ms: p.accumulated_cpu_time(), memory: private_memory(pid).unwrap_or(p.memory()) }))
+        })
+        .collect()
+}
+
+fn webview_kind<S: AsRef<str>>(args: impl Iterator<Item = S>) -> String {
+    let (mut kind, mut sub) = (None, None);
+    for a in args {
+        if let Some(t) = a.as_ref().strip_prefix("--type=") {
+            kind = Some(t.to_string());
+        } else if let Some(t) = a.as_ref().strip_prefix("--utility-sub-type=") {
+            sub = Some(t.split('.').next().unwrap_or(t).to_string());
+        }
+    }
+    match (kind.as_deref(), sub) {
+        (None, _) => "браузер".into(),
+        (Some("gpu-process"), _) => "видеокарта".into(),
+        (Some("renderer"), _) => "страницы".into(),
+        (Some("utility"), Some(s)) => s,
+        (Some(k), _) => k.into(),
+    }
+}
+
+/// та же цифра, что в диспетчере задач: своя память процесса без общей с другими
+fn private_memory(pid: u32) -> Option<u64> {
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX2};
+    use windows::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION;
+
+    let handle = crate::windows_api::WindowsApi::open_process(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+    let mut info = PROCESS_MEMORY_COUNTERS_EX2::default();
+    let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32;
+    info.cb = size;
+    // Windows 10 до 22H2 этой структуры не знает — тогда берём обычную цифру
+    unsafe { GetProcessMemoryInfo(*handle, &mut info as *mut _ as *mut _, size) }.ok()?;
+    (info.PrivateWorkingSetSize > 0).then_some(info.PrivateWorkingSetSize as u64)
+}
+
+fn report(before: &HashMap<u32, Proc>, now: &HashMap<u32, Proc>, secs: f64) -> String {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get()) as f64;
+    // вид процесса → (штук, МБ, % всего процессора)
+    let mut kinds: BTreeMap<&str, (u32, f64, f64)> = BTreeMap::new();
+    for (pid, p) in now {
+        let used = before.get(pid).map_or(p.cpu_ms, |b| p.cpu_ms.saturating_sub(b.cpu_ms)) as f64;
+        let e = kinds.entry(&p.kind).or_default();
+        e.0 += 1;
+        e.1 += p.memory as f64 / 1_048_576.0;
+        e.2 += used / 10.0 / secs.max(0.001) / cores;
+    }
+    let (mb, cpu) = kinds.values().fold((0.0, 0.0), |s, k| (s.0 + k.1, s.1 + k.2));
+    let mut list: Vec<_> = kinds.into_iter().collect();
+    list.sort_by(|a, b| b.1.1.total_cmp(&a.1.1));
+    let parts: Vec<String> = list.iter().map(|(k, v)| format!("{k}×{} {:.0} МБ {:.2}%", v.0, v.1, v.2)).collect();
+    format!(
+        "Подоконник: замер за {secs:.0} с: {mb:.0} МБ, {cpu:.2}% процессора | {} | обои {}",
+        parts.join(", "),
+        if super::wall_park::parked() { "выгружены" } else { "работают" }
+    )
+}

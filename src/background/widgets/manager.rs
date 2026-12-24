@@ -72,7 +72,12 @@ impl WidgetManager {
 
     /// Подоконник 6.1.4: можно ли держать окно виджета, пока включён «Игровой режим» Windows. Обои — одно окно на все
     /// мониторы: закрывали его из-за игры на одном экране, и на втором обои пропадали.
+    ///
+    /// И не поднимать обои, пока их выгрузили как невидимые (podokonnik/wall_park.rs).
     pub fn may_run_now(id: &WidgetId) -> bool {
+        if *id == WidgetId::known_wall() && crate::podokonnik::wall_park::parked() {
+            return false;
+        }
         !GAME_MODE_ACTIVE.load(Ordering::Acquire)
             || (*id == WidgetId::known_wall()
                 && crate::platform::monitor::Monitor::enumerate().is_ok_and(|m| m.len() > 1))

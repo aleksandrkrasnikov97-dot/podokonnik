@@ -58,6 +58,14 @@ pub fn sync() {
     ServicePipe::request(action).log_error();
 }
 
+/// Podokonnik: whether Windows shows the picture of the current wallpaper under our own wallpaper window.
+pub fn is_mirrored() -> bool {
+    matches!(
+        LAST_REQUEST.lock().as_ref(),
+        Some(NativeWallpaperRequest::Set(Some(_)))
+    )
+}
+
 fn is_wall_enabled_on_primary() -> bool {
     let state = FULL_STATE.load();
     let wall = WidgetId::known_wall();

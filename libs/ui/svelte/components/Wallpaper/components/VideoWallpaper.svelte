@@ -25,6 +25,25 @@
   // Carry the playback position across a load() call; restored in handleCanPlay.
   let pendingSeekTime: number | null = null;
 
+  // Подоконник 6.1.4: невидимые обои выгружаются вместе с окном — запоминаем место, чтобы видео продолжилось с него
+  const positionKey = $derived(`pk-video-pos:${definition.id}`);
+  function savePosition() {
+    try {
+      if (videoElement && videoElement.currentTime > 1) localStorage.setItem(positionKey, `${videoElement.currentTime}`);
+    } catch {
+      // без хранилища видео начнётся сначала
+    }
+  }
+  function takePosition(): number | null {
+    try {
+      const saved = Number(localStorage.getItem(positionKey));
+      localStorage.removeItem(positionKey);
+      return saved > 1 ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+
   const videoSrc = $derived(convertFileSrc(definition.metadata.path + "\\" + definition.filename!));
 
   // Single reload path. play() is NOT called here — handleCanPlay does it once
@@ -79,6 +98,7 @@
     if (videoElement && paused !== undefined) {
       if (paused) {
         videoElement.pause();
+        savePosition();
       } else if (videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         videoElement.play().catch((err) => {
           console.error("Failed to play video:", err);
@@ -119,7 +139,8 @@
     isReloading = false;
     if (!videoElement) return;
     if (pendingSeekTime !== null) {
-      videoElement.currentTime = pendingSeekTime;
+      // файл могли заменить на короткий
+      if (pendingSeekTime < videoElement.duration - 1) videoElement.currentTime = pendingSeekTime;
       pendingSeekTime = null;
     }
     if (!paused) {
@@ -167,7 +188,7 @@
     lastTimeUpdate = 0;
     isLoaded = false;
     isReloading = false;
-    pendingSeekTime = null;
+    pendingSeekTime = takePosition();
     startStallCheck();
   });
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { invoke, SeelenCommand } from "@seelen-ui/lib";
+  import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
   import { type PhysicalMonitor, WallpaperKind } from "@seelen-ui/lib/types";
   import { Wallpaper } from "libs/ui/svelte/components/Wallpaper";
   import { gState } from "../../state.svelte.ts";
@@ -12,6 +12,27 @@
   let { monitor, extended = false }: { monitor: PhysicalMonitor; extended?: boolean } = $props();
 
   let currentWasLoaded = $state(false);
+
+  // Подоконник 6.1.4: пока видео или сцена загружаются, показываем тот же кадр, что лежит на рабочем столе Windows.
+  // Обои выгружаются, когда их не видно, и возвращаются без чёрного экрана
+  const POSTER_WAIT_MS = 1500;
+  const POSTER_FADE_MS = 2500;
+  let poster = $state<string | null>(null);
+
+  async function loadPoster(id: string): Promise<void> {
+    const path = await invoke(SeelenCommand.PodokonnikWallpaperPoster, { id }).catch(() => null);
+    if (!path || currentWasLoaded) return;
+    const image = new Image();
+    image.src = convertFileSrc(path);
+    await image.decode();
+    if (!currentWasLoaded) poster = image.src;
+  }
+
+  $effect(() => {
+    if (!currentWasLoaded || !poster) return;
+    const timeoutId = setTimeout(() => (poster = null), POSTER_FADE_MS);
+    return () => clearTimeout(timeoutId);
+  });
 
   const player = $derived(gState.players.find((p) => p.default));
 
@@ -26,6 +47,15 @@
       .find((ws) => ws.id === monitorData.active_workspace);
     return activeWorkspace?.wallpaper || null;
   });
+
+  // svelte-ignore state_referenced_locally
+  if (wallpaperId) {
+    const loading = loadPoster(wallpaperId).catch(() => {});
+    // окно показываем уже с кадром, но не ждём его дольше полутора секунд
+    Widget.self.preReadyTasks.push(
+      Promise.race([loading, new Promise<void>((done) => setTimeout(done, POSTER_WAIT_MS))]),
+    );
+  }
 
   // Ping-pong: two slots alternate roles on each wallpaper change.
   // The incoming wallpaper always mounts in the idle slot (never the visible one),
@@ -149,6 +179,10 @@
   style:transform={extended ? "" : `scale(${monitor.scaleFactor})`}
   style:transform-origin="left top"
 >
+  {#if poster}
+    <div class="poster" style:background-image={`url("${poster}")`}></div>
+  {/if}
+
   {#if slotAMounted}
     <div class="slot" style:z-index={activeSlot === "a" ? 2 : 1}>
       <Wallpaper
@@ -185,6 +219,14 @@
 </div>
 
 <style>
+  .poster {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+  }
+
   .slot {
     position: absolute;
     inset: 0;

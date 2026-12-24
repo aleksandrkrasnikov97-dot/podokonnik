@@ -809,6 +809,8 @@ slu_commands_declaration! {
         @fallible()
         podokonnik_set_wall(settings: PodokonnikWallSettings),
     PodokonnikGetTod = podokonnik_get_tod() -> PodokonnikTod,
+    // Подоконник: кадр видео или живых обоев, уже лежащий на рабочем столе Windows (путь к картинке)
+    PodokonnikWallpaperPoster = podokonnik_wallpaper_poster(id: WallpaperId) -> Option<String>,
     PodokonnikCommIsMod = podokonnik_comm_is_mod() -> bool,
     PodokonnikVideoLiteGet = podokonnik_video_lite_get() -> bool,
     PodokonnikVideoLiteSet = @fallible() podokonnik_video_lite_set(on: bool),

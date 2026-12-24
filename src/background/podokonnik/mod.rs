@@ -31,6 +31,9 @@ pub mod saver;
 pub mod selcolor;
 mod shake;
 mod shake_model;
+mod load_log;
+mod wall_cover;
+pub mod wall_park;
 mod wall_seasons;
 pub mod wallpapers;
 mod weather;
@@ -247,6 +250,8 @@ pub fn start() {
         wallpapers::import_scenes_from_5x().await;
     });
     wall_seasons::start();
+    wall_park::start();
+    load_log::start();
     cursors::start();
     music::start();
     desk::start();
@@ -700,6 +705,11 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn podokonnik_saver_test() {
         saver::show();
+    }
+
+    /// кадр обоев, который лежит на рабочем столе Windows, — окно обоев показывает его, пока само не готово
+    pub fn podokonnik_wallpaper_poster(id: seelen_core::resource::WallpaperId) -> Option<String> {
+        wall_park::poster(&id)
     }
 
     pub fn podokonnik_get_tod() -> seelen_core::state::PodokonnikTod {

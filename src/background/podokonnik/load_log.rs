@@ -1,6 +1,7 @@
 //! Подоконник 6.1.4: программа сама записывает в журнал, сколько процессора и памяти берёт каждый её процесс.
 //! Раньше об этом можно было судить только по скриншоту диспетчера задач, где все процессы — одной строкой.
-//! Замер — через 2 минуты после запуска, потом раз в 10 минут; между замерами модуль ничего не делает.
+//! Замеры — за первую и вторую минуту после запуска, потом раз в 10 минут; между ними модуль ничего не делает.
+//! Здесь же — один раз после запуска вернуть Windows память, которая понадобилась только для него.
 
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
@@ -9,15 +10,15 @@ use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 pub fn start() {
     std::thread::spawn(|| {
-        // за первую минуту программа ещё загружается — считаем со второй
-        std::thread::sleep(Duration::from_secs(60));
+        // первые секунды создаются окна — считаем с пятой: видно и сам запуск, и что после него
+        std::thread::sleep(Duration::from_secs(5));
         let mut before = snapshot();
         let mut threads = thread_times();
         let mut at = Instant::now();
-        let mut wait = Duration::from_secs(60);
+        let mut waits = [55, 60].into_iter();
         loop {
-            std::thread::sleep(wait);
-            wait = Duration::from_secs(600);
+            let wait = waits.next();
+            std::thread::sleep(Duration::from_secs(wait.unwrap_or(600)));
             let now = snapshot();
             let secs = at.elapsed().as_secs_f64();
             at = Instant::now();
@@ -26,6 +27,9 @@ pub fn start() {
             let next = thread_times();
             log::info!("Подоконник: потоки программы: {}", busiest(&threads, &next, secs));
             threads = next;
+            if wait.is_some() {
+                release_startup_memory();
+            }
         }
     });
 }
@@ -86,6 +90,15 @@ fn busiest(before: &HashMap<u32, (String, u64)>, now: &HashMap<u32, (String, u64
     let top: Vec<String> =
         list.iter().take(12).map(|(n, ms)| format!("{n} {:.1}%", *ms as f64 / 10.0 / secs.max(0.001))).collect();
     format!("{} шт., {}", now.len(), top.join(", "))
+}
+
+/// Запуск читает списки программ, значки, обои и уведомления: десятки мегабайт, которые потом не нужны, но Windows
+/// забирает их обратно только минут через десять. Отдаём сразу; что ещё понадобится, вернётся само
+fn release_startup_memory() {
+    use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+    if let Err(e) = unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) } {
+        log::debug!("память после запуска не отдалась: {e}");
+    }
 }
 
 struct Proc {

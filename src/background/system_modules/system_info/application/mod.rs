@@ -1,3 +1,4 @@
+mod demand;
 #[cfg(windows)]
 mod windows;
 
@@ -12,6 +13,7 @@ use crate::{
     utils::lock_free::TracedMutex,
 };
 
+use self::demand::{Demand, Metric};
 use super::domain::{
     SystemInfoEvent, SystemInfoSystem, cores_changed, disks_changed, gpus_changed, memory_changed,
     network_changed,
@@ -34,6 +36,7 @@ pub struct SystemInfo {
     last_memory: TracedMutex<Memory>,
     last_cores: TracedMutex<Vec<Core>>,
     last_gpus: TracedMutex<Vec<Gpu>>,
+    demand: Demand,
 }
 
 event_manager!(SystemInfo, SystemInfoEvent);
@@ -59,6 +62,7 @@ impl SystemInfo {
             last_memory: TracedMutex::new(Memory::default()),
             last_cores: TracedMutex::new(Vec::new()),
             last_gpus: TracedMutex::new(Vec::new()),
+            demand: Demand::new(),
         }
     }
 
@@ -89,24 +93,49 @@ impl SystemInfo {
         Ok(())
     }
 
+    /// Подоконник 6.1.4: меряем только то, что кто-то показывает. Раньше стоило один раз спросить любую цифру —
+    /// и каждые несколько секунд до выхода из программы опрашивались диски, сеть и счётчики видеокарты по всем
+    /// процессам, а это самая дорогая часть.
     fn check_and_emit_changes(&self) {
-        update_if(&self.last_disks, self.read_disks(), |o, n| {
-            disks_changed(o, n)
-        })
-        .then(|| Self::send(SystemInfoEvent::DisksChanged));
-        update_if(&self.last_networks, self.read_network(), |o, n| {
-            network_changed(o, n)
-        })
-        .then(|| Self::send(SystemInfoEvent::NetworkChanged));
-        update_if(&self.last_memory, self.read_memory(), memory_changed)
-            .then(|| Self::send(SystemInfoEvent::MemoryChanged));
-        update_if(&self.last_cores, self.read_cores(), |o, n| {
-            cores_changed(o, n)
-        })
-        .then(|| Self::send(SystemInfoEvent::CoresChanged));
-        if let Some(gpus) = self.read_gpus() {
+        if self.demand.should_read(Metric::Disks) {
+            update_if(&self.last_disks, self.read_disks(), |o, n| {
+                disks_changed(o, n)
+            })
+            .then(|| Self::send(SystemInfoEvent::DisksChanged));
+        }
+        if self.demand.should_read(Metric::Network) {
+            update_if(&self.last_networks, self.read_network(), |o, n| {
+                network_changed(o, n)
+            })
+            .then(|| Self::send(SystemInfoEvent::NetworkChanged));
+        }
+        if self.demand.should_read(Metric::Memory) {
+            update_if(&self.last_memory, self.read_memory(), memory_changed)
+                .then(|| Self::send(SystemInfoEvent::MemoryChanged));
+        }
+        if self.demand.should_read(Metric::Cores) {
+            update_if(&self.last_cores, self.read_cores(), |o, n| {
+                cores_changed(o, n)
+            })
+            .then(|| Self::send(SystemInfoEvent::CoresChanged));
+        }
+        if self.demand.should_read(Metric::Gpus)
+            && let Some(gpus) = self.read_gpus()
+        {
             update_if(&self.last_gpus, gpus, |o, n| gpus_changed(o, n))
                 .then(|| Self::send(SystemInfoEvent::GpusChanged));
+        }
+
+        // Rates (network, disks, cpu, gpu) are measured between two reads: after a pause the first one only starts
+        // the count, its value would cover the whole pause.
+        for metric in self.demand.take_resumed() {
+            match metric {
+                Metric::Disks => drop(self.read_disks()),
+                Metric::Network => drop(self.read_network()),
+                Metric::Memory => {}
+                Metric::Cores => drop(self.read_cores()),
+                Metric::Gpus => drop(self.read_gpus()),
+            }
         }
     }
 
@@ -186,22 +215,27 @@ impl SystemInfo {
     }
 
     pub fn disks(&self) -> Vec<Disk> {
+        self.demand.asked(Metric::Disks);
         self.last_disks.lock().clone()
     }
 
     pub fn network(&self) -> Vec<NetworkStatistics> {
+        self.demand.asked(Metric::Network);
         self.last_networks.lock().clone()
     }
 
     pub fn memory(&self) -> Memory {
+        self.demand.asked(Metric::Memory);
         self.last_memory.lock().clone()
     }
 
     pub fn cores(&self) -> Vec<Core> {
+        self.demand.asked(Metric::Cores);
         self.last_cores.lock().clone()
     }
 
     pub fn gpus(&self) -> Vec<Gpu> {
+        self.demand.asked(Metric::Gpus);
         self.last_gpus.lock().clone()
     }
 }

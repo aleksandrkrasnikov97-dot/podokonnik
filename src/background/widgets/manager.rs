@@ -1,5 +1,5 @@
 use std::sync::{
-    LazyLock,
+    Arc, LazyLock,
     atomic::{AtomicBool, Ordering},
 };
 
@@ -17,7 +17,7 @@ use crate::{
         monitors::MonitorManager,
         power::{PowerEvent, PowerManager},
     },
-    utils::lock_free::SyncHashMap,
+    utils::lock_free::{SyncHashMap, TracedMutex},
     widgets::{WidgetWebviewLabel, loader::WidgetDeployment},
 };
 
@@ -26,7 +26,53 @@ pub static GAME_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub struct WidgetManager {
     /// group of widgets instances by widget resource id
-    pub deployments: SyncHashMap<WidgetId, WidgetDeployment>,
+    pub deployments: Deployments,
+}
+
+/// Подоконник 6.1.4: у каждого виджета свой замок. Раньше на всех был один, и пока создавалось окно одного виджета
+/// (на занятом ПК — до пяти секунд), ждали все: переключение окон, док, панель и остальные виджеты.
+#[derive(Default)]
+pub struct Deployments(SyncHashMap<WidgetId, Arc<TracedMutex<Slot>>>);
+
+struct Slot {
+    deployment: WidgetDeployment,
+    /// виджет выключили, пока кто-то ждал его замка: окна поднимать уже нельзя
+    removed: bool,
+}
+
+impl Deployments {
+    pub fn get<R>(&self, id: &WidgetId, f: impl FnOnce(&mut WidgetDeployment) -> R) -> Option<R> {
+        let slot = self.0.get(id, |slot| slot.clone())?;
+        let mut slot = slot.lock();
+        (!slot.removed).then(|| f(&mut slot.deployment))
+    }
+
+    pub fn for_each(&self, mut f: impl FnMut((&WidgetId, &mut WidgetDeployment))) {
+        for (id, slot) in self.0.map(|(id, slot)| (id.clone(), slot.clone())) {
+            let mut slot = slot.lock();
+            if !slot.removed {
+                f((&id, &mut slot.deployment));
+            }
+        }
+    }
+
+    pub fn contains_key(&self, id: &WidgetId) -> bool {
+        self.0.contains_key(id)
+    }
+
+    pub fn insert(&self, id: WidgetId, deployment: WidgetDeployment) {
+        let slot = Slot { deployment, removed: false };
+        self.0.upsert(id, Arc::new(TracedMutex::new(slot)));
+    }
+
+    /// Returns once its windows are gone, so the same widget can be created again right after.
+    pub fn remove(&self, id: &WidgetId) {
+        if let Some(slot) = self.0.remove(id) {
+            let mut slot = slot.lock();
+            slot.removed = true;
+            slot.deployment.pods.clear();
+        }
+    }
 }
 
 impl WidgetManager {
@@ -50,7 +96,7 @@ impl WidgetManager {
         PowerManager::instance();
 
         Self {
-            deployments: SyncHashMap::new(),
+            deployments: Deployments::default(),
         }
     }
 
@@ -109,8 +155,11 @@ impl WidgetManager {
 
     pub fn reconcile(&self) -> Result<()> {
         // remove deleted resources
-        self.deployments
-            .retain(|(key, _)| RESOURCES.widgets.contains_sync(key));
+        for id in self.deployments.0.map(|(id, _)| id.clone()) {
+            if !RESOURCES.widgets.contains_sync(&id) {
+                self.deployments.remove(&id);
+            }
+        }
 
         let mut filtered = Vec::new();
         RESOURCES.widgets.iter_sync(|k, w| {
@@ -129,7 +178,7 @@ impl WidgetManager {
 
             if !self.deployments.contains_key(&id) {
                 self.deployments
-                    .upsert(id.clone(), WidgetDeployment::new(widget));
+                    .insert(id.clone(), WidgetDeployment::new(widget));
             }
         }
 

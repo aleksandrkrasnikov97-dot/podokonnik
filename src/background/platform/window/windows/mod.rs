@@ -226,6 +226,10 @@ impl NativeWindow {
 
     /// `SetWindowPos` inserts the window after (below) `other`.
     pub fn place_below(&self, other: &Self) -> Result<()> {
+        // Podokonnik: windows of elevated programs always answer "access denied"
+        if !self.is_manageable_from_unelevated() {
+            return Ok(());
+        }
         WindowsApi::set_z_order(self.0, other.0)
     }
 

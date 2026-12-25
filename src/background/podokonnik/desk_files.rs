@@ -24,6 +24,10 @@ static HIDDEN: LazyLock<TracedMutex<BTreeSet<String>>> = LazyLock::new(|| {
     TracedMutex::new(saved.unwrap_or_default())
 });
 
+/// Прячем и возвращаем по очереди: из двух списков, изменённых одновременно, один потерялся бы, и ярлык остался бы
+/// скрытым навсегда
+static ONE: LazyLock<TracedMutex<()>> = LazyLock::new(|| TracedMutex::new(()));
+
 fn record() -> PathBuf {
     SEELEN_COMMON.app_data_dir().join("podokonnik").join("desk-hidden.json")
 }
@@ -81,6 +85,7 @@ fn on_desktop(path: &Path) -> bool {
 /// Убрать ярлыки с рабочего стола. Отдаёт, сколько осталось на виду: общие для всех пользователей ярлыки без прав
 /// администратора не спрятать
 pub fn hide(paths: &[String]) -> usize {
+    let _one = ONE.lock();
     let mut list = HIDDEN.lock().clone();
     let mut stayed = 0;
     for p in paths {
@@ -105,6 +110,7 @@ pub fn hide(paths: &[String]) -> usize {
 
 /// вернуть ярлыки на рабочий стол
 pub fn show(paths: &[String]) {
+    let _one = ONE.lock();
     let mut list = HIDDEN.lock().clone();
     let mut changed = false;
     for p in paths {
@@ -130,8 +136,9 @@ pub fn restore_all() {
     refresh();
 }
 
-/// при запуске: спрятанные ярлыки снова видны (программу переустановили) — убрать
+/// спрятанные ярлыки снова видны (программа обновилась и создала ярлык заново) — убрать
 pub fn reapply() {
+    let _one = ONE.lock();
     let list = HIDDEN.lock().clone();
     let mut any = false;
     for p in &list {

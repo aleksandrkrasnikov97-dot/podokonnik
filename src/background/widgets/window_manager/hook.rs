@@ -182,6 +182,18 @@ impl WindowManagerV2 {
     }
 
     pub fn process_vd_event(event: VirtualDesktopEvent) -> Result<()> {
+        // Подоконник 6.1.4: о новом окне спрашиваем Windows до того, как взять замок. Пока программа запускается, она
+        // может не отвечать секунд пять, и всё это время стояло переключение остальных окон
+        let manageable = match &event {
+            VirtualDesktopEvent::WindowAdded { window, .. }
+            | VirtualDesktopEvent::WindowUnminimizedByUser { window } => {
+                let window = Window::from(*window);
+                let managed = WM_STATE.lock().is_managed(&window);
+                !managed && Self::should_be_managed(&window)
+            }
+            _ => false,
+        };
+
         let mut state = WM_STATE.lock();
         match event {
             VirtualDesktopEvent::DesktopChanged { .. } => {
@@ -190,7 +202,7 @@ impl WindowManagerV2 {
             }
             VirtualDesktopEvent::WindowAdded { window, desktop } => {
                 let window = &Window::from(window);
-                if !state.is_managed(window) && Self::should_be_managed(window) {
+                if !state.is_managed(window) && manageable {
                     state.add_to_layout(window, &desktop);
                     TwmState::send(TwmStateEvent::Changed);
                 }
@@ -219,7 +231,7 @@ impl WindowManagerV2 {
                 let window = &Window::from(window);
                 if state.is_managed(window) {
                     state.set_stack_active_window(window)?;
-                } else if Self::should_be_managed(window) {
+                } else if manageable {
                     let desktop = VdManager::instance().workspace_of(window)?;
                     state.add_to_layout(window, &desktop);
                     TwmState::send(TwmStateEvent::Changed);

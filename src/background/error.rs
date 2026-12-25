@@ -222,7 +222,7 @@ impl<T, E: Into<AppError>> ResultLogExt for core::result::Result<T, E> {
     #[track_caller]
     fn log_error(self) {
         if let Err(err) = self {
-            log::error!("{:?}", err.into());
+            log::error!("{:?} ({})", err.into(), std::panic::Location::caller());
         }
     }
 
@@ -232,7 +232,7 @@ impl<T, E: Into<AppError>> ResultLogExt for core::result::Result<T, E> {
         match self {
             Ok(ok) => Some(ok),
             Err(err) => {
-                log::error!("{:?}", err.into());
+                log::error!("{:?} ({})", err.into(), std::panic::Location::caller());
                 None
             }
         }

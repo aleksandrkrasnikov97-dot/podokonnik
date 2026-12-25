@@ -62,7 +62,10 @@ pub(crate) fn source_image(p: &Path) -> Result<image::DynamicImage> {
 
 /// кадр видео в полном размере (до 4K): на трети ролика, но не дальше 3 секунд от начала
 fn video_frame(p: &Path) -> Result<image::DynamicImage> {
-    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(p.to_string_lossy().as_ref()))?.join()?;
+    // WinRT не понимает прямые слэши, а у обоев путь вида «files/x.mp4»: кадр не получался никогда, и вместо него
+    // бралась маленькая обложка
+    let path = p.to_string_lossy().replace('/', "\\");
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.join()?;
     let props = file.Properties()?.GetVideoPropertiesAsync()?.join()?;
     let (w, h) = (props.Width()? as f64, props.Height()? as f64);
     if w < 1.0 || h < 1.0 {

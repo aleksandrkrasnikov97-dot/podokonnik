@@ -172,6 +172,7 @@ pub fn start() {
                 log::warn!("автосортировка: {e}");
             }
             std::thread::sleep(Duration::from_secs(20));
+            desk_files::reapply();
         }
     });
     crate::utils::spawn_named_thread("pk-desk", || {
@@ -325,6 +326,7 @@ fn give_back(mut paths: Vec<String>) {
     }
     // человек вынул его сам — автосортировка не должна тут же убрать обратно
     let mut sort = load_sort();
+    sort.keep.retain(|p| !paths.contains(p));
     sort.keep.extend(paths.iter().cloned());
     save_sort(&sort);
     desk_files::show(&paths);

@@ -98,6 +98,7 @@ let expected: { w: number; h: number } | null = null;
 /** папка раскрыта: окно временно больше — его место и размер не сохраняем */
 let hold = false;
 let folderOpen = $state(false);
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
 let beforeExpand: { x: number; y: number; w: number; h: number } | null = null;
 
 function debounce<T extends unknown[]>(fn: (...a: T) => void, ms: number) {
@@ -202,6 +203,11 @@ class DeskState {
     if (!item || item.locked) return;
     const handle = e.currentTarget as HTMLElement;
     handle.setPointerCapture(e.pointerId);
+    // быстрый щелчок: уголок отпустили раньше, чем мы узнали место окна
+    let released = false;
+    const onEarlyEnd = () => (released = true);
+    handle.addEventListener("pointerup", onEarlyEnd);
+    handle.addEventListener("pointercancel", onEarlyEnd);
     const dpr = globalThis.devicePixelRatio || 1;
     const k = scale();
     const p = await Widget.self.window.outerPosition();
@@ -210,6 +216,9 @@ class DeskState {
     const right = m ? m.workArea.position.x + m.workArea.size.width : Infinity;
     const bottom = m ? m.workArea.position.y + m.workArea.size.height : Infinity;
     let cells = nearestCells(s.width, s.height, k);
+    handle.removeEventListener("pointerup", onEarlyEnd);
+    handle.removeEventListener("pointercancel", onEarlyEnd);
+    if (released) return;
     hold = true;
 
     const onMove = (ev: PointerEvent) => {
@@ -281,6 +290,7 @@ class DeskState {
     const p = await win.outerPosition();
     const s = await win.outerSize();
     if (!beforeExpand) beforeExpand = { x: p.x, y: p.y, w: s.width, h: s.height };
+    clearTimeout(holdTimer);
     hold = true;
     folderOpen = true;
     const W = Math.round(w * dpr);
@@ -305,7 +315,8 @@ class DeskState {
     if (!b) return;
     beforeExpand = null;
     await Widget.self.setPosition({ left: b.x, top: b.y, right: b.x + b.w, bottom: b.y + b.h });
-    setTimeout(() => {
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
       hold = false;
     }, 700);
   }

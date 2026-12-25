@@ -22,10 +22,13 @@ pub fn start() {
             let now = snapshot();
             let secs = at.elapsed().as_secs_f64();
             at = Instant::now();
-            log::info!("{}", report(&before, &now, secs));
-            before = now;
             let next = thread_times();
-            log::info!("Подоконник: потоки программы: {}", busiest(&threads, &next, secs));
+            // компьютер спал: средняя цифра за всё это время ничего не значит
+            if secs < wait.unwrap_or(600) as f64 + 120.0 {
+                log::info!("{}", report(&before, &now, secs));
+                log::info!("Подоконник: потоки программы: {}", busiest(&threads, &next, secs));
+            }
+            before = now;
             threads = next;
             if wait.is_some() {
                 release_startup_memory();

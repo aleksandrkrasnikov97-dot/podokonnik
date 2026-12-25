@@ -72,7 +72,8 @@ fn path_for(id: &str, src: &Path) -> Option<PathBuf> {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let safe: String = id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
-    Some(dir().join(format!("{safe}-{}-{stamp}.jpg", meta.len())))
+    // v2: до этого у видео вместо кадра сохранялась маленькая обложка — готовим картинки заново
+    Some(dir().join(format!("{safe}-{}-{stamp}-v2.jpg", meta.len())))
 }
 
 fn dir() -> PathBuf {

@@ -10,6 +10,9 @@
   const WAITING_TIMEOUT_MS = 3000;
   const STALL_CHECK_INTERVAL_MS = 5000;
   const RETRY_RESET_MS = 15000;
+  // load() не всегда доводит дело до canplay (сон, сбой видеокарты): дольше этого перезапуск не ждём
+  const RELOAD_TIMEOUT_MS = 10000;
+  const RESUME_DELAY_MS = 150;
 
   let videoElement: HTMLVideoElement | undefined = $state();
   let waitingTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -22,6 +25,11 @@
   let isLoaded = false;
   // Guards against overlapping doReload() calls from waiting/stalled/stallCheck firing in parallel.
   let isReloading = false;
+  let reloadStartedAt = 0;
+  let destroyed = false;
+  let resumeTimeout: ReturnType<typeof setTimeout> | undefined;
+  // звук без щелчка запрещён: лучше видео без звука, чем застывшая картинка
+  let soundBlocked = $state(false);
   // Carry the playback position across a load() call; restored in handleCanPlay.
   let pendingSeekTime: number | null = null;
 
@@ -51,8 +59,35 @@
   function doReload() {
     if (!videoElement || isReloading) return;
     isReloading = true;
+    reloadStartedAt = Date.now();
     pendingSeekTime = videoElement.currentTime > 0 ? videoElement.currentTime : null;
     videoElement.load();
+  }
+
+  // Подоконник 6.1.4: движок может остановить видео сам (звук без щелчка, сон, экономия) — ошибки при этом нет,
+  // и раньше обои так и стояли. Если их никто не ставил на паузу, запускаем снова.
+  function play(source: string) {
+    const video = videoElement;
+    if (!video || paused) return;
+    video.play().catch((err) => {
+      if (err?.name === "AbortError" || video !== videoElement) return;
+      if (err?.name === "NotAllowedError" && !video.muted) {
+        console.warn(`Video sound is blocked [${source}], playing without it`);
+        soundBlocked = true;
+        video.muted = true;
+        play(source);
+        return;
+      }
+      console.error(`Failed to play video [${source}]:`, err);
+    });
+  }
+
+  function handlePause() {
+    if (paused || isReloading || destroyed) return;
+    clearTimeout(resumeTimeout);
+    resumeTimeout = setTimeout(() => {
+      if (videoElement?.paused && !paused && !isReloading) play("stopped by the browser");
+    }, RESUME_DELAY_MS);
   }
 
   // Single recovery path shared by all stall detectors.
@@ -80,7 +115,16 @@
   function startStallCheck() {
     if (stallCheckInterval) clearInterval(stallCheckInterval);
     stallCheckInterval = setInterval(() => {
+      if (isReloading && Date.now() - reloadStartedAt > RELOAD_TIMEOUT_MS) {
+        isReloading = false;
+        if (!paused) tryRecover("reload-timeout");
+        return;
+      }
       if (!videoElement || paused || !isLoaded || isReloading) return;
+      if (videoElement.paused && videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        play("watchdog");
+        return;
+      }
       const currentTime = videoElement.currentTime;
       const still = Math.abs(currentTime - lastTimeUpdate) < 0.01;
       // Подоконник: видео застыло, хотя данных хватает (после сбоя декодера/видеокарты картинка встаёт
@@ -100,9 +144,7 @@
         videoElement.pause();
         savePosition();
       } else if (videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-        videoElement.play().catch((err) => {
-          console.error("Failed to play video:", err);
-        });
+        play("resume");
       }
     }
   });
@@ -143,11 +185,7 @@
       if (pendingSeekTime < videoElement.duration - 1) videoElement.currentTime = pendingSeekTime;
       pendingSeekTime = null;
     }
-    if (!paused) {
-      videoElement.play().catch((err) => {
-        console.error("Failed to play video on canplay:", err);
-      });
-    }
+    play("canplay");
   }
 
   function handleLoadedMetadata() {
@@ -185,6 +223,7 @@
       retryResetTimeout = undefined;
     }
     retryCount = 0;
+    soundBlocked = false;
     lastTimeUpdate = 0;
     isLoaded = false;
     isReloading = false;
@@ -198,6 +237,8 @@
     // this is a workaround for a bug in js that causes memory leak on video elements
     if (waitingTimeout) clearTimeout(waitingTimeout);
     if (retryResetTimeout) clearTimeout(retryResetTimeout);
+    clearTimeout(resumeTimeout);
+    destroyed = true;
     if (stallCheckInterval) clearInterval(stallCheckInterval);
     if (videoElement) {
       videoElement.pause();
@@ -222,7 +263,7 @@
   src={videoSrc}
   crossOrigin="anonymous"
   controls={false}
-  muted={muted || config.muted}
+  muted={muted || config.muted || soundBlocked}
   autoplay={!paused}
   loop
   playsinline
@@ -232,6 +273,7 @@
   onloadedmetadata={handleLoadedMetadata}
   onwaiting={handleWaiting}
   onplaying={handlePlaying}
+  onpause={handlePause}
   onstalled={handleStalled}
   oncanplay={handleCanPlay}
   onerror={handleError}

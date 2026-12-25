@@ -294,6 +294,9 @@ impl WebviewArgs {
     const BASE_ARGS: &[&str] = &[
         "--disable-features=translate,msWebOOUI,msPdfOOUI,msSmartScreenProtection,RendererAppContainer,BackForwardCache,InterestCohort,SharedArrayBuffer,CalculateNativeWinOcclusion,OptimizationHints,AutofillServerCommunication,PaintHolding",
         "--no-first-run",
+        // Подоконник 6.1.4: свои аргументы заменяют стандартные wry, и этот пропадал. Без него движок сам ставил видео
+        // со звуком на паузу, стоило перейти на рабочий стол: по обоям никто не щёлкал, звук он считал непрошеным
+        "--autoplay-policy=no-user-gesture-required",
         // Подоконник: V8 бережёт память, а не скорость (окна программы маленькие)
         "--js-flags=--optimize-for-size",
         "--disable-site-isolation-trials",

@@ -69,12 +69,12 @@
   }
 
   .title {
-    font-size: calc((clamp(11px, min(10cqh, 7cqw), 22px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(11px, min(10cqh, 7cqw), 22px)) * var(--w-ts, 1)), 13cqh, 10cqw);
     font-weight: 700;
   }
 
   .net[data-size="l"] .title {
-    font-size: calc((clamp(11px, 5.5cqh, 24px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(11px, 5.5cqh, 24px)) * var(--w-ts, 1)), 6.5cqh);
   }
 
   .cols {
@@ -109,14 +109,14 @@
   }
 
   .lbl {
-    font-size: calc((clamp(10px, min(9cqh, 6.5cqw), 20px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(10px, min(9cqh, 6.5cqw), 20px)) * var(--w-ts, 1)), 11cqh, 9cqw);
     font-weight: 700;
     color: var(--w-fg2);
     white-space: nowrap;
   }
 
   .net[data-size="l"] .lbl {
-    font-size: calc((clamp(10px, 4.4cqh, 20px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(10px, 4.4cqh, 20px)) * var(--w-ts, 1)), 5.2cqh);
   }
 
   .v {
@@ -125,27 +125,31 @@
   }
 
   .v b {
-    font-size: calc((min(20cqh, 13cqw)) * var(--w-ts, 1));
+    font-size: min(calc((min(20cqh, 13cqw)) * var(--w-ts, 1)), 22cqh, 16cqw);
     font-weight: 700;
     letter-spacing: -0.02em;
   }
 
   .net:not([data-size="s"]) .v b {
-    font-size: calc((min(22cqh, 8cqw)) * var(--w-ts, 1));
+    font-size: min(calc((min(22cqh, 8cqw)) * var(--w-ts, 1)), 24cqh, 8.4cqw);
+  }
+
+  .net[data-size="m"] .v span {
+    font-size: min(calc((clamp(9px, min(8cqh, 5.5cqw), 18px)) * var(--w-ts, 1)), 9cqh, 5cqw);
   }
 
   .net[data-size="l"] .v b {
-    font-size: calc((min(10cqh, 14cqw)) * var(--w-ts, 1));
+    font-size: min(calc((min(10cqh, 14cqw)) * var(--w-ts, 1)), 12cqh);
   }
 
   .v span {
-    font-size: calc((clamp(9px, min(8cqh, 5.5cqw), 18px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(9px, min(8cqh, 5.5cqw), 18px)) * var(--w-ts, 1)), 9cqh, 7cqw);
     font-weight: 600;
     color: var(--w-fg2);
   }
 
   .net[data-size="l"] .v span {
-    font-size: calc((clamp(9px, 4cqh, 18px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(9px, 4cqh, 18px)) * var(--w-ts, 1)), 5cqh);
   }
 
   .up .v b {

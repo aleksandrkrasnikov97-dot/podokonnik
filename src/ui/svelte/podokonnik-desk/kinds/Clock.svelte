@@ -131,14 +131,15 @@
   }
 
   .day {
-    font-size: calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1)), 14cqh, 11cqw);
     font-weight: 700;
     color: var(--w-fg2);
     text-transform: capitalize;
   }
 
   .time {
-    font-size: calc((min(48cqh, 27cqw)) * var(--w-ts, 1));
+    /* крупный текст не должен вылезать за плитку: дальше этого не растёт */
+    font-size: min(calc((min(48cqh, 27cqw)) * var(--w-ts, 1)), 52cqh, 29cqw);
     font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -146,7 +147,7 @@
   }
 
   .date {
-    font-size: calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1));
+    font-size: min(calc((clamp(11px, min(11cqh, 7cqw), 30px)) * var(--w-ts, 1)), 14cqh, 11cqw);
     font-weight: 600;
     color: var(--w-fg2);
   }

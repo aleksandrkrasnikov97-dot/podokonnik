@@ -450,6 +450,10 @@ wm:
   workspace_padding: Workspaces Padding
 'yes': 'Yes'
 podokonnik:
+  page_failed:
+    title: This page failed to open
+    text: The other sections still work. Try opening it again.
+    retry: Try again
   desk:
     k_calc: Calculator
     k_clock: Clock
